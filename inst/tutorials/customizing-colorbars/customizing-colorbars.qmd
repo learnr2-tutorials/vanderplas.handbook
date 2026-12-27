@@ -1,0 +1,1175 @@
+---
+title: "Customizing Colorbars"
+subtitle: "Sequential, diverging, and discrete Matplotlib colorbars, perceptual luminance, and 2D Isomap digit embeddings."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 36
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(out.width = "90%")
+library(reticulate)
+```
+
+```{python}
+#| label: setup-py
+#| include: false
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from matplotlib.colors import Normalize, to_hex
+from sklearn.datasets import load_digits
+from sklearn.manifold import Isomap
+
+digits = load_digits(n_class=6)
+rng_setup = np.random.default_rng(42)
+sub_idx = np.sort(rng_setup.choice(len(digits.data), size=600, replace=False))
+X_sub = digits.data[sub_idx]
+y_sub = digits.target[sub_idx]
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Customizing Colorbars](https://jakevdp.github.io/PythonDataScienceHandbook/04.07-customizing-colorbars.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[Matplotlib](https://matplotlib.org/stable/)** builds continuous, clipped, and discrete colorbars, how **[NumPy](https://numpy.org/doc/stable/)** and **[pandas](https://pandas.pydata.org/docs/)** audit perceptual luminance across sequential, diverging, and rainbow palettes, and how discrete colorbars label **[Scikit-Learn](https://scikit-learn.org/stable/)** manifold projections of handwritten digits. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `customizing-colorbars`. If you are not, create one and then connect to it.
+
+Create a new file, `work.qmd`, with the title `"Customizing Colorbars"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render work.qmd
+```
+
+Open `work.html` with Live Server (right-click it in the Explorer -> **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `work_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named customizing-colorbars. If you are not, create one and then connect to it. Create a new file, work.qmd, with the title \"Customizing Colorbars\" and your name as the author. In a bash Terminal, render it: quarto render work.qmd Open work.html with Live Server (right-click it in the Explorer -> Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with work_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+work_files
+```
+
+###
+
+Plot legends identify discrete labels of discrete points. Keeping `work_files` out of Git leaves your repository clean while Quarto rebuilds HTML assets on every render.
+
+### Exercise 2
+
+Add a Python code chunk to `work.qmd` that imports `numpy as np`, `pandas as pd`, `matplotlib.pyplot as plt`, `Normalize` and `to_hex` from `matplotlib.colors`, `load_digits` from `sklearn.datasets`, and `Isomap` from `sklearn.manifold`. Add `execute: echo: false` to the YAML header so code stays hidden in `work.html`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a Python code chunk to work.qmd that imports numpy as np, pandas as pd, matplotlib.pyplot as plt, Normalize and to_hex from matplotlib.colors, load_digits from sklearn.datasets, and Isomap from sklearn.manifold. Add execute: echo: false to the YAML header so code stays hidden in work.html. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from matplotlib.colors import Normalize, to_hex
+from sklearn.datasets import load_digits
+from sklearn.manifold import Isomap
+```
+
+###
+
+For continuous labels based on the color of points, lines, or regions, a labeled colorbar can be a great tool. Importing **Matplotlib**, **NumPy**, **pandas**, and **Scikit-Learn** in one setup chunk makes every colormap helper and bundled dataset ready for the rest of `work.qmd`.
+
+## Colormap luminance and color limits
+
+Every **Matplotlib** colorbar is a separate `Axes` object backed by a colormap that maps normalized `[0, 1]` numbers to RGBA colors. Choosing between sequential (`viridis`), diverging (`RdBu`), and rainbow (`jet`) colormaps affects which features stand out to the human eye, while manual color limits prevent isolated outlier pixels from washing out a signal.
+
+### Exercise 1
+
+Add a new Python code chunk to `work.qmd` that inspects the `plt.colormaps` registry and prints a one-row DataFrame showing the total number of registered colormaps, how many are base palettes, and how many end with `_r` (reversed palettes). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: colormap-luminance-and-color-limits-1
+#| echo: false
+learnr2::question(
+  "Add a new Python code chunk to work.qmd that inspects the plt.colormaps registry and prints a one-row DataFrame showing the total number of registered colormaps, how many are base palettes, and how many end with _r (reversed palettes). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: colormap-luminance-and-color-limits-1-answer
+#| echo: true
+cmap_names = list(plt.colormaps)
+pd.DataFrame({
+    "total_colormaps": [len(cmap_names)],
+    "base_palettes": [sum(not n.endswith("_r") for n in cmap_names)],
+    "reversed_palettes": [sum(n.endswith("_r") for n in cmap_names)]
+})
+```
+
+###
+
+**Matplotlib** registers `182` named colormaps consisting of `91` base palettes paired with `91` `_r` reversed counterparts such as `viridis_r` and `RdBu_r`.
+
+### Exercise 2
+
+Replace the code in that working chunk to evaluate `viridis` (sequential), `RdBu` (diverging), and `jet` (rainbow) at normalized positions `0.0`, `0.5`, and `1.0`, printing a nine-row DataFrame with red, green, and blue values rounded to `3` decimal places alongside each color's hex code. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: colormap-luminance-and-color-limits-2
+#| echo: false
+learnr2::question(
+  "Replace the code in that working chunk to evaluate viridis (sequential), RdBu (diverging), and jet (rainbow) at normalized positions 0.0, 0.5, and 1.0, printing a nine-row DataFrame with red, green, and blue values rounded to 3 decimal places alongside each color's hex code. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: colormap-luminance-and-color-limits-2-answer
+#| echo: true
+rows = []
+for name in ["viridis", "RdBu", "jet"]:
+    cm = plt.colormaps[name]
+    for pos in [0.0, 0.5, 1.0]:
+        r, g, b, _ = cm(pos)
+        rows.append({
+            "colormap": name,
+            "position": pos,
+            "R": round(float(r), 3),
+            "G": round(float(g), 3),
+            "B": round(float(b), 3),
+            "hex": to_hex((r, g, b))
+        })
+pd.DataFrame(rows)
+```
+
+###
+
+At `0.5`, `RdBu` reaches near-white (`#f6f7f7`) between dark red (`#67001f`) and dark blue (`#053061`), whereas `viridis` moves steadily from dark purple (`#440154`) through teal (`#21918c`) to bright yellow (`#fde725`).
+
+### Exercise 3
+
+Human vision weights green far more heavily than blue, with perceived luminance approximated by $\sqrt{0.299 R^2 + 0.587 G^2 + 0.114 B^2}$. Replace the code in the working chunk to compute perceived luminance across `256` evenly spaced steps on `[0, 1]` for `viridis`, `RdBu`, and `jet`, printing each colormap's starting, midpoint, ending, minimum, and maximum luminance, the scale position of its maximum, and the number of interior slope reversals. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: colormap-luminance-and-color-limits-3
+#| echo: false
+learnr2::question(
+  "Human vision weights green far more heavily than blue, with perceived luminance approximated by sqrt(0.299*R^2 + 0.587*G^2 + 0.114*B^2). Replace the code in the working chunk to compute perceived luminance across 256 evenly spaced steps on [0, 1] for viridis, RdBu, and jet, printing each colormap's starting, midpoint, ending, minimum, and maximum luminance, the scale position of its maximum, and the number of interior slope reversals. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: colormap-luminance-and-color-limits-3-answer
+#| echo: true
+weights = np.array([0.299, 0.587, 0.114])
+grid = np.linspace(0, 1, 256)
+summary_rows = []
+for name in ["viridis", "RdBu", "jet"]:
+    rgb = plt.colormaps[name](grid)[:, :3]
+    lum = np.sqrt(rgb**2 @ weights)
+    diffs = np.diff(lum)
+    reversals = int(np.sum(np.diff(np.sign(diffs[diffs != 0])) != 0))
+    summary_rows.append({
+        "colormap": name,
+        "start_lum": round(float(lum[0]), 3),
+        "mid_lum": round(float(lum[128]), 3),
+        "end_lum": round(float(lum[-1]), 3),
+        "min_lum": round(float(lum.min()), 3),
+        "max_lum": round(float(lum.max()), 3),
+        "max_pos": round(float(grid[lum.argmax()]), 3),
+        "reversals": reversals
+    })
+pd.DataFrame(summary_rows)
+```
+
+###
+
+Among the problems is the fact that qualitative maps usually do not display any uniform progression in brightness as the scale increases. Across the `256` steps, `viridis` rises monotonically from `0.184` to `0.883` with `0` reversals, `RdBu` rises to `0.967` at `0.498` and falls back to `0.193` with `1` symmetric reversal, and `jet` reverses slope `3` times while peaking off-center at `0.639` (`0.921`).
+
+### Exercise 4
+
+Pinpoint where `jet` reverses brightness. Replace the code in the working chunk to locate every interior local peak and local trough along the `256`-step `jet` luminance curve, printing each extremum's type, normalized scale position, hex color, and perceived luminance. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: colormap-luminance-and-color-limits-4
+#| echo: false
+learnr2::question(
+  "Pinpoint where jet reverses brightness. Replace the code in the working chunk to locate every interior local peak and local trough along the 256-step jet luminance curve, printing each extremum's type, normalized scale position, hex color, and perceived luminance. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: colormap-luminance-and-color-limits-4-answer
+#| echo: true
+weights = np.array([0.299, 0.587, 0.114])
+grid = np.linspace(0, 1, 256)
+rgba_jet = plt.colormaps["jet"](grid)
+lum_jet = np.sqrt(rgba_jet[:, :3]**2 @ weights)
+
+extrema = []
+for i in range(1, 255):
+    if lum_jet[i] > lum_jet[i - 1] and lum_jet[i] > lum_jet[i + 1]:
+        kind = "Local peak"
+    elif lum_jet[i] < lum_jet[i - 1] and lum_jet[i] < lum_jet[i + 1]:
+        kind = "Local trough"
+    else:
+        continue
+    extrema.append({
+        "type": kind,
+        "scale_pos": round(float(grid[i]), 3),
+        "hex": to_hex(rgba_jet[i, :3]),
+        "luminance": round(float(lum_jet[i]), 3)
+    })
+pd.DataFrame(extrema)
+```
+
+###
+
+`jet` hits a bright cyan peak (`0.823`) at `0.376`, dips slightly in green (`0.815`) at `0.431`, and surges to a bright yellow ridge (`0.921`) at `0.639` before plunging down to dark red (`0.273`) at `1.0`. Those two bright stripes draw attention to `0.38` and `0.64` of the data range even when nothing special happens there.
+
+### Exercise 5
+
+Compare how steadily luminance changes across five equal `0.2`-wide intervals from `0.0` to `1.0`. Replace the code in the working chunk to print a five-row DataFrame showing the net luminance change (`delta`) across `0.0 to 0.2`, `0.2 to 0.4`, `0.4 to 0.6`, `0.6 to 0.8`, and `0.8 to 1.0` for `viridis`, `RdBu`, and `jet`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: colormap-luminance-and-color-limits-5
+#| echo: false
+learnr2::question(
+  "Compare how steadily luminance changes across five equal 0.2-wide intervals from 0.0 to 1.0. Replace the code in the working chunk to print a five-row DataFrame showing the net luminance change (delta) across 0.0 to 0.2, 0.2 to 0.4, 0.4 to 0.6, 0.6 to 0.8, and 0.8 to 1.0 for viridis, RdBu, and jet. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: colormap-luminance-and-color-limits-5-answer
+#| echo: true
+weights = np.array([0.299, 0.587, 0.114])
+edges = np.linspace(0, 1, 6)
+band_rows = []
+for lo, hi in zip(edges[:-1], edges[1:]):
+    row = {"interval": f"{lo:.1f} to {hi:.1f}"}
+    for name in ["viridis", "RdBu", "jet"]:
+        l_lo = float(np.sqrt(np.dot(np.square(plt.colormaps[name](lo)[:3]), weights)))
+        l_hi = float(np.sqrt(np.dot(np.square(plt.colormaps[name](hi)[:3]), weights)))
+        row[f"{name}_delta"] = round(l_hi - l_lo, 3)
+    band_rows.append(row)
+pd.DataFrame(band_rows)
+```
+
+###
+
+`viridis` gains between `+0.113` and `+0.193` luminance in every fifth of the scale, whereas `jet` jumps `+0.409` between `0.2` and `0.4`, stalls at `+0.068` in the middle fifth, and drops `-0.356` across the top fifth.
+
+### Exercise 6
+
+In your own words, explain why `jet` can mislead viewers on continuous quantitative data and what happens to `RdBu` when a figure is printed in grayscale.
+
+```{r}
+#| label: colormap-luminance-and-color-limits-6
+#| echo: false
+learnr2::question(
+  "In your own words, explain why jet can mislead viewers on continuous quantitative data and what happens to RdBu when a figure is printed in grayscale.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+`jet` has uneven perceived brightness with bright cyan and yellow peaks in the middle and dark blue and red ends, creating false visual boundaries in smooth data. `RdBu` places white in the middle and equally dark red and blue at opposite extremes, so grayscale printing maps positive and negative deviations of the same magnitude to identical dark grays.
+
+###
+
+Even in full color, uneven brightness draws the eye to arbitrary slices of a continuous variable rather than genuine highs or lows.
+
+### Exercise 7
+
+Outlier noise can also ruin a colorbar when color limits auto-scale to extreme values. Replace the code in the working chunk to evaluate the wave surface `I_clean = np.sin(x) * np.cos(x[:, np.newaxis])` on a `200` by `200` grid over `[0, 10]`, corrupt `1%` of pixels (using `np.random.default_rng(42)`) with normal noise of mean `0` and standard deviation `3`, and print a two-row DataFrame comparing `min`, `max`, `sd`, and pixel counts outside `[-1, 1]`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: colormap-luminance-and-color-limits-7
+#| echo: false
+learnr2::question(
+  "Outlier noise can also ruin a colorbar when color limits auto-scale to extreme values. Replace the code in the working chunk to evaluate the wave surface I_clean = np.sin(x) * np.cos(x[:, np.newaxis]) on a 200 by 200 grid over [0, 10], corrupt 1% of pixels (using np.random.default_rng(42)) with normal noise of mean 0 and standard deviation 3, and print a two-row DataFrame comparing min, max, sd, and pixel counts outside [-1, 1]. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: colormap-luminance-and-color-limits-7-answer
+#| echo: true
+rng = np.random.default_rng(42)
+x = np.linspace(0, 10, 200)
+I_clean = np.sin(x) * np.cos(x[:, np.newaxis])
+I_noisy = I_clean.copy()
+speckles = rng.random(I_noisy.shape) < 0.01
+I_noisy[speckles] = rng.normal(0, 3, np.count_nonzero(speckles))
+
+pd.DataFrame({
+    "surface": ["Clean wave", "Noisy wave (1% speckles)"],
+    "min_val": [round(float(I_clean.min()), 3), round(float(I_noisy.min()), 3)],
+    "max_val": [round(float(I_clean.max()), 3), round(float(I_noisy.max()), 3)],
+    "sd_val": [round(float(I_clean.std()), 3), round(float(I_noisy.std()), 3)],
+    "outside_pm1": [int(np.sum(np.abs(I_clean) > 1.0)), int(np.sum(np.abs(I_noisy) > 1.0))]
+})
+```
+
+###
+
+Corrupting just `423` of the `40,000` pixels (`314` of which land outside `[-1, 1]`) stretches the data range more than eightfold from `[-1.0, 1.0]` to `[-8.393, 8.134]`.
+
+### Exercise 8
+
+Quantify how much of the colormap palette the true `[-1, 1]` wave loses under default auto-scaling versus manual `clim(-1, 1)`. Replace the code in the working chunk to compare `Normalize(vmin=I_noisy.min(), vmax=I_noisy.max())` against `Normalize(vmin=-1.0, vmax=1.0)`, printing where `-1.0` and `+1.0` land on `[0, 1]` and what percentage of the palette covers the true wave. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: colormap-luminance-and-color-limits-8
+#| echo: false
+learnr2::question(
+  "Quantify how much of the colormap palette the true [-1, 1] wave loses under default auto-scaling versus manual clim(-1, 1). Replace the code in the working chunk to compare Normalize(vmin=I_noisy.min(), vmax=I_noisy.max()) against Normalize(vmin=-1.0, vmax=1.0), printing where -1.0 and +1.0 land on [0, 1] and what percentage of the palette covers the true wave. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: colormap-luminance-and-color-limits-8-answer
+#| echo: true
+rng = np.random.default_rng(42)
+x = np.linspace(0, 10, 200)
+I_noisy = np.sin(x) * np.cos(x[:, np.newaxis])
+speckles = rng.random(I_noisy.shape) < 0.01
+I_noisy[speckles] = rng.normal(0, 3, np.count_nonzero(speckles))
+
+auto_norm = Normalize(vmin=float(I_noisy.min()), vmax=float(I_noisy.max()))
+clip_norm = Normalize(vmin=-1.0, vmax=1.0)
+pd.DataFrame({
+    "scaling": ["Auto limits (noisy min/max)", "Manual clim(-1, 1)"],
+    "neg1_coord": [round(float(auto_norm(-1.0)), 3), round(float(clip_norm(-1.0)), 3)],
+    "pos1_coord": [round(float(auto_norm(1.0)), 3), round(float(clip_norm(1.0)), 3)],
+    "palette_pct_used": [
+        round(float((auto_norm(1.0) - auto_norm(-1.0)) * 100), 1),
+        round(float((clip_norm(1.0) - clip_norm(-1.0)) * 100), 1)
+    ]
+})
+```
+
+###
+
+Default auto-scaling squeezes the entire `[-1, 1]` wave into normalized coordinates `0.447` to `0.568`, wasting `87.9%` of the `RdBu` palette on `314` noisy pixels, whereas `clim(-1, 1)` paired with `colorbar(extend="both")` restores `100.0%` of the color range to the wave and marks out-of-range speckles with triangular end arrows.
+
+### Exercise 9
+
+Replace the code in the working chunk to draw a rough line plot comparing the `256`-step perceived luminance curves of `viridis`, `RdBu`, and `jet` across `[0, 1]`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: colormap-luminance-and-color-limits-9
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to draw a rough line plot comparing the 256-step perceived luminance curves of viridis, RdBu, and jet across [0, 1]. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: colormap-luminance-and-color-limits-9-answer
+#| echo: true
+#| fig-alt: "Line plot of perceived luminance across scale positions from 0 to 1 for viridis, RdBu, and jet, showing viridis increasing smoothly, RdBu peaking at 0.5, and jet forming two sharp brightness peaks before dropping."
+weights = np.array([0.299, 0.587, 0.114])
+grid = np.linspace(0, 1, 256)
+
+fig, ax = plt.subplots(figsize=(7, 4.2))
+for name in ["viridis", "RdBu", "jet"]:
+    rgb = plt.colormaps[name](grid)[:, :3]
+    lum = np.sqrt(rgb**2 @ weights)
+    ax.plot(grid, lum, label=name)
+ax.set_xlabel("Colormap Position")
+ax.set_ylabel("Perceived Luminance")
+ax.legend()
+plt.show()
+```
+
+###
+
+Plotting the three luminance profiles together shows why `viridis` became **Matplotlib**'s default in version `2.0`: its curve climbs steadily without a single flat plateau or downward kink.
+
+### Exercise 10
+
+Polish the luminance comparison plot in that working chunk into a finished graphic: plot `viridis` (sequential), `RdBu` (diverging), and `jet` (rainbow) with distinct line styles and clear legend labels, mark `jet`'s two artificial luminance peaks (`0.376` and `0.639`) with subtle vertical dashed reference lines, and include a Title-Case title, a takeaway subtitle, human-readable axis labels with units, a `Source:` caption, a subtle grid, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: colormap-luminance-and-color-limits-10
+#| echo: false
+learnr2::question(
+  "Polish the luminance comparison plot in that working chunk into a finished graphic: plot viridis (sequential), RdBu (diverging), and jet (rainbow) with distinct line styles and clear legend labels, mark jet's two artificial luminance peaks (0.376 and 0.639) with subtle vertical dashed reference lines, and include a Title-Case title, a takeaway subtitle, human-readable axis labels with units, a Source: caption, a subtle grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: colormap-luminance-and-color-limits-10-answer
+#| echo: true
+#| fig-alt: "Polished line chart comparing perceived luminance from 0 to 1 across normalized colormap positions for Sequential (viridis), Diverging (RdBu), and Rainbow (jet), highlighting jet's artificial brightness peaks at 0.376 and 0.639 against monotonic viridis."
+weights = np.array([0.299, 0.587, 0.114])
+grid = np.linspace(0, 1, 256)
+specs = [
+    ("viridis", "Sequential (viridis)", "#1f9e89", "-", 2.4),
+    ("RdBu", "Diverging (RdBu)", "#3b6fb6", "--", 2.1),
+    ("jet", "Rainbow (jet)", "#c0392b", "-.", 2.2),
+]
+
+fig, ax = plt.subplots(figsize=(7.4, 4.6))
+for name, label, color, ls, lw in specs:
+    rgb = plt.colormaps[name](grid)[:, :3]
+    lum = np.sqrt(rgb**2 @ weights)
+    ax.plot(grid, lum, label=label, color=color, linestyle=ls, linewidth=lw)
+
+for peak_x in [0.376, 0.639]:
+    ax.axvline(peak_x, color="#c0392b", linestyle=":", linewidth=1.1, alpha=0.65)
+
+ax.set_xlim(0, 1)
+ax.set_ylim(0, 1.03)
+fig.suptitle("Perceived Luminance Profiles Across Matplotlib Colormaps", fontsize=13, fontweight="bold", y=0.98)
+ax.set_title("Sequential viridis rises monotonically (0.184 to 0.883), while jet creates false bright ridges at 0.38 and 0.64", fontsize=9.5, color="#444444", pad=10)
+ax.set_xlabel("Normalized Colormap Position (0 = data minimum, 1 = data maximum)")
+ax.set_ylabel("Perceived Luminance (0 = black, 1 = white)")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, alpha=0.3)
+ax.legend(frameon=False, loc="lower right")
+fig.text(0.01, 0.01, "Source: Matplotlib colormap lookup tables (256 steps; HSP luminance weights 0.299 R^2 + 0.587 G^2 + 0.114 B^2)", fontsize=8.3, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Even in full color, this uneven brightness means that the eye will be drawn to certain portions of the color range, which will potentially emphasize unimportant parts of the dataset. Monotonic luminance in `viridis` guarantees that brighter pixels always represent larger data values, whether viewed on screen or printed in black and white.
+
+### Exercise 11
+
+Look at your finished colormap luminance graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: colormap-luminance-and-color-limits-11
+#| echo: false
+learnr2::question(
+  "Look at your finished colormap luminance graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This line chart plots perceived luminance from `0` to `1` on the vertical axis against normalized colormap scale position from `0` to `1` on the horizontal axis for `viridis`, `RdBu`, and `jet`. Sequential `viridis` climbs smoothly from `0.184` to `0.883`, diverging `RdBu` rises symmetrically to a bright center near `0.5` before falling back down, and rainbow `jet` zigzags across two bright ridges at `0.38` and `0.64`.
+
+###
+
+Perceptually uniform alternatives in **Matplotlib** also include `plasma`, `inferno`, `magma`, and `cividis`, which optimizes contrast for red-green color-vision deficiency.
+
+### Exercise 12
+
+Stage `work.qmd`, commit with the message below, and push to GitHub:
+
+```default
+Add Matplotlib colormap luminance comparison
+```
+
+In the bash Terminal, run `git log --oneline -3`.
+
+CP/CR.
+
+```{r}
+#| label: colormap-luminance-and-color-limits-12
+#| echo: false
+learnr2::question(
+  "Stage work.qmd, commit with the message \"Add Matplotlib colormap luminance comparison\", and push to GitHub. In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+customizing-colorbars $ git log --oneline -3
+8f3d21b Add Matplotlib colormap luminance comparison
+4c10a7e Initial setup with work.qmd and .gitignore
+```
+
+###
+
+Saving this checkpoint locks in your Topic 1 perceptual-luminance graphic before you add the handwritten-digits manifold analysis below it.
+
+## Discrete colorbars for handwritten digits
+
+Colormaps are by default continuous, but sometimes you'd like to represent discrete values. The discrete version of a colormap can be used just like any other colormap. This section loads `8` by `8` handwritten digit thumbnails from **Scikit-Learn**, projects `64`-dimensional pixel vectors into `2`D with Isomap manifold learning, and pairs `.resampled(6)` with centered colorbar limits (`clim(-0.5, 5.5)`) so each digit class gets its own crisp swatch.
+
+### Exercise 1
+
+Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that loads `load_digits(n_class=6)` from **Scikit-Learn**, draws a reproducible `600`-image random subsample without replacement using `np.random.default_rng(42)` (sorting the selected indices), and prints a one-row DataFrame reporting the full row count, subsampled row count, feature count (`64` pixels), pixel min and max, and the percentage of pixels equal to `0.0`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: discrete-colorbars-for-handwritten-digits-1
+#| echo: false
+learnr2::question(
+  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that loads load_digits(n_class=6) from Scikit-Learn, draws a reproducible 600-image random subsample without replacement using np.random.default_rng(42) (sorting the selected indices), and prints a one-row DataFrame reporting the full row count, subsampled row count, feature count (64 pixels), pixel min and max, and the percentage of pixels equal to 0.0. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: discrete-colorbars-for-handwritten-digits-1-answer
+#| echo: true
+digits = load_digits(n_class=6)
+rng = np.random.default_rng(42)
+sub_idx = np.sort(rng.choice(len(digits.data), size=600, replace=False))
+X_sub = digits.data[sub_idx]
+y_sub = digits.target[sub_idx]
+
+pd.DataFrame({
+    "full_images": [len(digits.data)],
+    "subsample_images": [len(X_sub)],
+    "pixels_per_image": [X_sub.shape[1]],
+    "min_pixel": [float(X_sub.min())],
+    "max_pixel": [float(X_sub.max())],
+    "zero_pixel_pct": [round(float(np.mean(X_sub == 0) * 100), 1)]
+})
+```
+
+###
+
+Because each digit is defined by the hue of its 64 pixels, we can consider each digit to be a point lying in 64-dimensional space: each dimension represents the brightness of one pixel. Subsampling `600` of the `1,083` thumbnails (`0` through `5`) keeps neighbor-graph manifold projection fast while preserving integer pixel intensities from `0.0` to `16.0`, where `49.4%` of all pixels are blank background (`0.0`).
+
+### Exercise 2
+
+Check class balance and ink coverage across the six digit classes in your `600`-image subsample. Replace the code in this second chunk to group by `y_sub` (`0` through `5`) and print each digit's image count, mean pixel intensity (`0` to `16` scale, rounded to `2` decimals), and mean number of active (`> 0`) pixels out of `64` (rounded to `1` decimal). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: discrete-colorbars-for-handwritten-digits-2
+#| echo: false
+learnr2::question(
+  "Check class balance and ink coverage across the six digit classes in your 600-image subsample. Replace the code in this second chunk to group by y_sub (0 through 5) and print each digit's image count, mean pixel intensity (0 to 16 scale, rounded to 2 decimals), and mean number of active (> 0) pixels out of 64 (rounded to 1 decimal). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: discrete-colorbars-for-handwritten-digits-2-answer
+#| echo: true
+digits = load_digits(n_class=6)
+rng = np.random.default_rng(42)
+sub_idx = np.sort(rng.choice(len(digits.data), size=600, replace=False))
+X_sub = digits.data[sub_idx]
+y_sub = digits.target[sub_idx]
+
+(
+    pd.DataFrame({
+        "digit": y_sub,
+        "mean_pixel": X_sub.mean(axis=1),
+        "active_pixels": (X_sub > 0).sum(axis=1)
+    })
+    .groupby("digit", as_index=False)
+    .agg(
+        count=("mean_pixel", "count"),
+        mean_pixel=("mean_pixel", lambda s: round(float(s.mean()), 2)),
+        active_pixels=("active_pixels", lambda s: round(float(s.mean()), 1))
+    )
+)
+```
+
+###
+
+All six classes remain evenly represented (`96` to `105` images each) and have nearly identical average brightness (`4.77` to `4.94`), so total pixel intensity alone cannot separate digits — spatial pixel combinations matter.
+
+### Exercise 3
+
+Inspect the discrete `6`-step `plasma` palette that will color digits `0` through `5`. Replace the code in this second chunk to create `plt.colormaps["plasma"].resampled(6)` and print a six-row DataFrame listing each integer `0` to `5`, its hex color, and its perceived luminance rounded to `3` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: discrete-colorbars-for-handwritten-digits-3
+#| echo: false
+learnr2::question(
+  "Inspect the discrete 6-step plasma palette that will color digits 0 through 5. Replace the code in this second chunk to create plt.colormaps[\"plasma\"].resampled(6) and print a six-row DataFrame listing each integer 0 to 5, its hex color, and its perceived luminance rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: discrete-colorbars-for-handwritten-digits-3-answer
+#| echo: true
+weights = np.array([0.299, 0.587, 0.114])
+cm6 = plt.colormaps["plasma"].resampled(6)
+palette_rows = []
+for k in range(6):
+    rgba = cm6(k)
+    lum_k = float(np.sqrt(np.dot(np.square(rgba[:3]), weights)))
+    palette_rows.append({
+        "digit": k,
+        "hex": to_hex(rgba[:3]),
+        "luminance": round(lum_k, 3)
+    })
+pd.DataFrame(palette_rows)
+```
+
+###
+
+Calling `resampled(6)` quantizes `plasma` into six distinct swatches whose perceived luminance steps cleanly upward by roughly `0.14` per class from deep indigo (`#0d0887`, `0.182`) to bright yellow (`#f0f921`, `0.908`).
+
+### Exercise 4
+
+Check why discrete integer colorbars need `clim(-0.5, 5.5)` instead of default `clim(0, 5)`. Replace the code in this second chunk to compute the six equal-width colorbar intervals produced on `[0, 5]` versus `[-0.5, 5.5]`, printing a six-row DataFrame with each bin's interval under both limits and its midpoint under `[-0.5, 5.5]`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: discrete-colorbars-for-handwritten-digits-4
+#| echo: false
+learnr2::question(
+  "Check why discrete integer colorbars need clim(-0.5, 5.5) instead of default clim(0, 5). Replace the code in this second chunk to compute the six equal-width colorbar intervals produced on [0, 5] versus [-0.5, 5.5], printing a six-row DataFrame with each bin's interval under both limits and its midpoint under [-0.5, 5.5]. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: discrete-colorbars-for-handwritten-digits-4-answer
+#| echo: true
+default_edges = np.linspace(0, 5, 7)
+centered_edges = np.linspace(-0.5, 5.5, 7)
+pd.DataFrame({
+    "digit": list(range(6)),
+    "default_clim_0_5": [f"[{default_edges[k]:.2f}, {default_edges[k+1]:.2f}]" for k in range(6)],
+    "centered_clim": [f"[{centered_edges[k]:.1f}, {centered_edges[k+1]:.1f}]" for k in range(6)],
+    "centered_midpoint": [float((centered_edges[k] + centered_edges[k+1]) / 2) for k in range(6)]
+})
+```
+
+###
+
+Default `clim(0, 5)` slices `[0, 5]` into `0.83`-wide bins so integer ticks `1` through `4` sit off-center near bin borders, whereas `clim(-0.5, 5.5)` gives every integer `k` the unit bin `[k - 0.5, k + 0.5]` centered right at `k`.
+
+### Exercise 5
+
+Project the `600` `64`-dimensional digit vectors down to `2` dimensions with `Isomap(n_components=2, n_neighbors=15)`. Replace the code in this second chunk to fit and transform `X_sub`, print the resulting array shape, and display the first five projected rows (`digit`, `dim1`, `dim2`) rounded to `1` decimal place. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: discrete-colorbars-for-handwritten-digits-5
+#| echo: false
+learnr2::question(
+  "Project the 600 64-dimensional digit vectors down to 2 dimensions with Isomap(n_components=2, n_neighbors=15). Replace the code in this second chunk to fit and transform X_sub, print the resulting array shape, and display the first five projected rows (digit, dim1, dim2) rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: discrete-colorbars-for-handwritten-digits-5-answer
+#| echo: true
+digits = load_digits(n_class=6)
+rng = np.random.default_rng(42)
+sub_idx = np.sort(rng.choice(len(digits.data), size=600, replace=False))
+X_sub = digits.data[sub_idx]
+y_sub = digits.target[sub_idx]
+
+proj = Isomap(n_components=2, n_neighbors=15).fit_transform(X_sub)
+print("Projected shape:", proj.shape)
+pd.DataFrame({
+    "digit": y_sub,
+    "dim1": proj[:, 0].round(1),
+    "dim2": proj[:, 1].round(1)
+}).head(5)
+```
+
+###
+
+`fit_transform()` compresses `X_sub` from `(600, 64)` to `(600, 2)` without ever seeing `y_sub`, yet the two `0` rows already land right beside each other near `(86.3, -11.8)` and `(80.0, -11.8)`.
+
+### Exercise 6
+
+Summarize where each digit class lands in the `2`D Isomap plane. Replace the code in this second chunk to group the `600` projected points by `digit` (`0` through `5`) and print `count`, `mean_dim1`, `mean_dim2`, `sd_dim1`, and `sd_dim2` rounded to `1` decimal place. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: discrete-colorbars-for-handwritten-digits-6
+#| echo: false
+learnr2::question(
+  "Summarize where each digit class lands in the 2D Isomap plane. Replace the code in this second chunk to group the 600 projected points by digit (0 through 5) and print count, mean_dim1, mean_dim2, sd_dim1, and sd_dim2 rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: discrete-colorbars-for-handwritten-digits-6-answer
+#| echo: true
+digits = load_digits(n_class=6)
+rng = np.random.default_rng(42)
+sub_idx = np.sort(rng.choice(len(digits.data), size=600, replace=False))
+X_sub = digits.data[sub_idx]
+y_sub = digits.target[sub_idx]
+proj = Isomap(n_components=2, n_neighbors=15).fit_transform(X_sub)
+
+(
+    pd.DataFrame({"digit": y_sub, "dim1": proj[:, 0], "dim2": proj[:, 1]})
+    .groupby("digit", as_index=False)
+    .agg(
+        count=("dim1", "count"),
+        mean_dim1=("dim1", lambda s: round(float(s.mean()), 1)),
+        mean_dim2=("dim2", lambda s: round(float(s.mean()), 1)),
+        sd_dim1=("dim1", lambda s: round(float(s.std()), 1)),
+        sd_dim2=("dim2", lambda s: round(float(s.std()), 1))
+    )
+)
+```
+
+###
+
+Digit `0` forms the tightest horizontal cluster far on the right (`mean_dim1 = 77.4`, `sd_dim1 = 8.1`), whereas digits `2` (`-56.0, -25.1`) and `3` (`-17.3, -50.4`) occupy neighboring lower-left regions with broad spread (`sd` between `13.9` and `22.5`).
+
+### Exercise 7
+
+Look at the six-row Isomap coordinate summary table on your rendered page. Describe what this table shows.
+
+```{r}
+#| label: discrete-colorbars-for-handwritten-digits-7
+#| echo: false
+learnr2::question(
+  "Look at the six-row Isomap coordinate summary table on your rendered page. Describe what this table shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This table reports the image count, mean coordinates, and standard deviations along both `2`D Isomap axes for handwritten digits `0` through `5` across `600` images. Digit `0` sits isolated on the far right at mean coordinate `(77.4, -26.7)` with small horizontal spread, while digits `2` and `3` sit much closer together in the lower-left quadrant.
+
+###
+
+Because Isomap is completely unsupervised, these distinct coordinate centers emerge solely from `15`-nearest-neighbor pixel distances in `64`-dimensional space.
+
+### Exercise 8
+
+Measure the Euclidean distance between every pair of class centroids in the `2`D Isomap plane. Replace the code in this second chunk to compute all `15` pairwise centroid distances and display the three closest digit pairs alongside the three farthest digit pairs, rounded to `1` decimal place. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: discrete-colorbars-for-handwritten-digits-8
+#| echo: false
+learnr2::question(
+  "Measure the Euclidean distance between every pair of class centroids in the 2D Isomap plane. Replace the code in this second chunk to compute all 15 pairwise centroid distances and display the three closest digit pairs alongside the three farthest digit pairs, rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: discrete-colorbars-for-handwritten-digits-8-answer
+#| echo: true
+digits = load_digits(n_class=6)
+rng = np.random.default_rng(42)
+sub_idx = np.sort(rng.choice(len(digits.data), size=600, replace=False))
+X_sub = digits.data[sub_idx]
+y_sub = digits.target[sub_idx]
+proj = Isomap(n_components=2, n_neighbors=15).fit_transform(X_sub)
+
+cents = (
+    pd.DataFrame({"digit": y_sub, "dim1": proj[:, 0], "dim2": proj[:, 1]})
+    .groupby("digit")[["dim1", "dim2"]]
+    .mean()
+    .to_numpy()
+)
+pairs = [
+    {"pair": f"{i} vs {j}", "centroid_dist": round(float(np.linalg.norm(cents[i] - cents[j])), 1)}
+    for i in range(6) for j in range(i + 1, 6)
+]
+pair_df = pd.DataFrame(pairs).sort_values("centroid_dist").reset_index(drop=True)
+pd.concat([pair_df.head(3), pair_df.tail(3)])
+```
+
+###
+
+Digits `2` and `3` have the closest centroids in the entire embedding (`46.2` units apart), while digits `0` and `1` sit almost three times farther apart at `137.3` units.
+
+### Exercise 9
+
+Check how often two different digits actually mix at cluster boundaries by finding each point's single closest neighbor in `2`D Isomap space. Replace the code in this second chunk to compute the `600` by `600` pairwise `2`D distance matrix, look up each image's nearest neighbor (excluding itself), and print each digit's count, same-class neighbor count, cross-class mismatch count, and match percentage. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: discrete-colorbars-for-handwritten-digits-9
+#| echo: false
+learnr2::question(
+  "Check how often two different digits actually mix at cluster boundaries by finding each point's single closest neighbor in 2D Isomap space. Replace the code in this second chunk to compute the 600 by 600 pairwise 2D distance matrix, look up each image's nearest neighbor (excluding itself), and print each digit's count, same-class neighbor count, cross-class mismatch count, and match percentage. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: discrete-colorbars-for-handwritten-digits-9-answer
+#| echo: true
+digits = load_digits(n_class=6)
+rng = np.random.default_rng(42)
+sub_idx = np.sort(rng.choice(len(digits.data), size=600, replace=False))
+X_sub = digits.data[sub_idx]
+y_sub = digits.target[sub_idx]
+proj = Isomap(n_components=2, n_neighbors=15).fit_transform(X_sub)
+
+diff = proj[:, np.newaxis, :] - proj[np.newaxis, :, :]
+dist_mat = np.sqrt(np.sum(diff**2, axis=-1))
+np.fill_diagonal(dist_mat, np.inf)
+same_nn = y_sub == y_sub[dist_mat.argmin(axis=1)]
+
+(
+    pd.DataFrame({"digit": y_sub, "same_nn": same_nn})
+    .groupby("digit", as_index=False)
+    .agg(
+        count=("same_nn", "count"),
+        same_neighbor=("same_nn", "sum"),
+        mismatch=("same_nn", lambda s: int((~s).sum())),
+        match_pct=("same_nn", lambda s: round(float(s.mean() * 100), 1))
+    )
+)
+```
+
+###
+
+Digit `0` achieves `98.1%` nearest-neighbor purity (`103` of `105` images), whereas digits `2` (`79.0%`, `21` mismatches) and `3` (`82.4%`, `18` mismatches) overlap most heavily along their shared boundary because curved handwritten `2`s and `3`s share similar upper and lower strokes.
+
+### Exercise 10
+
+Replace the code in this second working chunk to draw a rough `2`D scatter plot of `proj[:, 0]` and `proj[:, 1]` colored by `y_sub` using `plt.colormaps["plasma"].resampled(6)` with a default `colorbar()`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: discrete-colorbars-for-handwritten-digits-10
+#| echo: false
+learnr2::question(
+  "Replace the code in this second working chunk to draw a rough 2D scatter plot of proj[:, 0] and proj[:, 1] colored by y_sub using plt.colormaps[\"plasma\"].resampled(6) with a default colorbar(). Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: discrete-colorbars-for-handwritten-digits-10-answer
+#| echo: true
+#| fig-alt: "Rough scatter plot of 600 handwritten digits (0 through 5) projected to two Isomap dimensions and colored with a 6-step plasma colormap, showing separated cluster 0 on the right and overlapping clusters 2 and 3 in the lower left."
+digits = load_digits(n_class=6)
+rng = np.random.default_rng(42)
+sub_idx = np.sort(rng.choice(len(digits.data), size=600, replace=False))
+X_sub = digits.data[sub_idx]
+y_sub = digits.target[sub_idx]
+proj = Isomap(n_components=2, n_neighbors=15).fit_transform(X_sub)
+
+fig, ax = plt.subplots(figsize=(7, 4.4))
+sc = ax.scatter(proj[:, 0], proj[:, 1], c=y_sub, cmap=plt.colormaps["plasma"].resampled(6), s=24)
+fig.colorbar(sc, ax=ax)
+plt.show()
+```
+
+###
+
+Look closely at the default colorbar on the right: because data limits default to `[0, 5]`, ticks `1` through `4` sit off-center relative to the six colored blocks and pale yellow `5` dots blend faintly into the white background.
+
+### Exercise 11
+
+Polish the `2`D Isomap scatter plot in that second working chunk into a finished graphic: set `vmin=-0.5, vmax=5.5` (or `sc.set_clim(-0.5, 5.5)`) with `ticks=range(6)` and a descriptive colorbar label so each integer `0` through `5` sits centered in its discrete swatch, add subtle dark marker outlines so bright yellow `5` points stay legible, and include a Title-Case title, a takeaway subtitle noting `n = 600`, human-readable axis labels with units, a `Source:` caption disclosing the `600`-image subsample of `1,083` thumbnails, a light grid, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: discrete-colorbars-for-handwritten-digits-11
+#| echo: false
+learnr2::question(
+  "Polish the 2D Isomap scatter plot in that second working chunk into a finished graphic: set vmin=-0.5, vmax=5.5 (or sc.set_clim(-0.5, 5.5)) with ticks=range(6) and a descriptive colorbar label so each integer 0 through 5 sits centered in its discrete swatch, add subtle dark marker outlines so bright yellow 5 points stay legible, and include a Title-Case title, a takeaway subtitle noting n = 600, human-readable axis labels with units, a Source: caption disclosing the 600-image subsample of 1,083 thumbnails, a light grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: discrete-colorbars-for-handwritten-digits-11-answer
+#| echo: true
+#| fig-alt: "Polished 2D Isomap scatter plot of 600 handwritten digit images from classes 0 through 5 with a centered 6-bin discrete plasma colorbar (clim -0.5 to 5.5, ticks 0 to 5), showing isolated cluster 0 on the right and overlapping clusters 2 and 3 in the lower left."
+digits = load_digits(n_class=6)
+rng = np.random.default_rng(42)
+sub_idx = np.sort(rng.choice(len(digits.data), size=600, replace=False))
+X_sub = digits.data[sub_idx]
+y_sub = digits.target[sub_idx]
+proj = Isomap(n_components=2, n_neighbors=15).fit_transform(X_sub)
+
+fig, ax = plt.subplots(figsize=(7.5, 4.7))
+sc = ax.scatter(
+    proj[:, 0],
+    proj[:, 1],
+    c=y_sub,
+    cmap=plt.colormaps["plasma"].resampled(6),
+    vmin=-0.5,
+    vmax=5.5,
+    s=30,
+    alpha=0.88,
+    edgecolors="#333333",
+    linewidths=0.35
+)
+cbar = fig.colorbar(sc, ax=ax, ticks=range(6), pad=0.02)
+cbar.set_label("Handwritten Digit Class")
+fig.suptitle("2D Isomap Projection of Handwritten Digits (Classes 0 to 5)", fontsize=13, fontweight="bold", y=0.98)
+ax.set_title("Digits 0 and 1 separate cleanly across 600 thumbnails, while curved digits 2 and 3 overlap", fontsize=9.5, color="#444444", pad=10)
+ax.set_xlabel("Isomap Component 1 (geodesic pixel-intensity distance)")
+ax.set_ylabel("Isomap Component 2 (geodesic pixel-intensity distance)")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, alpha=0.3)
+fig.text(0.01, 0.01, "Source: Scikit-Learn load_digits(n_class=6) (n = 600 random subsample of 1,083 8x8 images, seed 42)", fontsize=8.3, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Pairing `resampled(6)` with `vmin=-0.5, vmax=5.5` and `ticks=range(6)` centers every integer label inside its exact color block while thin charcoal edges keep yellow `5` markers crisp against the white canvas.
+
+### Exercise 12
+
+Look at your finished handwritten-digits Isomap graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: discrete-colorbars-for-handwritten-digits-12
+#| echo: false
+learnr2::question(
+  "Look at your finished handwritten-digits Isomap graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This scatter plot maps `600` handwritten digit images from classes `0` through `5` onto two Isomap manifold coordinates, with a discrete six-color `plasma` colorbar on the right labeling each digit class. Digit `0` forms an isolated dark-indigo cluster on the right and digit `1` sits well separated in the upper left, whereas magenta `2`s and coral `3`s mix along a shared boundary in the lower left.
+
+###
+
+Whenever discrete integer categories have natural order (`0` to `5`, rating scales, or deciles), a resampled sequential colorbar with half-integer `clim()` bounds communicates both distinct group identity and progression in a single compact key.
+
+## Summary
+
+This tutorial covered [Customizing Colorbars](https://jakevdp.github.io/PythonDataScienceHandbook/04.07-customizing-colorbars.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **Matplotlib** builds continuous, clipped, and discrete colorbars, how **NumPy** and **pandas** audit perceptual luminance across sequential, diverging, and rainbow palettes, and how discrete colorbars label **Scikit-Learn** manifold projections of handwritten digits.
+
+For further reading, consult the [Matplotlib Choosing Colormaps Guide](https://matplotlib.org/stable/users/explain/colors/colormaps.html) for perceptual uniformity benchmarks across every built-in palette, and the [Matplotlib Colorbar Placement and Customization Guide](https://matplotlib.org/stable/users/explain/axes/colorbar_placement.html) for multi-panel colorbar layout options.
+
+Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
+
+### Exercise 1
+
+Render `work.qmd` one last time and inspect `work.html` in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub.
+
+Open your `customizing-colorbars` repo on GitHub, click `work.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render work.qmd one last time and inspect work.html in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub. Open your customizing-colorbars repo on GitHub, click work.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-username/customizing-colorbars/blob/main/work.qmd
+```
+
+###
+
+Linking directly to `work.qmd` on GitHub preserves the reproducible code behind both your colormap luminance analysis and your Isomap digit projection.
+
+### Exercise 2
+
+Publish `work.qmd` to GitHub Pages by running this command in the bash Terminal:
+
+```bash
+quarto publish gh-pages work.qmd
+```
+
+Paste the published URL of your page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish work.qmd to GitHub Pages by running quarto publish gh-pages work.qmd in the bash Terminal. Paste the published URL of your page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-username.github.io/customizing-colorbars/work.html
+```
+
+###
+
+Publishing `work.qmd` to GitHub Pages shares both finished **Matplotlib** visualizations as a standalone web report.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "customizing-colorbars")
+```

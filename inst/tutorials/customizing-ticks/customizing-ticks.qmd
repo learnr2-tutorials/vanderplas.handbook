@@ -1,0 +1,1218 @@
+---
+title: "Customizing Ticks"
+subtitle: "Major and minor tick locators, custom pi-radian formatters, and clean small-multiple handwritten digit grids in Matplotlib."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 39
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(out.width = "90%")
+library(reticulate)
+```
+
+```{python}
+#| label: setup-py
+#| include: false
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+
+digits = load_digits()
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Customizing Ticks](https://jakevdp.github.io/PythonDataScienceHandbook/04.10-customizing-ticks.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[Matplotlib](https://matplotlib.org/stable/)** separates tick placement from label formatting across major and minor axes, how **[NumPy](https://numpy.org/doc/stable/)** and **[pandas](https://pandas.pydata.org/docs/)** verify radian phase landmarks for $\pi$-scaled trigonometric waves, and how null locators declutter small-multiple image grids from **[Scikit-Learn](https://scikit-learn.org/stable/)**. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `customizing-ticks`. If you are not, create one and then connect to it.
+
+Create a new file, `work.qmd`, with the title `"Customizing Ticks"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render work.qmd
+```
+
+Open `work.html` with Live Server (right-click it in the Explorer -> **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `work_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named customizing-ticks. If you are not, create one and then connect to it. Create a new file, work.qmd, with the title \"Customizing Ticks\" and your name as the author. In a bash Terminal, render it: quarto render work.qmd Open work.html with Live Server (right-click it in the Explorer -> Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with work_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+work_files
+```
+
+###
+
+Matplotlib's default tick locators and formatters are designed to be generally sufficient in many common situations, but are in no way optimal for every plot. Keeping `work_files` in `.gitignore` prevents Quarto's rendered figure assets from cluttering your repository history.
+
+### Exercise 2
+
+Add a Python code chunk to `work.qmd` that imports `numpy as np`, `pandas as pd`, `matplotlib.pyplot as plt`, and `load_digits` from `sklearn.datasets`. Add `execute: echo: false` to the YAML header so code stays hidden in `work.html`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a Python code chunk to work.qmd that imports numpy as np, pandas as pd, matplotlib.pyplot as plt, and load_digits from sklearn.datasets. Add execute: echo: false to the YAML header so code stays hidden in work.html. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+```
+
+###
+
+Each axes has attributes `xaxis` and `yaxis`, which in turn have attributes that contain all the properties of the lines, ticks, and labels that make up the axes. Importing all four tools in one setup chunk makes array math, tabular checks, plotting objects, and the bundled handwritten digits corpus available throughout `work.qmd`.
+
+## Major and minor tick locators and formatters
+
+Every **Matplotlib** axis delegates *where* ticks fall to a `Locator` object and *how* their text reads to a `Formatter` object, maintaining independent pairs for major and minor ticks. This section inspects that architecture on linear and logarithmic scales, demonstrates why decimal ticks obscure periodic waveforms, and builds a finished $\pi$-formatted trigonometric superposition graphic.
+
+### Exercise 1
+
+Add a new Python code chunk to `work.qmd` that creates a temporary two-panel figure with one linear axes and one logarithmic axes (`xscale="log", yscale="log", xlim=(1, 1e3), ylim=(1, 1e3)`), records the class names (`type(...).__name__`) of `xaxis` major/minor locators and major/minor formatters in a two-row DataFrame, and closes the figure. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: major-and-minor-tick-locators-and-formatters-1
+#| echo: false
+learnr2::question(
+  "Add a new Python code chunk to work.qmd that creates a temporary two-panel figure with one linear axes and one logarithmic axes (xscale=\"log\", yscale=\"log\", xlim=(1, 1e3), ylim=(1, 1e3)), records the class names (type(...).__name__) of xaxis major/minor locators and major/minor formatters in a two-row DataFrame, and closes the figure. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: major-and-minor-tick-locators-and-formatters-1-answer
+#| echo: true
+fig, (ax_lin, ax_log) = plt.subplots(1, 2)
+ax_log.set(xscale="log", yscale="log", xlim=(1, 1e3), ylim=(1, 1e3))
+arch_df = pd.DataFrame([
+    {
+        "scale": name,
+        "major_locator": type(a.xaxis.get_major_locator()).__name__,
+        "minor_locator": type(a.xaxis.get_minor_locator()).__name__,
+        "major_formatter": type(a.xaxis.get_major_formatter()).__name__,
+        "minor_formatter": type(a.xaxis.get_minor_formatter()).__name__,
+    }
+    for name, a in [("Linear", ax_lin), ("Logarithmic", ax_log)]
+])
+plt.close(fig)
+arch_df
+```
+
+###
+
+Within each axes, there is the concept of a *major* tickmark, and a *minor* tickmark. A linear axis leaves minor ticks turned off via `NullLocator` and `NullFormatter`, whereas switching to `xscale="log"` installs `LogLocator` and `LogFormatterSciNotation` on both levels.
+
+### Exercise 2
+
+Replace the code in that working chunk to create a logarithmic axes spanning `[1, 1000]`, trigger layout evaluation with `fig.canvas.draw()`, and display a two-row DataFrame comparing `"Major"` and `"Minor"` x-ticks inside `[1, 1000]` by count, first five tick positions, and count of non-empty rendered label strings before closing the figure. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: major-and-minor-tick-locators-and-formatters-2
+#| echo: false
+learnr2::question(
+  "Replace the code in that working chunk to create a logarithmic axes spanning [1, 1000], trigger layout evaluation with fig.canvas.draw(), and display a two-row DataFrame comparing \"Major\" and \"Minor\" x-ticks inside [1, 1000] by count, first five tick positions, and count of non-empty rendered label strings before closing the figure. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: major-and-minor-tick-locators-and-formatters-2-answer
+#| echo: true
+fig, ax = plt.subplots()
+ax.set(xscale="log", yscale="log", xlim=(1, 1e3), ylim=(1, 1e3))
+fig.canvas.draw()
+log_rows = []
+for kind, is_minor in [("Major", False), ("Minor", True)]:
+    locs = [x for x in ax.xaxis.get_ticklocs(minor=is_minor) if 1 <= x <= 1e3]
+    labels = [
+        lbl.get_text()
+        for pos, lbl in zip(ax.xaxis.get_ticklocs(minor=is_minor), ax.xaxis.get_ticklabels(minor=is_minor))
+        if 1 <= pos <= 1e3 and lbl.get_text() != ""
+    ]
+    log_rows.append({
+        "tick_type": kind,
+        "count_in_bounds": len(locs),
+        "first_five_locs": [int(round(x)) for x in locs[:5]],
+        "nonempty_labels": len(labels),
+    })
+plt.close(fig)
+pd.DataFrame(log_rows)
+```
+
+###
+
+Across three decades from `1` to `1000`, `LogLocator` places `4` major ticks at powers of ten (`[1, 10, 100, 1000]`) and `24` minor ticks at integer multiples `2` through `9` inside each decade. Because the span exceeds two decades, `LogFormatterSciNotation` automatically suppresses all `24` minor text strings (`0` non-empty labels) while keeping the `4` major power-of-ten labels.
+
+### Exercise 3
+
+In your own words, explain what a tick locator and a tick formatter each control in **Matplotlib**, and how major ticks differ from minor ticks.
+
+```{r}
+#| label: major-and-minor-tick-locators-and-formatters-3
+#| echo: false
+learnr2::question(
+  "In your own words, explain what a tick locator and a tick formatter each control in Matplotlib, and how major ticks differ from minor ticks.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+A tick locator computes the numeric coordinates along an axis where tick marks appear, whereas a tick formatter converts each numeric coordinate into a displayed text label. Major ticks mark primary reference divisions with larger marks, labels, and main gridlines, while minor ticks subdivide the intervals between major ticks with smaller marks that usually carry no text labels.
+
+###
+
+Separating placement from text formatting lets you relabel radian coordinates or currency units without changing the underlying data array.
+
+### Exercise 4
+
+Small subplot panels often collide when too many major ticks appear on a narrow axis. Replace the code in the working chunk to compare default `AutoLocator` against `plt.MaxNLocator(3)` across two side-by-side panels spanning `[0, 100]`, printing a two-row DataFrame with in-bounds tick count and tick positions before closing the figure. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: major-and-minor-tick-locators-and-formatters-4
+#| echo: false
+learnr2::question(
+  "Small subplot panels often collide when too many major ticks appear on a narrow axis. Replace the code in the working chunk to compare default AutoLocator against plt.MaxNLocator(3) across two side-by-side panels spanning [0, 100], printing a two-row DataFrame with in-bounds tick count and tick positions before closing the figure. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: major-and-minor-tick-locators-and-formatters-4-answer
+#| echo: true
+fig, (ax_auto, ax_maxn) = plt.subplots(1, 2)
+for a in (ax_auto, ax_maxn):
+    a.set_xlim(0, 100)
+ax_maxn.xaxis.set_major_locator(plt.MaxNLocator(3))
+fig.canvas.draw()
+maxn_df = pd.DataFrame([
+    {
+        "locator": label,
+        "tick_count": len([t for t in a.xaxis.get_ticklocs() if 0 <= t <= 100]),
+        "tick_positions": [float(t) for t in a.xaxis.get_ticklocs() if 0 <= t <= 100],
+    }
+    for label, a in [("AutoLocator (default)", ax_auto), ("MaxNLocator(3)", ax_maxn)]
+])
+plt.close(fig)
+maxn_df
+```
+
+###
+
+One common problem with the default settings is that smaller subplots can end up with crowded labels. Note that the argument `3` in `MaxNLocator(3)` caps the maximum number of *intervals* between ticks rather than the tick count itself, trimming the `6` default ticks (`0` to `100` by `20`) down to `3` well-spaced ticks at `[0.0, 40.0, 80.0]`.
+
+### Exercise 5
+
+Periodic signals need ticks tied to cycle period rather than base-10 integers. Replace the code in the working chunk to compare default `AutoLocator` against `plt.MultipleLocator(np.pi / 2)` on `[0, 2 * np.pi]`, displaying a two-row DataFrame with tick count, rounded radian tick locations (`3` decimal places), and the maximum value of $\sin(x)$ evaluated at those ticks (`4` decimal places). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: major-and-minor-tick-locators-and-formatters-5
+#| echo: false
+learnr2::question(
+  "Periodic signals need ticks tied to cycle period rather than base-10 integers. Replace the code in the working chunk to compare default AutoLocator against plt.MultipleLocator(np.pi / 2) on [0, 2 * np.pi], displaying a two-row DataFrame with tick count, rounded radian tick locations (3 decimal places), and the maximum value of sin(x) evaluated at those ticks (4 decimal places). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: major-and-minor-tick-locators-and-formatters-5-answer
+#| echo: true
+fig, (ax_def, ax_pi) = plt.subplots(1, 2)
+for a in (ax_def, ax_pi):
+    a.set_xlim(0, 2 * np.pi)
+ax_pi.xaxis.set_major_locator(plt.MultipleLocator(np.pi / 2))
+fig.canvas.draw()
+pi_comp = []
+for label, a in [("AutoLocator", ax_def), ("MultipleLocator(pi/2)", ax_pi)]:
+    locs = np.array([t for t in a.xaxis.get_ticklocs() if -1e-9 <= t <= 2 * np.pi + 1e-9])
+    pi_comp.append({
+        "locator": label,
+        "n_ticks": len(locs),
+        "ticks_rad": np.round(locs, 3).tolist(),
+        "max_sin_at_ticks": round(float(np.sin(locs).max()), 4),
+    })
+plt.close(fig)
+pd.DataFrame(pi_comp)
+```
+
+###
+
+We can do this by setting a `MultipleLocator`, which locates ticks at a multiple of the number we provide. Default `AutoLocator` places even integer ticks `[0.0, 2.0, 4.0, 6.0]` whose highest $\sin(x)$ value is $\sin(2) = 0.9093$ (`9.07%` shy of the true `1.0000` crest), whereas `MultipleLocator(np.pi / 2)` lands directly on the `5` quarter-cycle landmarks from `0.0` to `6.283`.
+
+### Exercise 6
+
+Raw decimals like `1.571` and `4.712` hide simple rational multiples of $\pi$. Replace the code in the working chunk to define a helper `format_pi(value, tick_number)` that rounds `2 * value / np.pi` to the nearest integer `n` and returns `"0"`, `"$\\pi/2$"`, `"$\\pi$"`, odd multiples like `"$3\\pi/2$"`, or even multiples like `"$2\\pi$"`, then verify it across `n = 0` through `6` (`0` to $3\pi$) in a seven-row DataFrame. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: major-and-minor-tick-locators-and-formatters-6
+#| echo: false
+learnr2::question(
+  "Raw decimals like 1.571 and 4.712 hide simple rational multiples of pi. Replace the code in the working chunk to define a helper format_pi(value, tick_number) that rounds 2 * value / np.pi to the nearest integer n and returns \"0\", \"$\\pi/2$\", \"$\\pi$\", odd multiples like \"$3\\pi/2$\", or even multiples like \"$2\\pi$\", then verify it across n = 0 through 6 (0 to 3*pi) in a seven-row DataFrame. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: major-and-minor-tick-locators-and-formatters-6-answer
+#| echo: true
+def format_pi(value, tick_number):
+    n = int(np.round(2 * value / np.pi))
+    if n == 0:
+        return "0"
+    if n == 1:
+        return r"$\pi/2$"
+    if n == 2:
+        return r"$\pi$"
+    if n % 2 == 1:
+        return rf"${n}\pi/2$"
+    return rf"${n // 2}\pi$"
+
+vals = np.arange(0, 7) * (np.pi / 2)
+pd.DataFrame({
+    "half_pi_steps": np.arange(0, 7),
+    "radians": np.round(vals, 4),
+    "latex_label": [format_pi(v, i) for i, v in enumerate(vals)],
+})
+```
+
+###
+
+**Matplotlib**'s `FuncFormatter` passes two arguments `(value, tick_number)` to any custom callable. Testing `format_pi` in a small table first confirms that the unit-coefficient cases `n == 1` (`$\pi/2$` rather than `$1\pi/2$`) and `n == 2` (`$\pi$` rather than `$1\pi$`) format cleanly.
+
+### Exercise 7
+
+Now examine a physical wave question before plotting: what happens to peak amplitude and phase when two unit waves $\sin(x)$ and $\cos(x)$ interfere on $[0, 2\pi]$? Replace the code in the working chunk to evaluate $\sin(x)$, $\cos(x)$, and $\sin(x) + \cos(x)$ across `1,001` evenly spaced points on `[0, 2 * np.pi]` and print a three-row DataFrame with minimum, maximum, peak radian angle (`4` decimal places), and peak and trough angles divided by $\pi$ (`2` decimal places). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: major-and-minor-tick-locators-and-formatters-7
+#| echo: false
+learnr2::question(
+  "Now examine a physical wave question before plotting: what happens to peak amplitude and phase when two unit waves sin(x) and cos(x) interfere on [0, 2*pi]? Replace the code in the working chunk to evaluate sin(x), cos(x), and sin(x) + cos(x) across 1,001 evenly spaced points on [0, 2 * np.pi] and print a three-row DataFrame with minimum, maximum, peak radian angle (4 decimal places), and peak and trough angles divided by pi (2 decimal places). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: major-and-minor-tick-locators-and-formatters-7-answer
+#| echo: true
+x = np.linspace(0, 2 * np.pi, 1001)
+waves = {
+    "sin(x)": np.sin(x),
+    "cos(x)": np.cos(x),
+    "sin(x) + cos(x)": np.sin(x) + np.cos(x),
+}
+wave_rows = []
+for name, y in waves.items():
+    idx_max = int(np.argmax(y))
+    idx_min = int(np.argmin(y))
+    wave_rows.append({
+        "wave": name,
+        "min_val": round(float(y[idx_min]), 4),
+        "max_val": round(float(y[idx_max]), 4),
+        "peak_rad": round(float(x[idx_max]), 4),
+        "peak_in_pi": round(float(x[idx_max] / np.pi), 2),
+        "trough_in_pi": round(float(x[idx_min] / np.pi), 2),
+    })
+pd.DataFrame(wave_rows)
+```
+
+###
+
+Adding two orthogonal unit sinusoids ($\cos x$ peaking at `0.00`$\pi$ and $\sin x$ peaking at `0.50`$\pi$) does not double the peak to `2.0`. By the phase-shift identity $\sin(x) + \cos(x) = \sqrt{2}\sin(x + \pi/4)$, the superposition reaches $\sqrt{2} \approx 1.4142$ halfway between them at `0.25`$\pi$ (`0.7854` radians) and bottoms out at `-1.4142` at `1.25`$\pi$.
+
+### Exercise 8
+
+Check all nine quarter-$\pi$ positions (`0` through `8` multiples of $\pi/4$) in the working chunk by displaying a nine-row DataFrame with `pi_multiple`, `radians`, `sin_x`, `cos_x`, and `sum_wave` rounded to `4` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: major-and-minor-tick-locators-and-formatters-8
+#| echo: false
+learnr2::question(
+  "Check all nine quarter-pi positions (0 through 8 multiples of pi/4) in the working chunk by displaying a nine-row DataFrame with pi_multiple, radians, sin_x, cos_x, and sum_wave rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: major-and-minor-tick-locators-and-formatters-8-answer
+#| echo: true
+q_steps = np.arange(0, 9)
+q_x = q_steps * (np.pi / 4)
+pd.DataFrame({
+    "pi_multiple": [f"{k}/4 pi" for k in q_steps],
+    "radians": np.round(q_x, 4) + 0.0,
+    "sin_x": np.round(np.sin(q_x), 4) + 0.0,
+    "cos_x": np.round(np.cos(q_x), 4) + 0.0,
+    "sum_wave": np.round(np.sin(q_x) + np.cos(q_x), 4) + 0.0,
+})
+```
+
+###
+
+Every critical feature of the three curves lands on the $\pi/4$ grid: component zeros and extrema sit on the five even steps ($\pi/2$ major ticks), while the $\pm 0.7071$ intersections ($\pi/4$, $5\pi/4$) and exact destructive cancellations where $\sin(x) + \cos(x) = 0$ ($3\pi/4$, $7\pi/4$) sit on the four odd steps ($\pi/4$ minor ticks).
+
+### Exercise 9
+
+Replace the code in the working chunk to draw a rough line plot of $\sin(x)$, $\cos(x)$, and $\sin(x) + \cos(x)$ on `[0, 2 * np.pi]` using `MultipleLocator(np.pi / 2)` for major x-ticks and `MultipleLocator(np.pi / 4)` for minor x-ticks, keeping the default numeric formatter for now so you can see how the raw decimal multiples appear. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: major-and-minor-tick-locators-and-formatters-9
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to draw a rough line plot of sin(x), cos(x), and sin(x) + cos(x) on [0, 2 * np.pi] using MultipleLocator(np.pi / 2) for major x-ticks and MultipleLocator(np.pi / 4) for minor x-ticks, keeping the default numeric formatter for now so you can see how the raw decimal multiples appear. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: major-and-minor-tick-locators-and-formatters-9-answer
+#| echo: true
+#| fig-alt: "Rough trigonometric line plot of sin(x), cos(x), and sin(x) + cos(x) across 0 to 2 pi with major ticks at multiples of pi/2 still labeled as unrounded decimals 0.000, 1.571, 3.142, 4.712, and 6.283."
+x = np.linspace(0, 2 * np.pi, 1001)
+
+fig, ax = plt.subplots(figsize=(7.0, 4.2))
+ax.plot(x, np.sin(x), label="sin(x)")
+ax.plot(x, np.cos(x), linestyle="--", label="cos(x)")
+ax.plot(x, np.sin(x) + np.cos(x), label="sin(x) + cos(x)")
+ax.set_xlim(0, 2 * np.pi)
+ax.xaxis.set_major_locator(plt.MultipleLocator(np.pi / 2))
+ax.xaxis.set_minor_locator(plt.MultipleLocator(np.pi / 4))
+ax.grid(True)
+ax.legend()
+plt.show()
+```
+
+###
+
+The vertical gridlines now align with every wave crest and zero-crossing, yet `ScalarFormatter` prints decimal approximations like `1.571`, `3.142`, and `4.712` that force readers to divide by `3.1416` in their heads.
+
+### Exercise 10
+
+Polish that plot in the working chunk into a finished graphic: attach `plt.FuncFormatter(format_pi)` to render LaTeX multiples of $\pi$ (`0`, $\pi/2$, $\pi$, $3\pi/2$, $2\pi$) on major x-ticks, space major y-ticks by `0.5`, mark and annotate the superposition crest at $(\pi/4, \sqrt{2} \approx 1.41)$, enable major gridlines plus subtle dotted minor vertical gridlines at $\pi/4$, hide top and right spines, and supply a Title-Case `fig.suptitle()`, a takeaway `ax.set_title()`, human-readable axis labels with units, and a `Source:` caption. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: major-and-minor-tick-locators-and-formatters-10
+#| echo: false
+learnr2::question(
+  "Polish that plot in the working chunk into a finished graphic: attach plt.FuncFormatter(format_pi) to render LaTeX multiples of pi (0, pi/2, pi, 3pi/2, 2pi) on major x-ticks, space major y-ticks by 0.5, mark and annotate the superposition crest at (pi/4, sqrt(2) approx 1.41), enable major gridlines plus subtle dotted minor vertical gridlines at pi/4, hide top and right spines, and supply a Title-Case fig.suptitle(), a takeaway ax.set_title(), human-readable axis labels with units, and a Source: caption. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: major-and-minor-tick-locators-and-formatters-10-answer
+#| echo: true
+#| fig-alt: "Finished trigonometric line plot across 0 to 2 pi with LaTeX x-axis major ticks at 0, pi/2, pi, 3pi/2, and 2pi and dotted minor gridlines at odd multiples of pi/4, showing sin(x) + cos(x) peaking at sqrt(2) (about 1.41) at x = pi/4 halfway between the cos(x) crest at 0 and sin(x) crest at pi/2."
+def format_pi(value, tick_number):
+    n = int(np.round(2 * value / np.pi))
+    if n == 0:
+        return "0"
+    if n == 1:
+        return r"$\pi/2$"
+    if n == 2:
+        return r"$\pi$"
+    if n % 2 == 1:
+        return rf"${n}\pi/2$"
+    return rf"${n // 2}\pi$"
+
+x = np.linspace(0, 2 * np.pi, 1001)
+y_sin = np.sin(x)
+y_cos = np.cos(x)
+y_sum = y_sin + y_cos
+
+fig, ax = plt.subplots(figsize=(7.4, 4.6))
+ax.axhline(0, color="#888888", linewidth=0.9, zorder=1)
+ax.plot(x, y_sin, linewidth=2.0, color="#1f65a6", label=r"$\sin(x)$")
+ax.plot(x, y_cos, linewidth=2.0, color="#2e8b57", linestyle="--", label=r"$\cos(x)$")
+ax.plot(x, y_sum, linewidth=2.3, color="#c44e2b", label=r"$\sin(x) + \cos(x)$")
+ax.scatter([np.pi / 4], [np.sqrt(2)], color="#c44e2b", s=42, zorder=4)
+ax.annotate(
+    r"Superposition crest $(\pi/4,\ \sqrt{2} \approx 1.41)$",
+    xy=(np.pi / 4, np.sqrt(2)),
+    xytext=(np.pi / 4 + 0.45, 1.47),
+    fontsize=8.6,
+    color="#8b2e16",
+    arrowprops=dict(arrowstyle="->", color="#8b2e16", lw=1.0),
+)
+ax.set_xlim(0, 2 * np.pi)
+ax.set_ylim(-1.65, 1.72)
+ax.xaxis.set_major_locator(plt.MultipleLocator(np.pi / 2))
+ax.xaxis.set_minor_locator(plt.MultipleLocator(np.pi / 4))
+ax.xaxis.set_major_formatter(plt.FuncFormatter(format_pi))
+ax.yaxis.set_major_locator(plt.MultipleLocator(0.5))
+fig.suptitle("Phase and Amplitude of Sine, Cosine, and Their Superposition", fontsize=12.8, fontweight="bold", y=0.97)
+ax.set_title(
+    r"Pi-based ticks show $\sin(x) + \cos(x)$ peaking at $\sqrt{2} \approx 1.41$ halfway between component crests at $x = \pi/4$",
+    fontsize=9.2, color="#444444", pad=10,
+)
+ax.set_xlabel("Phase Angle x (radians, exact multiples of pi)")
+ax.set_ylabel("Wave Amplitude (dimensionless units)")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, which="major", alpha=0.32)
+ax.grid(True, which="minor", axis="x", linestyle=":", alpha=0.22)
+ax.legend(frameon=False, loc="lower left", ncol=3, fontsize=8.8)
+fig.text(
+    0.01, 0.01,
+    "Source: Analytic trigonometric waveforms on [0, 2pi] radians (1,001 evenly spaced evaluation points)",
+    fontsize=8.2, color="#555555",
+)
+fig.tight_layout(rect=[0, 0.04, 1, 0.95])
+plt.show()
+```
+
+###
+
+Pairing `MultipleLocator(np.pi / 2)` and `FuncFormatter` with dotted $\pi/4$ minor gridlines makes every harmonic relationship self-evident: $\cos(x)$ peaks at `0`, $\sin(x)$ peaks at $\pi/2$, and their sum peaks on the first minor gridline at $\pi/4$ with amplitude `1.41` before crossing zero on the minor gridlines at $3\pi/4$ and $7\pi/4$.
+
+### Exercise 11
+
+Look at your finished trigonometric wave graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: major-and-minor-tick-locators-and-formatters-11
+#| echo: false
+learnr2::question(
+  "Look at your finished trigonometric wave graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This line chart plots wave amplitude across phase angles from `0` to $2\pi$ radians, with major x-axis ticks formatted in exact multiples of $\pi/2$ and dotted minor gridlines every $\pi/4$. While $\cos(x)$ and $\sin(x)$ oscillate between `-1.0` and `1.0` with peaks at `0` and $\pi/2$, their sum $\sin(x) + \cos(x)$ reaches a higher peak of $\sqrt{2} \approx 1.41$ halfway between them at $\pi/4$.
+
+###
+
+Custom domain ticks work equally well for diurnal `24`-hour cycles (`MultipleLocator(6)`), musical octaves, and lunar or tidal harmonics where base-10 spacing splits natural periods unevenly.
+
+### Exercise 12
+
+Stage `work.qmd`, commit with the message below, and push to GitHub:
+
+```default
+Add pi-ticked trigonometric wave plot
+```
+
+In the bash Terminal, run `git log --oneline -3`.
+
+CP/CR.
+
+```{r}
+#| label: major-and-minor-tick-locators-and-formatters-12
+#| echo: false
+learnr2::question(
+  "Stage work.qmd, commit with the message \"Add pi-ticked trigonometric wave plot\", and push to GitHub. In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+customizing-ticks $ git log --oneline -3
+5d3a9b1 Add pi-ticked trigonometric wave plot
+1e8c402 Initial setup with work.qmd and .gitignore
+```
+
+###
+
+Recording a commit after Topic 1 locks in your finished trigonometric figure before you add a second chunk for small-multiple image grids.
+
+## Null locators and small-multiple digit grids
+
+Perhaps the most common tick/label formatting operation is the act of hiding ticks or labels. When displaying small-multiple image tiles, pixel row and column numbers repeat identical `0` to `7` indices on every panel without adding visual meaning. This section contrasts `NullFormatter` against `NullLocator`, audits spatial pixel intensity across **Scikit-Learn**'s `1,797` handwritten `8` by `8` digit bitmaps, and builds a clean `5` by `5` digit gallery paired with a class-level ink summary.
+
+### Exercise 1
+
+Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that creates three side-by-side panels (`figsize=(9, 2.5)`) with `xlim=(-0.5, 7.5)`, leaves the first at default settings, applies `plt.NullFormatter()` to the second x-axis, applies `plt.NullLocator()` to the third x-axis, and prints a three-row DataFrame comparing locator name, formatter name, in-bounds tick mark count, and visible label count after `fig.canvas.draw()` before closing the figure. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: null-locators-and-small-multiple-digit-grids-1
+#| echo: false
+learnr2::question(
+  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that creates three side-by-side panels (figsize=(9, 2.5)) with xlim=(-0.5, 7.5), leaves the first at default settings, applies plt.NullFormatter() to the second x-axis, applies plt.NullLocator() to the third x-axis, and prints a three-row DataFrame comparing locator name, formatter name, in-bounds tick mark count, and visible label count after fig.canvas.draw() before closing the figure. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: null-locators-and-small-multiple-digit-grids-1-answer
+#| echo: true
+fig, axes = plt.subplots(1, 3, figsize=(9, 2.5))
+for a in axes:
+    a.set_xlim(-0.5, 7.5)
+axes[1].xaxis.set_major_formatter(plt.NullFormatter())
+axes[2].xaxis.set_major_locator(plt.NullLocator())
+fig.canvas.draw()
+null_rows = []
+for mode, a in zip(["Default", "NullFormatter()", "NullLocator()"], axes):
+    locs = [t for t in a.xaxis.get_ticklocs() if -0.5 <= t <= 7.5]
+    vis_labels = [
+        lbl.get_text()
+        for pos, lbl in zip(a.xaxis.get_ticklocs(), a.xaxis.get_ticklabels())
+        if -0.5 <= pos <= 7.5 and lbl.get_text() != ""
+    ]
+    null_rows.append({
+        "mode": mode,
+        "locator": type(a.xaxis.get_major_locator()).__name__,
+        "formatter": type(a.xaxis.get_major_formatter()).__name__,
+        "tick_marks": len(locs),
+        "visible_labels": len(vis_labels),
+    })
+plt.close(fig)
+pd.DataFrame(null_rows)
+```
+
+###
+
+`NullFormatter()` blanks out the `4` text strings while keeping all `4` tick marks (and any gridlines attached to them) at `[0.0, 2.0, 4.0, 6.0]`. `NullLocator()` removes the tick coordinates themselves (`0` tick marks and `0` labels), which is why image grids use `NullLocator()` rather than `NullFormatter()`.
+
+### Exercise 2
+
+Replace the code in this second working chunk to load `digits = load_digits()` and display a one-row overview DataFrame of corpus count, image height, image width, flattened feature count, minimum and maximum pixel intensity, and class count, followed by the per-class sample counts for digits `0` through `9`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: null-locators-and-small-multiple-digit-grids-2
+#| echo: false
+learnr2::question(
+  "Replace the code in this second working chunk to load digits = load_digits() and display a one-row overview DataFrame of corpus count, image height, image width, flattened feature count, minimum and maximum pixel intensity, and class count, followed by the per-class sample counts for digits 0 through 9. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: null-locators-and-small-multiple-digit-grids-2-answer
+#| echo: true
+digits = load_digits()
+images = digits.images
+overview = pd.DataFrame({
+    "n_images": [images.shape[0]],
+    "height_px": [images.shape[1]],
+    "width_px": [images.shape[2]],
+    "n_features": [digits.data.shape[1]],
+    "min_intensity": [float(images.min())],
+    "max_intensity": [float(images.max())],
+    "n_classes": [len(digits.target_names)],
+})
+print(overview.to_string(index=False))
+pd.Series(digits.target, name="digit").value_counts().sort_index().reset_index(name="count")
+```
+
+###
+
+`load_digits()` bundles `1,797` offline `8` by `8` grayscale bitmaps (`64` pixels per digit) balanced tightly between `174` examples of `8` and `183` examples of `3`. Pixel values are integers from `0.0` (white paper) to `16.0` (solid ink), created by counting dark pixels inside non-overlapping `4` by `4` blocks of original `32` by `32` NIST bitmaps.
+
+### Exercise 3
+
+Inspect what one `8` by `8` digit bitmap actually stores in **NumPy** before plotting `25` of them. Replace the code in the working chunk to print the ground-truth digit label of `digits.target[0]` and display `digits.images[0]` as an integer DataFrame with index `Row 0`..`Row 7` and columns `Col 0`..`Col 7`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: null-locators-and-small-multiple-digit-grids-3
+#| echo: false
+learnr2::question(
+  "Inspect what one 8 by 8 digit bitmap actually stores in NumPy before plotting 25 of them. Replace the code in the working chunk to print the ground-truth digit label of digits.target[0] and display digits.images[0] as an integer DataFrame with index Row 0..Row 7 and columns Col 0..Col 7. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: null-locators-and-small-multiple-digit-grids-3-answer
+#| echo: true
+digits = load_digits()
+print("Sample 0 target digit:", int(digits.target[0]))
+pd.DataFrame(
+    digits.images[0].astype(int),
+    index=[f"Row {r}" for r in range(8)],
+    columns=[f"Col {c}" for c in range(8)],
+)
+```
+
+###
+
+Even inside the raw `8` by `8` integer table you can trace the hollow loop of digit `0`: interior cells `(Row 2..5, Col 3..4)` drop near `0` while the surrounding stroke climbs to `13`–`15`, and both `Col 0` and `Col 7` are all zeros.
+
+### Exercise 4
+
+Check whether those blank left and right margins hold across the entire `1,797`-image corpus! Replace the code in the working chunk to print the `(row, col)` coordinates of every pixel cell that equals `0.0` across all `1,797` images, and display an eight-row column profile DataFrame (`Col 0` through `Col 7`) showing mean intensity, maximum intensity, percentage of non-zero entries, and count of always-zero pixel cells. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: null-locators-and-small-multiple-digit-grids-4
+#| echo: false
+learnr2::question(
+  "Check whether those blank left and right margins hold across the entire 1,797-image corpus! Replace the code in the working chunk to print the (row, col) coordinates of every pixel cell that equals 0.0 across all 1,797 images, and display an eight-row column profile DataFrame (Col 0 through Col 7) showing mean intensity, maximum intensity, percentage of non-zero entries, and count of always-zero pixel cells. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: null-locators-and-small-multiple-digit-grids-4-answer
+#| echo: true
+digits = load_digits()
+images = digits.images
+dead_coords = [(int(r), int(c)) for r, c in zip(*np.where(images.max(axis=0) == 0))]
+print("Always-zero (row, col) pixels:", dead_coords)
+col_rows = []
+for c in range(8):
+    col_slice = images[:, :, c]
+    col_rows.append({
+        "column": f"Col {c}",
+        "mean_intensity": round(float(col_slice.mean()), 2),
+        "max_intensity": int(col_slice.max()),
+        "pct_nonzero": round(float((col_slice > 0).mean() * 100), 2),
+        "always_zero_pixels": int((col_slice.max(axis=0) == 0).sum()),
+    })
+pd.DataFrame(col_rows)
+```
+
+###
+
+Three edge pixels — `(0, 0)`, `(4, 0)`, and `(4, 7)` — have zero variance across all `1,797` images (`0.0` in every row), which causes singular covariance matrices if you fit unregularized quadratic classifiers without feature screening! Because NIST normalized digits to fill all `8` vertical rows while centering narrower horizontal strokes, `Col 3` and `Col 4` average `9.69` and `9.79` whereas `Col 0` (`0.00`) and `Col 7` (`0.11`) are almost completely empty.
+
+### Exercise 5
+
+Quantify how concentrated ink is inside the central `6` by `6` core compared with the outer `1`-pixel border ring across all `1,797` images. Replace the code in the working chunk to print a two-row DataFrame comparing `"Outer 1-px border"` (`28` pixels) and `"Inner 6x6 core"` (`36` pixels) on pixel count, share of grid area (`%`), mean pixel intensity, and share of total corpus ink (`%`). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: null-locators-and-small-multiple-digit-grids-5
+#| echo: false
+learnr2::question(
+  "Quantify how concentrated ink is inside the central 6 by 6 core compared with the outer 1-pixel border ring across all 1,797 images. Replace the code in the working chunk to print a two-row DataFrame comparing \"Outer 1-px border\" (28 pixels) and \"Inner 6x6 core\" (36 pixels) on pixel count, share of grid area (%), mean pixel intensity, and share of total corpus ink (%). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: null-locators-and-small-multiple-digit-grids-5-answer
+#| echo: true
+digits = load_digits()
+images = digits.images
+core_mask = np.zeros((8, 8), dtype=bool)
+core_mask[1:7, 1:7] = True
+total_ink = float(images.sum())
+pd.DataFrame([
+    {
+        "zone": "Outer 1-px border",
+        "pixels_per_image": int((~core_mask).sum()),
+        "pct_of_area": round(float((~core_mask).mean() * 100), 2),
+        "mean_intensity": round(float(images[:, ~core_mask].mean()), 2),
+        "pct_of_total_ink": round(float(images[:, ~core_mask].sum() / total_ink * 100), 2),
+    },
+    {
+        "zone": "Inner 6x6 core",
+        "pixels_per_image": int(core_mask.sum()),
+        "pct_of_area": round(float(core_mask.mean() * 100), 2),
+        "mean_intensity": round(float(images[:, core_mask].mean()), 2),
+        "pct_of_total_ink": round(float(images[:, core_mask].sum() / total_ink * 100), 2),
+    },
+])
+```
+
+###
+
+Although the inner `6` by `6` core covers `56.25%` of the `64`-pixel frame, it holds `75.74%` of all ink at a mean intensity of `6.58` versus `2.71` around the outer `28`-pixel border.
+
+### Exercise 6
+
+Now summarize pixel intensity across the `10` digit classes (`0` through `9`). Replace the code in the working chunk to group all `1,797` images by `digits.target` and display a ten-row DataFrame with sample count `n`, mean pixel intensity `mean_px` (`2` decimal places), standard deviation `sd_px` (`2` decimal places), median `64`-pixel ink sum `median_ink`, and mean count of non-zero pixels `mean_lit_px` (`1` decimal place). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: null-locators-and-small-multiple-digit-grids-6
+#| echo: false
+learnr2::question(
+  "Now summarize pixel intensity across the 10 digit classes (0 through 9). Replace the code in the working chunk to group all 1,797 images by digits.target and display a ten-row DataFrame with sample count n, mean pixel intensity mean_px (2 decimal places), standard deviation sd_px (2 decimal places), median 64-pixel ink sum median_ink, and mean count of non-zero pixels mean_lit_px (1 decimal place). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: null-locators-and-small-multiple-digit-grids-6-answer
+#| echo: true
+digits = load_digits()
+images = digits.images
+(
+    pd.DataFrame({
+        "digit": digits.target,
+        "mean_px": images.mean(axis=(1, 2)),
+        "total_ink": images.sum(axis=(1, 2)),
+        "lit_pixels": (images > 0).sum(axis=(1, 2)),
+    })
+    .groupby("digit", as_index=False)
+    .agg(
+        n=("mean_px", "count"),
+        mean_px=("mean_px", lambda s: round(float(s.mean()), 2)),
+        sd_px=("mean_px", lambda s: round(float(s.std()), 2)),
+        median_ink=("total_ink", "median"),
+        mean_lit_px=("lit_pixels", lambda s: round(float(s.mean()), 1)),
+    )
+)
+```
+
+###
+
+Double-looped digit `8` (`n = 174`) carries the heaviest mean pixel intensity at `5.16` (median ink `329.5`), whereas two-stroke open digit `7` (`n = 179`) carries the lightest at `4.74` (median ink `303.0`). Notice also that digit `1` lights the fewest pixels (`29.4` out of `64`) yet exhibits the widest stroke variability across writers (`sd_px = 0.71`).
+
+### Exercise 7
+
+Look at the ten-row digit intensity summary table on your rendered page. Describe what this table shows.
+
+```{r}
+#| label: null-locators-and-small-multiple-digit-grids-7
+#| echo: false
+learnr2::question(
+  "Look at the ten-row digit intensity summary table on your rendered page. Describe what this table shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This table summarizes sample count, mean and standard deviation of pixel intensity, median total ink, and average lit pixels across the `10` handwritten digit classes from `0` to `9` (`1,797` images total). Digit `8` averages the darkest pixel intensity at `5.16` and digit `7` the lightest at `4.74`, while digit `1` touches the fewest pixels (`29.4`) and has the largest standard deviation (`0.71`).
+
+###
+
+Because size normalization scales narrow digits to fill the `8`-row height, total ink stays fairly tight across classes (`4.74` to `5.16`), forcing classifiers to learn spatial pixel geometry rather than overall brightness alone.
+
+### Exercise 8
+
+Find out which individual handwritten digits represent the lightest and heaviest strokes in the entire `1,797`-image corpus. Replace the code in the working chunk to locate `argmin()` and `argmax()` of `images.sum(axis=(1, 2))` and display a two-row DataFrame with `extreme`, `sample_idx`, `digit`, `total_ink`, `mean_px` (`2` decimal places), and `lit_pixels`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: null-locators-and-small-multiple-digit-grids-8
+#| echo: false
+learnr2::question(
+  "Find out which individual handwritten digits represent the lightest and heaviest strokes in the entire 1,797-image corpus. Replace the code in the working chunk to locate argmin() and argmax() of images.sum(axis=(1, 2)) and display a two-row DataFrame with extreme, sample_idx, digit, total_ink, mean_px (2 decimal places), and lit_pixels. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: null-locators-and-small-multiple-digit-grids-8-answer
+#| echo: true
+digits = load_digits()
+images = digits.images
+inks = images.sum(axis=(1, 2))
+pd.DataFrame([
+    {
+        "extreme": label,
+        "sample_idx": int(idx),
+        "digit": int(digits.target[idx]),
+        "total_ink": int(inks[idx]),
+        "mean_px": round(float(images[idx].mean()), 2),
+        "lit_pixels": int((images[idx] > 0).sum()),
+    }
+    for label, idx in [("Lightest stroke", inks.argmin()), ("Heaviest stroke", inks.argmax())]
+])
+```
+
+###
+
+Remarkably, **both** extremes in the entire dataset belong to digit `1`: sample `1626` is a thin `16`-pixel vertical stroke (`total_ink = 185`, `mean_px = 2.89`), whereas sample `818` is a thick `39`-pixel serifed numeral `1` (`total_ink = 433`, `mean_px = 6.77`), explaining why class `1` had the highest `0.71` standard deviation!
+
+### Exercise 9
+
+Inspect the `5` by `5` layout of the first `25` corpus images (`digits.target[:25]`) before plotting them as a small-multiples grid. Replace the code in the working chunk to display `digits.target[:25].reshape(5, 5)` as a labeled `5` by `5` DataFrame (`Grid Row 0`..`Grid Row 4`, `Grid Col 0`..`Grid Col 4`). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: null-locators-and-small-multiple-digit-grids-9
+#| echo: false
+learnr2::question(
+  "Inspect the 5 by 5 layout of the first 25 corpus images (digits.target[:25]) before plotting them as a small-multiples grid. Replace the code in the working chunk to display digits.target[:25].reshape(5, 5) as a labeled 5 by 5 DataFrame (Grid Row 0..Grid Row 4, Grid Col 0..Grid Col 4). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: null-locators-and-small-multiple-digit-grids-9-answer
+#| echo: true
+digits = load_digits()
+pd.DataFrame(
+    digits.target[:25].reshape(5, 5),
+    index=[f"Grid Row {r}" for r in range(5)],
+    columns=[f"Grid Col {c}" for r in range(5)],
+)
+```
+
+###
+
+Samples `0` through `24` cycle cleanly through two and a half sequential passes of `0` through `9` (`0..4` on rows `0`, `2`, and `4`, and `5..9` on rows `1` and `3`).
+
+### Exercise 10
+
+Having no ticks at all can be useful in many situations—for example, when you want to show a grid of images. First see what goes wrong *without* hiding ticks: replace the code in the working chunk to draw a rough `5` by `5` subplot grid of `digits.images[:25]` with `imshow(..., cmap="binary", vmin=0, vmax=16)` and **Matplotlib**'s default tick locators. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: null-locators-and-small-multiple-digit-grids-10
+#| echo: false
+learnr2::question(
+  "First see what goes wrong without hiding ticks: replace the code in the working chunk to draw a rough 5 by 5 subplot grid of digits.images[:25] with imshow(..., cmap=\"binary\", vmin=0, vmax=16) and Matplotlib's default tick locators. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: null-locators-and-small-multiple-digit-grids-10-answer
+#| echo: true
+#| fig-alt: "Rough 5 by 5 small-multiples grid of 8 by 8 handwritten digit bitmaps with default Matplotlib pixel-coordinate ticks 0 and 5 colliding between rows and crowding all 25 frames."
+digits = load_digits()
+fig, axes = plt.subplots(5, 5, figsize=(5.8, 5.4))
+for idx, a in enumerate(axes.flat):
+    a.imshow(digits.images[idx], cmap="binary", vmin=0, vmax=16)
+plt.show()
+```
+
+###
+
+Fifty sets of `0` and `5` pixel-index ticks crowd the gutters and get sliced in half beneath the upper four rows, stealing visual attention from the handwritten strokes themselves.
+
+### Exercise 11
+
+Polish that visualization in the working chunk into a finished graphic using `GridSpec`: place the `5` by `5` handwritten digit gallery on the left with `plt.NullLocator()` on every tile's `xaxis` and `yaxis`, crisp light-gray cell borders, and small corner digit labels (`0`–`9`), and place a horizontal bar chart of mean pixel intensity (`0`–`16` scale) by digit class on the right highlighting darkest class `8` (`5.16`) and lightest class `7` (`4.74`) against the `4.88` corpus mean, complete with value labels, `MultipleLocator` x-ticks, hidden top and right spines, light vertical gridlines, a Title-Case `fig.suptitle()`, a centered takeaway subtitle, human-readable axis labels with units, and a `Source:` caption. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: null-locators-and-small-multiple-digit-grids-11
+#| echo: false
+learnr2::question(
+  "Polish that visualization in the working chunk into a finished graphic using GridSpec: place the 5 by 5 handwritten digit gallery on the left with plt.NullLocator() on every tile's xaxis and yaxis, crisp light-gray cell borders, and small corner digit labels (0-9), and place a horizontal bar chart of mean pixel intensity (0-16 scale) by digit class on the right highlighting darkest class 8 (5.16) and lightest class 7 (4.74) against the 4.88 corpus mean, complete with value labels, MultipleLocator x-ticks, hidden top and right spines, light vertical gridlines, a Title-Case fig.suptitle(), a centered takeaway subtitle, human-readable axis labels with units, and a Source: caption. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: null-locators-and-small-multiple-digit-grids-11-answer
+#| echo: true
+#| fig-alt: "Finished two-part figure showing a tick-free 5 by 5 gallery of 8 by 8 handwritten digits (samples 0 to 24) using NullLocator on the left and a horizontal bar chart of mean pixel intensity across digits 0 through 9 on the right, highlighting digit 8 as darkest at 5.16 and digit 7 as lightest at 4.74 around the 4.88 corpus mean."
+digits = load_digits()
+images = digits.images
+
+fig = plt.figure(figsize=(8.2, 4.9))
+gs = fig.add_gridspec(5, 8, wspace=0.12, hspace=0.12, left=0.03, right=0.97, bottom=0.14, top=0.81)
+
+ax_hdr = fig.add_subplot(gs[0, :])
+ax_hdr.axis("off")
+ax_hdr.set_title(
+    "NullLocator clears pixel-axis clutter on all 25 tiles while double-looped 8s average the darkest ink (5.16 vs. 4.74 for 7s)",
+    fontsize=9.1, color="#444444", pad=12,
+)
+
+for r in range(5):
+    for c in range(5):
+        idx = 5 * r + c
+        a = fig.add_subplot(gs[r, c])
+        a.imshow(images[idx], cmap="binary", vmin=0, vmax=16)
+        a.xaxis.set_major_locator(plt.NullLocator())
+        a.yaxis.set_major_locator(plt.NullLocator())
+        for sp in a.spines.values():
+            sp.set_edgecolor("#cccccc")
+            sp.set_linewidth(0.7)
+        a.text(
+            0.06, 0.92, str(int(digits.target[idx])),
+            transform=a.transAxes, ha="left", va="top",
+            fontsize=7.5, fontweight="bold", color="#1f65a6",
+        )
+
+ax = fig.add_subplot(gs[:, 5:])
+pos = ax.get_position()
+ax.set_position([pos.x0 + 0.055, pos.y0, pos.width - 0.055, pos.height])
+
+means = pd.Series(images.mean(axis=(1, 2))).groupby(digits.target).mean()
+overall_mean = float(images.mean())
+colors = ["#c44e2b" if d == 8 else ("#7a8a99" if d == 7 else "#3b6fb6") for d in means.index]
+ax.barh(means.index.astype(str), means.values, color=colors, height=0.66, alpha=0.9)
+for y_pos, val in enumerate(means.values):
+    ax.text(
+        val + 0.13, y_pos, f"{val:.2f}",
+        va="center", ha="left", fontsize=7.8, color="#333333",
+        bbox=dict(boxstyle="square,pad=0.04", facecolor="white", edgecolor="none", alpha=0.88),
+    )
+ax.axvline(overall_mean, ymin=0, ymax=0.90, color="#333333", linestyle="--", linewidth=1.1, zorder=2)
+ax.text(overall_mean, -0.78, f"Mean: {overall_mean:.2f}", ha="center", va="bottom", fontsize=7.8, color="#333333")
+ax.set_ylim(9.6, -1.15)
+ax.set_xlim(0, 6.4)
+ax.xaxis.set_major_locator(plt.MultipleLocator(2.0))
+ax.xaxis.set_minor_locator(plt.MultipleLocator(1.0))
+ax.set_xlabel("Mean Pixel Intensity (0–16 scale)", fontsize=9.0)
+ax.set_ylabel("Digit Class", fontsize=9.0)
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, axis="x", which="major", alpha=0.3)
+
+fig.suptitle("Handwritten 8x8 Digit Gallery and Mean Pixel Intensity by Class", fontsize=12.8, fontweight="bold", y=0.96)
+fig.text(
+    0.01, 0.01,
+    "Source: Scikit-Learn optical recognition of handwritten digits dataset (n = 1,797 8x8 grayscale bitmaps, samples 0–24 at left)",
+    fontsize=8.1, color="#555555",
+)
+plt.show()
+```
+
+###
+
+Each image is shown in its own axes, and we've set the tick locators to null because the tick values (pixel numbers in this case) do not convey relevant information for this particular visualization. Pairing the clean `25`-tile gallery with the class-intensity bar chart shows both individual stroke variation (such as thin vs. serifed `1`s in the second column) and the narrow `4.74` to `5.16` class-mean band around `4.88`.
+
+### Exercise 12
+
+Look at your finished handwritten digits graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: null-locators-and-small-multiple-digit-grids-12
+#| echo: false
+learnr2::question(
+  "Look at your finished handwritten digits graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+The left side displays a tick-free `5` by `5` small-multiples grid of the first `25` handwritten `8` by `8` grayscale digits labeled `0` through `9`, while the right side plots mean pixel intensity on a `0` to `16` scale across all `1,797` images by digit class. Removing pixel ticks with `NullLocator` makes individual stroke shapes clear, and the bar chart shows class averages clustering tightly around `4.88` between digit `7` at `4.74` and double-looped digit `8` at `5.16`.
+
+###
+
+Applying `NullLocator` to image thumbnails while reserving explicit `MultipleLocator` ticks for quantitative companion panels focuses every tick label on an axis where numbers carry real units.
+
+## Summary
+
+This tutorial covered [Customizing Ticks](https://jakevdp.github.io/PythonDataScienceHandbook/04.10-customizing-ticks.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **Matplotlib** separates tick placement from label formatting across major and minor axes, how **NumPy** and **pandas** verify radian phase landmarks for $\pi$-scaled trigonometric waves, and how null locators declutter small-multiple image grids from **Scikit-Learn**.
+
+For further reading, consult the [Matplotlib Ticker API Reference](https://matplotlib.org/stable/api/ticker_api.html) for every built-in `Locator` and `Formatter` class (including `FixedLocator`, `StrMethodFormatter`, and `PercentFormatter`), and browse the [Matplotlib Tick Locators Gallery](https://matplotlib.org/stable/gallery/ticks/tick-locators.html) for side-by-side visual comparisons.
+
+Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
+
+### Exercise 1
+
+Render `work.qmd` one last time and inspect `work.html` in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub.
+
+Open your `customizing-ticks` repo on GitHub, click `work.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render work.qmd one last time and inspect work.html in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub. Open your customizing-ticks repo on GitHub, click work.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-username/customizing-ticks/blob/main/work.qmd
+```
+
+###
+
+Sharing the GitHub source link for `work.qmd` lets anyone reproduce both your $\pi$-formatted waveform plot and your `NullLocator` digit gallery from scratch.
+
+### Exercise 2
+
+Publish `work.qmd` to GitHub Pages by running this command in the bash Terminal:
+
+```bash
+quarto publish gh-pages work.qmd
+```
+
+Paste the published URL of your page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish work.qmd to GitHub Pages by running quarto publish gh-pages work.qmd in the bash Terminal. Paste the published URL of your page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-username.github.io/customizing-ticks/work.html
+```
+
+###
+
+Publishing `work.qmd` to GitHub Pages turns your customized **Matplotlib** figures and tabular checks into a fast, standalone web report.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "customizing-ticks")
+```
