@@ -1,0 +1,1198 @@
+---
+title: "Introducing Pandas Objects"
+subtitle: "Labeled Series, immutable Index set arithmetic, and aligned DataFrames for US state areas and youth populations."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 17
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(out.width = "90%")
+library(reticulate)
+dir.create("data", showWarnings = FALSE)
+file.copy(system.file("tutorials", "merge-and-join", "data", "state-areas.csv", package = "vanderplas.handbook"), "data")
+file.copy(system.file("tutorials", "merge-and-join", "data", "state-population.csv", package = "vanderplas.handbook"), "data")
+```
+
+```{python}
+#| label: setup-py
+#| include: false
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+areas_df = pd.read_csv("data/state-areas.csv")
+pops_df = pd.read_csv("data/state-population.csv")
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Introducing Pandas Objects](https://jakevdp.github.io/PythonDataScienceHandbook/03.01-introducing-pandas-objects.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[pandas](https://pandas.pydata.org/docs/)** attaches explicit row and column labels to typed **[NumPy](https://numpy.org/doc/stable/)** buffers through `Series`, `Index`, and `DataFrame` objects, how index set operations catch mismatched region codes, and how **[Matplotlib](https://matplotlib.org/stable/)** visualizes US state areas and youth population shares. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `pandas-objects`. If you are not, create one and then connect to it.
+
+Create a new file, `work.qmd`, with the title `"Introducing Pandas Objects"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render work.qmd
+```
+
+Open `work.html` with Live Server (right-click it in the Explorer -> **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `work_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named pandas-objects. If you are not, create one and then connect to it. Create a new file, work.qmd, with the title \"Introducing Pandas Objects\" and your name as the author. In a bash Terminal, render it: quarto render work.qmd Open work.html with Live Server (right-click it in the Explorer -> Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with work_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+work_files
+```
+
+###
+
+At a very basic level, Pandas objects can be thought of as enhanced versions of NumPy structured arrays in which the rows and columns are identified with labels rather than simple integer indices. Listing `work_files` in `.gitignore` keeps Quarto's generated HTML asset folder out of your Git history.
+
+### Exercise 2
+
+Add a Python code chunk to `work.qmd` that imports `numpy as np`, `pandas as pd`, and `matplotlib.pyplot as plt`. Add `execute: echo: false` to the YAML header so code stays hidden in `work.html`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a Python code chunk to work.qmd that imports numpy as np, pandas as pd, and matplotlib.pyplot as plt. Add execute: echo: false to the YAML header so code stays hidden in work.html. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+```
+
+###
+
+Importing **NumPy**, **pandas**, and **Matplotlib** once at the top of `work.qmd` makes array routines, labeled tables, and plotting tools available to every later chunk.
+
+### Exercise 3
+
+Create a `data` directory at the top level of the `pandas-objects` repo. In the bash Terminal, run `ls`.
+
+CP/CR.
+
+```{r}
+#| label: introduction-3
+#| echo: false
+learnr2::question(
+  "Create a data directory at the top level of the pandas-objects repo. In the bash Terminal, run ls. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+pandas-objects $ ls
+data  work.html  work.qmd  work_files
+```
+
+###
+
+Storing raw CSV inputs inside `data/` separates downloaded source tables from `work.qmd` so relative file paths stay portable across machines.
+
+## Series and index objects
+
+A Pandas `Series` is a one-dimensional array of indexed data. It behaves both like a typed **NumPy** vector and like an ordered Python dictionary, while its immutable `Index` supports set operations that expose mismatched jurisdiction codes across US Census files.
+
+### Exercise 1
+
+Download `state-areas.csv` from `https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/merge-and-join/data/state-areas.csv` and save it as `data/state-areas.csv`. Then download `state-population.csv` from `https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/merge-and-join/data/state-population.csv` and save it as `data/state-population.csv`. In the bash Terminal, run `ls data`.
+
+CP/CR.
+
+```{r}
+#| label: series-and-index-objects-1
+#| echo: false
+learnr2::question(
+  "Download state-areas.csv from https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/merge-and-join/data/state-areas.csv and save it as data/state-areas.csv. Then download state-population.csv from https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/merge-and-join/data/state-population.csv and save it as data/state-population.csv. In the bash Terminal, run ls data. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+pandas-objects $ ls data
+state-areas.csv  state-population.csv
+```
+
+###
+
+`state-areas.csv` gives total surface area in square miles for US states and territories, while `state-population.csv` tracks annual total and under-`18` population estimates from `1990` through `2013`.
+
+### Exercise 2
+
+Add a new Python code chunk to `work.qmd` that reads `data/state-areas.csv`, turns the `area (sq. mi)` column into a `Series` indexed by `state`, and prints a one-row DataFrame reporting its length, the data type of `.values`, the first three integer areas, and the first three index labels. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: series-and-index-objects-2
+#| echo: false
+learnr2::question(
+  "Add a new Python code chunk to work.qmd that reads data/state-areas.csv, turns the area (sq. mi) column into a Series indexed by state, and prints a one-row DataFrame reporting its length, the data type of .values, the first three integer areas, and the first three index labels. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: series-and-index-objects-2-answer
+#| echo: true
+areas_df = pd.read_csv("data/state-areas.csv")
+area_s = areas_df.set_index("state")["area (sq. mi)"]
+pd.DataFrame({
+    "n_entries": [len(area_s)],
+    "values_dtype": [str(area_s.values.dtype)],
+    "first_3_values": [area_s.values[:3].tolist()],
+    "first_3_labels": [area_s.index[:3].tolist()]
+})
+```
+
+###
+
+The `Series` combines a sequence of values with an explicit sequence of indices, which we can access with the `values` and `index` attributes. Notice that `area_s` has `52` entries rather than `50`, backed by an `int64` **NumPy** array starting with `[52423, 656425, 114006]`.
+
+### Exercise 3
+
+Unlike a **NumPy** array, a `Series` does not require sequential `0`-based integer positions. Replace the code in that working chunk to build a four-element `Series` from `[52423, 656425, 114006, 53182]` with explicit nonsequential integer labels `[10, 25, 5, 40]`, printing both the `Series` and the value looked up at label `25`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: series-and-index-objects-3
+#| echo: false
+learnr2::question(
+  "Unlike a NumPy array, a Series does not require sequential 0-based integer positions. Replace the code in that working chunk to build a four-element Series from [52423, 656425, 114006, 53182] with explicit nonsequential integer labels [10, 25, 5, 40], printing both the Series and the value looked up at label 25. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: series-and-index-objects-3-answer
+#| echo: true
+custom_s = pd.Series([52423, 656425, 114006, 53182], index=[10, 25, 5, 40])
+print(custom_s)
+print("Value at label 25:", int(custom_s[25]))
+```
+
+###
+
+The essential difference is that while the NumPy array has an *implicitly defined* integer index used to access the values, the Pandas `Series` has an *explicitly defined* index associated with the values. Requesting `custom_s[25]` returns Alaska's `656,425` square miles even on a four-element object because square brackets match the explicit label `25`.
+
+### Exercise 4
+
+You can also construct a `Series` directly from a Python dictionary and slice across its keys. Replace the code in the working chunk to build a dictionary mapping `"California"`, `"Texas"`, `"Florida"`, `"New York"`, and `"Pennsylvania"` to their areas from `data/state-areas.csv`, convert that dictionary into a `Series`, and slice from `"California"` through `"Florida"`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: series-and-index-objects-4
+#| echo: false
+learnr2::question(
+  "You can also construct a Series directly from a Python dictionary and slice across its keys. Replace the code in the working chunk to build a dictionary mapping \"California\", \"Texas\", \"Florida\", \"New York\", and \"Pennsylvania\" to their areas from data/state-areas.csv, convert that dictionary into a Series, and slice from \"California\" through \"Florida\". Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: series-and-index-objects-4-answer
+#| echo: true
+areas_df = pd.read_csv("data/state-areas.csv")
+area_lookup = areas_df.set_index("state")["area (sq. mi)"]
+top5_dict = {
+    name: int(area_lookup[name])
+    for name in ["California", "Texas", "Florida", "New York", "Pennsylvania"]
+}
+top5_areas = pd.Series(top5_dict)
+top5_areas["California":"Florida"]
+```
+
+###
+
+A dictionary is a structure that maps arbitrary keys to a set of arbitrary values, and a `Series` is a structure that maps typed keys to a set of typed values. Unlike a standard dictionary, `top5_areas["California":"Florida"]` slices in key order and includes both endpoints (`163,707`, `268,601`, and `65,758` sq. mi).
+
+### Exercise 5
+
+In your own words, explain how a **pandas** `Series` combines features of a one-dimensional **NumPy** array and a Python dictionary.
+
+```{r}
+#| label: series-and-index-objects-5
+#| echo: false
+learnr2::question(
+  "In your own words, explain how a pandas Series combines features of a one-dimensional NumPy array and a Python dictionary.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+Like a one-dimensional **NumPy** array, a `Series` stores homogeneously typed values in contiguous memory for fast vectorized operations and slicing. Like a Python dictionary, it binds each value to an explicit key label so you can look up or slice entries by name rather than only by integer position.
+
+###
+
+Notice one subtle difference when slicing: positional slices such as `s[0:2]` exclude index `2`, whereas label slices such as `s["California":"Florida"]` include `"Florida"`.
+
+### Exercise 6
+
+Inspect the `Index` object attached to `area_s` in `data/state-areas.csv`. Replace the code in the working chunk to extract `ind = area_s.index`, attempt to overwrite `ind[0] = "New State"` inside a `try` / `except TypeError` block, and display a one-row DataFrame with `ind.size`, `ind.shape`, `ind.ndim`, the first and last labels, and the caught error message. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: series-and-index-objects-6
+#| echo: false
+learnr2::question(
+  "Inspect the Index object attached to area_s in data/state-areas.csv. Replace the code in the working chunk to extract ind = area_s.index, attempt to overwrite ind[0] = \"New State\" inside a try / except TypeError block, and display a one-row DataFrame with ind.size, ind.shape, ind.ndim, the first and last labels, and the caught error message. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: series-and-index-objects-6-answer
+#| echo: true
+areas_df = pd.read_csv("data/state-areas.csv")
+ind = areas_df.set_index("state")["area (sq. mi)"].index
+try:
+    ind[0] = "New State"
+except TypeError as err:
+    err_msg = str(err)
+
+pd.DataFrame({
+    "size": [ind.size],
+    "shape": [str(ind.shape)],
+    "ndim": [ind.ndim],
+    "first_label": [ind[0]],
+    "last_label": [ind[-1]],
+    "mutation_error": [err_msg]
+})
+```
+
+###
+
+This immutability makes it safer to share indices between multiple ``DataFrame``s and arrays, without the potential for side effects from inadvertent index modification. Notice too that the `52`-element `Index` ends at `"Puerto Rico"` (right after `"District of Columbia"`), explaining why `state-areas.csv` has two more rows than the `50` US states.
+
+### Exercise 7
+
+`Index` objects also act as ordered sets with `.intersection()`, `.union()`, and `.symmetric_difference()` methods. Replace the code in the working chunk to read `data/state-population.csv` and build two sorted `Index` objects of `state/region` codes: `ind_1990` for regions with non-missing `1990` `"total"` population, and `ind_subnational` for all unique `state/region` codes except `"USA"`. Print a summary DataFrame showing the count and meaning of both indices along with their intersection, union, and symmetric difference. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: series-and-index-objects-7
+#| echo: false
+learnr2::question(
+  "Index objects also act as ordered sets with .intersection(), .union(), and .symmetric_difference() methods. Replace the code in the working chunk to read data/state-population.csv and build two sorted Index objects of state/region codes: ind_1990 for regions with non-missing 1990 \"total\" population, and ind_subnational for all unique state/region codes except \"USA\". Print a summary DataFrame showing the count and meaning of both indices along with their intersection, union, and symmetric difference. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: series-and-index-objects-7-answer
+#| echo: true
+pops_df = pd.read_csv("data/state-population.csv")
+ind_1990 = pd.Index(
+    pops_df.loc[
+        (pops_df["year"] == 1990) & (pops_df["ages"] == "total") & pops_df["population"].notna(),
+        "state/region"
+    ]
+).sort_values()
+ind_subnational = pd.Index(
+    pops_df.loc[pops_df["state/region"] != "USA", "state/region"].unique()
+).sort_values()
+
+pd.DataFrame({
+    "index_set": ["ind_1990", "ind_subnational", "intersection()", "union()", "symmetric_difference()"],
+    "count": [
+        len(ind_1990),
+        len(ind_subnational),
+        len(ind_1990.intersection(ind_subnational)),
+        len(ind_1990.union(ind_subnational)),
+        len(ind_1990.symmetric_difference(ind_subnational))
+    ],
+    "details": [
+        "1990 non-null regions",
+        "All non-USA regions",
+        "50 states + DC",
+        "All unique region codes",
+        str(ind_1990.symmetric_difference(ind_subnational).tolist())
+    ]
+})
+```
+
+###
+
+Checking `len()` alone would fool you because both `ind_1990` and `ind_subnational` contain `52` codes! Set arithmetic reveals only `51` shared codes in `intersection()`, `53` combined codes in `union()`, and `['PR', 'USA']` in `symmetric_difference()`.
+
+### Exercise 8
+
+Pinpoint why `"PR"` dropped out of `ind_1990` by replacing the code in the working chunk to filter `data/state-population.csv` to rows where `population` is missing (`NaN`), printing a one-row DataFrame with the missing row count, affected `state/region` codes, earliest and latest missing years, and affected age groups. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: series-and-index-objects-8
+#| echo: false
+learnr2::question(
+  "Pinpoint why \"PR\" dropped out of ind_1990 by replacing the code in the working chunk to filter data/state-population.csv to rows where population is missing (NaN), printing a one-row DataFrame with the missing row count, affected state/region codes, earliest and latest missing years, and affected age groups. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: series-and-index-objects-8-answer
+#| echo: true
+pops_df = pd.read_csv("data/state-population.csv")
+missing = pops_df[pops_df["population"].isna()]
+pd.DataFrame({
+    "missing_rows": [len(missing)],
+    "regions": [missing["state/region"].unique().tolist()],
+    "first_year": [int(missing["year"].min())],
+    "last_year": [int(missing["year"].max())],
+    "age_groups": [sorted(missing["ages"].unique().tolist())]
+})
+```
+
+###
+
+All `20` missing `population` values in `state-population.csv` belong to Puerto Rico (`"PR"`) across the `10` years from `1990` through `1999` for both `"total"` and `"under18"` series. From `2000` onward, `"PR"` has complete counts.
+
+### Exercise 9
+
+Now return to `data/state-areas.csv` and compare the extreme ends of US geography. Replace the code in the working chunk to sort the `52`-jurisdiction area `Series` ascending, concatenate the `6` smallest and `6` largest jurisdictions with `pd.concat()`, and display a `12`-row DataFrame with `area_sq_mi` and each jurisdiction's percentage share of the `3,790,399` sq. mi total (rounded to `3` decimal places). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: series-and-index-objects-9
+#| echo: false
+learnr2::question(
+  "Now return to data/state-areas.csv and compare the extreme ends of US geography. Replace the code in the working chunk to sort the 52-jurisdiction area Series ascending, concatenate the 6 smallest and 6 largest jurisdictions with pd.concat(), and display a 12-row DataFrame with area_sq_mi and each jurisdiction's percentage share of the 3,790,399 sq. mi total (rounded to 3 decimal places). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: series-and-index-objects-9-answer
+#| echo: true
+areas_df = pd.read_csv("data/state-areas.csv")
+area_s = areas_df.set_index("state")["area (sq. mi)"].sort_values()
+extremes = pd.concat([area_s.head(6), area_s.tail(6)])
+pd.DataFrame({
+    "area_sq_mi": extremes,
+    "share_pct": (extremes / area_s.sum() * 100).round(3)
+})
+```
+
+###
+
+Alaska (`656,425` sq. mi) accounts for `17.318%` of all US state and territory area by itself, nearly `2.5` times Texas (`268,601` sq. mi, `7.086%`) and more than `424` times Rhode Island (`1,545` sq. mi, `0.041%`). Both non-state jurisdictions in `state-areas.csv` (`"District of Columbia"` at `68` sq. mi and `"Puerto Rico"` at `3,515` sq. mi) sit among the four smallest entries.
+
+### Exercise 10
+
+Replace the code in the working chunk to draw a rough horizontal bar chart of those `12` smallest and largest US state and territory areas in square miles. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: series-and-index-objects-10
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to draw a rough horizontal bar chart of those 12 smallest and largest US state and territory areas in square miles. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: series-and-index-objects-10-answer
+#| echo: true
+#| fig-alt: "Horizontal bar chart of the 6 smallest and 6 largest US states and territories by area in square miles, dominated by Alaska at 656,425 square miles and Texas at 268,601 square miles."
+areas_df = pd.read_csv("data/state-areas.csv")
+area_s = areas_df.set_index("state")["area (sq. mi)"].sort_values()
+extremes = pd.concat([area_s.head(6), area_s.tail(6)])
+
+fig, ax = plt.subplots(figsize=(7, 4.4))
+ax.barh(extremes.index, extremes.values)
+ax.set_xlabel("Area (sq. mi)")
+plt.show()
+```
+
+###
+
+Because the horizontal scale stretches past `650,000` square miles to fit Alaska, the bars for the District of Columbia (`68` sq. mi), Rhode Island (`1,545` sq. mi), and Delaware (`1,954` sq. mi) are barely slivers without direct value labels.
+
+### Exercise 11
+
+Polish the horizontal bar chart in that working chunk into a finished graphic: scale the horizontal axis to thousands of square miles, color the `6` smallest and `6` largest bars in two complementary shades, annotate each bar with its exact comma-formatted square-mile area so tiny jurisdictions remain legible, and include a Title-Case title, a takeaway subtitle highlighting Alaska's `17.3%` share, human-readable axis labels with units, a `Source:` caption noting `n = 52` jurisdictions, subtle vertical grid lines, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: series-and-index-objects-11
+#| echo: false
+learnr2::question(
+  "Polish the horizontal bar chart in that working chunk into a finished graphic: scale the horizontal axis to thousands of square miles, color the 6 smallest and 6 largest bars in two complementary shades, annotate each bar with its exact comma-formatted square-mile area so tiny jurisdictions remain legible, and include a Title-Case title, a takeaway subtitle highlighting Alaska's 17.3% share, human-readable axis labels with units, a Source: caption noting n = 52 jurisdictions, subtle vertical grid lines, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: series-and-index-objects-11-answer
+#| echo: true
+#| fig-alt: "Polished horizontal bar chart comparing the 6 smallest and 6 largest US states and territories in thousands of square miles with exact square-mile labels beside every bar, showing Alaska at 656,425 sq. mi (17.3% of total US area) down to the District of Columbia at 68 sq. mi."
+areas_df = pd.read_csv("data/state-areas.csv")
+area_s = areas_df.set_index("state")["area (sq. mi)"].sort_values()
+extremes = pd.concat([area_s.head(6), area_s.tail(6)])
+
+fig, ax = plt.subplots(figsize=(7.4, 4.8))
+colors = ["#7aa2c4"] * 6 + ["#2b5c8f"] * 6
+bars = ax.barh(extremes.index, extremes.values / 1_000, color=colors, edgecolor="white")
+for bar, val in zip(bars, extremes.values):
+    ax.text(
+        bar.get_width() + 8,
+        bar.get_y() + bar.get_height() / 2,
+        f"{val:,} sq. mi",
+        va="center",
+        fontsize=8,
+        color="#333333"
+    )
+ax.set_xlim(0, 780)
+fig.suptitle("Smallest and Largest US State and Territory Areas", fontsize=13, fontweight="bold", y=0.98)
+ax.set_title("Alaska (656,425 sq. mi) holds 17.3% of total US area and exceeds Texas by nearly 2.5x", fontsize=9.6, color="#444444", pad=10)
+ax.set_xlabel("Total Surface Area (thousands of square miles)")
+ax.set_ylabel("State or Territory")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, axis="x", alpha=0.3)
+fig.text(
+    0.01,
+    0.01,
+    "Source: US Census Bureau via Python Data Science Handbook state-areas.csv (6 smallest and 6 largest of n = 52 jurisdictions)",
+    fontsize=8.3,
+    color="#555555"
+)
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Pairing a `Series`'s `.index` labels with `.values` directly inside `ax.barh()` keeps every state name bound to its exact area while direct text labels bridge a four-order-of-magnitude span from `68` to `656,425` square miles.
+
+### Exercise 12
+
+Look at your finished area comparison chart in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: series-and-index-objects-12
+#| echo: false
+learnr2::question(
+  "Look at your finished area comparison chart in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This horizontal bar chart compares total surface area in thousands of square miles for the `6` smallest and `6` largest US states and territories out of `52` jurisdictions. Alaska leads at `656,425` square miles (`17.3%` of all US area), followed by Texas at `268,601` square miles, while the District of Columbia (`68` sq. mi), Rhode Island (`1,545` sq. mi), Delaware (`1,954` sq. mi), and Puerto Rico (`3,515` sq. mi) occupy a tiny fraction of that scale.
+
+###
+
+Adding direct numeric labels next to short bars solves a classic visual dilemma whenever extreme skew makes small bars hard to read off a shared linear axis without distorting proportional bar lengths.
+
+### Exercise 13
+
+Stage `work.qmd`, commit with the message below, and push to GitHub:
+
+```default
+Add Series and Index analysis of US state areas
+```
+
+In the bash Terminal, run `git log --oneline -3`.
+
+CP/CR.
+
+```{r}
+#| label: series-and-index-objects-13
+#| echo: false
+learnr2::question(
+  "Stage work.qmd, commit with the message \"Add Series and Index analysis of US state areas\", and push to GitHub. In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+pandas-objects $ git log --oneline -3
+c31a9f0 Add Series and Index analysis of US state areas
+84e2b11 Initial setup with work.qmd and .gitignore
+```
+
+###
+
+Recording a clean commit after Topic 1 snapshots your `Series` and `Index` work before you build a multi-column `DataFrame` in a second chunk.
+
+## DataFrames and state youth populations
+
+Just as you might think of a two-dimensional array as an ordered sequence of aligned one-dimensional columns, you can think of a `DataFrame` as a sequence of aligned `Series` objects. This section constructs a `2012` population `DataFrame` from differently ordered `Series`, audits how its `"USA"` and `"PR"` rows behave, computes under-`18` population shares, and plots youth demographics across all `52` US states and territories.
+
+### Exercise 1
+
+Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that filters `data/state-population.csv` to `year == 2012`, extracts a `"total"` population `Series` sorted descending by value and an `"under18"` population `Series` sorted alphabetically by `state/region`, combines them into a `DataFrame` named `pop2012`, and prints its shape alongside its first five rows. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: dataframes-and-state-youth-populations-1
+#| echo: false
+learnr2::question(
+  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that filters data/state-population.csv to year == 2012, extracts a \"total\" population Series sorted descending by value and an \"under18\" population Series sorted alphabetically by state/region, combines them into a DataFrame named pop2012, and prints its shape alongside its first five rows. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: dataframes-and-state-youth-populations-1-answer
+#| echo: true
+pops_df = pd.read_csv("data/state-population.csv")
+p12 = pops_df[pops_df["year"] == 2012]
+tot12 = p12[p12["ages"] == "total"].set_index("state/region")["population"].sort_values(ascending=False)
+u18_12 = p12[p12["ages"] == "under18"].set_index("state/region")["population"].sort_index()
+pop2012 = pd.DataFrame({"total": tot12, "under18": u18_12})
+print("Shape:", pop2012.shape)
+pop2012.head(5)
+```
+
+###
+
+Even though `tot12` started with `"USA"` and `"CA"` while `u18_12` started with `"AK"` and `"AL"`, `pd.DataFrame()` aligned every single state by its `state/region` label (`730,307` total and `188,162` under-`18` in `"AK"`), producing a `(53, 2)` table without mispairing a single row.
+
+### Exercise 2
+
+Inspect `pop2012`'s row and column indices and dictionary-style column lookup. Replace the code in that second chunk to print `pop2012.index[:5]`, `pop2012.columns`, and the Python type and first three entries of `pop2012["under18"]`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: dataframes-and-state-youth-populations-2
+#| echo: false
+learnr2::question(
+  "Inspect pop2012's row and column indices and dictionary-style column lookup. Replace the code in that second chunk to print pop2012.index[:5], pop2012.columns, and the Python type and first three entries of pop2012[\"under18\"]. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: dataframes-and-state-youth-populations-2-answer
+#| echo: true
+pops_df = pd.read_csv("data/state-population.csv")
+p12 = pops_df[pops_df["year"] == 2012]
+pop2012 = pd.DataFrame({
+    "total": p12[p12["ages"] == "total"].set_index("state/region")["population"],
+    "under18": p12[p12["ages"] == "under18"].set_index("state/region")["population"]
+})
+print("Row index[:5]:", pop2012.index[:5].tolist())
+print("Columns:", pop2012.columns.tolist())
+print("Column type:", type(pop2012["under18"]).__name__)
+pop2012["under18"].head(3)
+```
+
+###
+
+Where a dictionary maps a key to a value, a `DataFrame` maps a column name to a `Series` of column data. Keep this contrast with **NumPy** in mind: indexing a `2`D array as `arr[0]` fetches the first row, whereas indexing a `DataFrame` as `pop2012["under18"]` fetches the `"under18"` column `Series`.
+
+### Exercise 3
+
+`DataFrame` objects can also be built from a list of dictionaries even when some dictionaries omit keys. Replace the code in the working chunk to construct a two-row `DataFrame` from `[{"region": "DC", "total_2012": 633427}, {"region": "PR", "total_2012": 3651545, "caribbean_territory": True}]` and display it. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: dataframes-and-state-youth-populations-3
+#| echo: false
+learnr2::question(
+  "DataFrame objects can also be built from a list of dictionaries even when some dictionaries omit keys. Replace the code in the working chunk to construct a two-row DataFrame from [{\"region\": \"DC\", \"total_2012\": 633427}, {\"region\": \"PR\", \"total_2012\": 3651545, \"caribbean_territory\": True}] and display it. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: dataframes-and-state-youth-populations-3-answer
+#| echo: true
+records = [
+    {"region": "DC", "total_2012": 633427},
+    {"region": "PR", "total_2012": 3651545, "caribbean_territory": True}
+]
+pd.DataFrame(records)
+```
+
+###
+
+When record dictionaries carry partially overlapping keys, **pandas** forms the union of all column names and fills absent entries like DC's `"caribbean_territory"` cell with `NaN`.
+
+### Exercise 4
+
+Before computing state shares on `pop2012`, check how the `"USA"` rollup row relates to the other `52` rows (`50` states, `"DC"`, and `"PR"`). Replace the code in the working chunk to print a three-row comparison `DataFrame` showing the `"USA"` row, the sum of all `52` non-`"USA"` rows (including `"PR"`), and the sum of the `51` state-plus-DC rows (excluding both `"USA"` and `"PR"`). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: dataframes-and-state-youth-populations-4
+#| echo: false
+learnr2::question(
+  "Before computing state shares on pop2012, check how the \"USA\" rollup row relates to the other 52 rows (50 states, \"DC\", and \"PR\"). Replace the code in the working chunk to print a three-row comparison DataFrame showing the \"USA\" row, the sum of all 52 non-\"USA\" rows (including \"PR\"), and the sum of the 51 state-plus-DC rows (excluding both \"USA\" and \"PR\"). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: dataframes-and-state-youth-populations-4-answer
+#| echo: true
+pops_df = pd.read_csv("data/state-population.csv")
+p12 = pops_df[pops_df["year"] == 2012]
+pop2012 = pd.DataFrame({
+    "total": p12[p12["ages"] == "total"].set_index("state/region")["population"],
+    "under18": p12[p12["ages"] == "under18"].set_index("state/region")["population"]
+})
+pd.DataFrame({
+    "subset": [
+        "USA row",
+        "Sum of 52 non-USA rows (incl. PR)",
+        "Sum of 51 states + DC (excl. PR)"
+    ],
+    "total": [
+        int(pop2012.loc["USA", "total"]),
+        int(pop2012.drop(index="USA")["total"].sum()),
+        int(pop2012.drop(index=["USA", "PR"])["total"].sum())
+    ],
+    "under18": [
+        int(pop2012.loc["USA", "under18"]),
+        int(pop2012.drop(index="USA")["under18"].sum()),
+        int(pop2012.drop(index=["USA", "PR"])["under18"].sum())
+    ]
+})
+```
+
+###
+
+Look at those exact integers: `"USA"` (`313,873,685` total and `73,708,179` under-`18`) equals the `50`-state-plus-DC sum to the single resident while omitting Puerto Rico's `3,651,545` residents! Leaving `"USA"` inside `pop2012` would double-count all `50` states and DC in sums or distort any state-level plot.
+
+### Exercise 5
+
+Drop `"USA"` from `pop2012` using `drop()` so your `DataFrame` retains the `52` sub-national jurisdictions (`50` states, `"DC"`, and `"PR"`), add `total_millions` (`total / 1_000_000`) and `youth_pct` (`under18 / total * 100`) rounded to `2` decimal places, sort descending by `youth_pct`, and display the `5` highest and `5` lowest jurisdictions concatenated together. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: dataframes-and-state-youth-populations-5
+#| echo: false
+learnr2::question(
+  "Drop \"USA\" from pop2012 using drop() so your DataFrame retains the 52 sub-national jurisdictions (50 states, \"DC\", and \"PR\"), add total_millions (total / 1_000_000) and youth_pct (under18 / total * 100) rounded to 2 decimal places, sort descending by youth_pct, and display the 5 highest and 5 lowest jurisdictions concatenated together. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: dataframes-and-state-youth-populations-5-answer
+#| echo: true
+pops_df = pd.read_csv("data/state-population.csv")
+p12 = pops_df[pops_df["year"] == 2012]
+pop2012 = pd.DataFrame({
+    "total": p12[p12["ages"] == "total"].set_index("state/region")["population"],
+    "under18": p12[p12["ages"] == "under18"].set_index("state/region")["population"]
+})
+states12 = (
+    pop2012.drop(index="USA")
+    .assign(
+        total_millions=lambda d: (d["total"] / 1_000_000).round(2),
+        youth_pct=lambda d: (d["under18"] / d["total"] * 100).round(2)
+    )
+    .sort_values("youth_pct", ascending=False)
+)
+pd.concat([states12.head(5), states12.tail(5)])
+```
+
+###
+
+Utah leads the nation by a wide margin with `31.12%` of its `2.85` million residents under age `18` (`888,578` youth), followed by Texas (`26.81%`) and Idaho (`26.77%`). At the opposite extreme, the District of Columbia sits at `16.99%` and New England states Vermont (`19.90%`), Maine (`19.94%`), and Rhode Island (`20.62%`) all fall below `21%`.
+
+### Exercise 6
+
+Look at the ten-row table of highest and lowest `2012` youth population shares on your rendered page. Describe what this table shows.
+
+```{r}
+#| label: dataframes-and-state-youth-populations-6
+#| echo: false
+learnr2::question(
+  "Look at the ten-row table of highest and lowest 2012 youth population shares on your rendered page. Describe what this table shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This table lists `2012` total population, under-`18` population, and youth percentage for the `5` youngest and `5` oldest-skewing US jurisdictions out of `52` states and territories. Youth share spans a `14.13` percentage-point gap from Utah at `31.12%` and Texas at `26.81%` down to Vermont at `19.90%` and the District of Columbia at `16.99%`.
+
+###
+
+Vectorized column arithmetic (`d["under18"] / d["total"] * 100`) automatically aligns numerator and denominator on `state/region` labels in compiled **NumPy** loops.
+
+### Exercise 7
+
+Summarize the full distribution of `2012` youth share across all `52` jurisdictions in the working chunk: print a seven-row table reporting the minimum, `25`th percentile, median, unweighted state mean, `75`th percentile, maximum, and the overall `"USA"` youth percentage, all rounded to `2` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: dataframes-and-state-youth-populations-7
+#| echo: false
+learnr2::question(
+  "Summarize the full distribution of 2012 youth share across all 52 jurisdictions in the working chunk: print a seven-row table reporting the minimum, 25th percentile, median, unweighted state mean, 75th percentile, maximum, and the overall \"USA\" youth percentage, all rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: dataframes-and-state-youth-populations-7-answer
+#| echo: true
+pops_df = pd.read_csv("data/state-population.csv")
+p12 = pops_df[pops_df["year"] == 2012]
+pop2012 = pd.DataFrame({
+    "total": p12[p12["ages"] == "total"].set_index("state/region")["population"],
+    "under18": p12[p12["ages"] == "under18"].set_index("state/region")["population"]
+})
+usa_pct = float(pop2012.loc["USA", "under18"] / pop2012.loc["USA", "total"] * 100)
+raw_pct = pop2012.drop(index="USA").eval("under18 / total * 100")
+
+pd.DataFrame({
+    "metric": [
+        "Minimum (DC)",
+        "25th percentile",
+        "Median",
+        "Unweighted mean (52 jurisdictions)",
+        "75th percentile",
+        "Maximum (UT)",
+        "Overall USA share"
+    ],
+    "youth_pct": [
+        round(float(raw_pct.min()), 2),
+        round(float(np.percentile(raw_pct, 25)), 2),
+        round(float(raw_pct.median()), 2),
+        round(float(raw_pct.mean()), 2),
+        round(float(np.percentile(raw_pct, 75)), 2),
+        round(float(raw_pct.max()), 2),
+        round(usa_pct, 2)
+    ]
+})
+```
+
+###
+
+Half of all `52` jurisdictions cluster tightly between `22.16%` and `24.25%` (median `23.16%`). Notice why the national `"USA"` share (`23.48%`) sits above the unweighted state mean (`23.24%`): high-population states with youthful demographics pull the population-weighted national average up.
+
+### Exercise 8
+
+Check which megastates drive that weighted average. Replace the code in the working chunk to filter the `52`-jurisdiction `DataFrame` to states with at least `10,000,000` residents in `2012`, sorted descending by total population, displaying `total_millions`, `under18_millions`, and `youth_pct` (rounded to `2` decimal places). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: dataframes-and-state-youth-populations-8
+#| echo: false
+learnr2::question(
+  "Check which megastates drive that weighted average. Replace the code in the working chunk to filter the 52-jurisdiction DataFrame to states with at least 10,000,000 residents in 2012, sorted descending by total population, displaying total_millions, under18_millions, and youth_pct (rounded to 2 decimal places). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: dataframes-and-state-youth-populations-8-answer
+#| echo: true
+pops_df = pd.read_csv("data/state-population.csv")
+p12 = pops_df[pops_df["year"] == 2012]
+pop2012 = pd.DataFrame({
+    "total": p12[p12["ages"] == "total"].set_index("state/region")["population"],
+    "under18": p12[p12["ages"] == "under18"].set_index("state/region")["population"]
+})
+(
+    pop2012.drop(index="USA")
+    .query("total >= 10_000_000")
+    .sort_values("total", ascending=False)
+    .assign(
+        total_millions=lambda d: (d["total"] / 1_000_000).round(2),
+        under18_millions=lambda d: (d["under18"] / 1_000_000).round(2),
+        youth_pct=lambda d: (d["under18"] / d["total"] * 100).round(2)
+    )[["total_millions", "under18_millions", "youth_pct"]]
+)
+```
+
+###
+
+Seven states topped `10` million residents in `2012`, led by California (`38.00` million, `24.23%` under `18`) and Texas (`26.06` million, `26.81%` under `18`), which together hold `16.20` million youth. Contrast Texas (`26.81%`) with retiree-heavy Florida (`19.32` million residents, `20.77%` under `18`), a `6.04` percentage-point split between two Sun Belt giants!
+
+### Exercise 9
+
+Replace the code in the working chunk to draw a rough scatter plot of `youth_pct` (vertical axis) against `total_millions` on a logarithmic horizontal axis across all `52` sub-national jurisdictions (`50` states, `"DC"`, and `"PR"`). Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: dataframes-and-state-youth-populations-9
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to draw a rough scatter plot of youth_pct (vertical axis) against total_millions on a logarithmic horizontal axis across all 52 sub-national jurisdictions (50 states, \"DC\", and \"PR\"). Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: dataframes-and-state-youth-populations-9-answer
+#| echo: true
+#| fig-alt: "Scatter plot of 2012 under-18 population percentage against total population in millions on a log scale for 52 US states and territories, showing most jurisdictions clustered near 23 percent with one high outlier above 31 percent and one low outlier near 17 percent."
+pops_df = pd.read_csv("data/state-population.csv")
+p12 = pops_df[pops_df["year"] == 2012]
+pop2012 = pd.DataFrame({
+    "total": p12[p12["ages"] == "total"].set_index("state/region")["population"],
+    "under18": p12[p12["ages"] == "under18"].set_index("state/region")["population"]
+})
+states12 = pop2012.drop(index="USA").assign(
+    total_millions=lambda d: d["total"] / 1_000_000,
+    youth_pct=lambda d: d["under18"] / d["total"] * 100
+)
+
+fig, ax = plt.subplots(figsize=(7, 4.3))
+ax.scatter(states12["total_millions"], states12["youth_pct"])
+ax.set_xscale("log")
+ax.set_xlabel("Total Population (millions, log scale)")
+ax.set_ylabel("Under-18 Share (%)")
+plt.show()
+```
+
+###
+
+Using a logarithmic horizontal scale spreads jurisdictions evenly from Wyoming (`0.58` million) and Vermont (`0.63` million) up to California (`38.00` million), exposing both vertical outliers without crowding `40` smaller states against the left margin.
+
+### Exercise 10
+
+Polish the scatter plot in that working chunk into a finished graphic: set readable log-spaced tick marks (`0.5` to `40` million), add a horizontal dashed reference line at the overall US youth share (`23.48%`), annotate standout codes from the `DataFrame` index (`"UT"`, `"DC"`, `"VT"`, `"TX"`, `"CA"`, `"FL"`, and `"PR"`), and include a Title-Case title, a takeaway subtitle stating the range from DC (`16.99%`) to Utah (`31.12%`), human-readable axis labels with units, a `Source:` caption citing `state-population.csv` (`2012`, `n = 52`), a subtle grid, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: dataframes-and-state-youth-populations-10
+#| echo: false
+learnr2::question(
+  "Polish the scatter plot in that working chunk into a finished graphic: set readable log-spaced tick marks (0.5 to 40 million), add a horizontal dashed reference line at the overall US youth share (23.48%), annotate standout codes from the DataFrame index (\"UT\", \"DC\", \"VT\", \"TX\", \"CA\", \"FL\", and \"PR\"), and include a Title-Case title, a takeaway subtitle stating the range from DC (16.99%) to Utah (31.12%), human-readable axis labels with units, a Source: caption citing state-population.csv (2012, n = 52), a subtle grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: dataframes-and-state-youth-populations-10-answer
+#| echo: true
+#| fig-alt: "Polished log-scale scatter plot of 2012 under-18 population share (%) versus total population in millions for 52 US states, DC, and Puerto Rico, with a dashed national benchmark at 23.48% and labeled points highlighting Utah (31.12%), Texas (26.81%), California (24.23%), Puerto Rico (23.05%), Florida (20.77%), Vermont (19.90%), and DC (16.99%)."
+pops_df = pd.read_csv("data/state-population.csv")
+p12 = pops_df[pops_df["year"] == 2012]
+pop2012 = pd.DataFrame({
+    "total": p12[p12["ages"] == "total"].set_index("state/region")["population"],
+    "under18": p12[p12["ages"] == "under18"].set_index("state/region")["population"]
+})
+usa_pct = float(pop2012.loc["USA", "under18"] / pop2012.loc["USA", "total"] * 100)
+states12 = pop2012.drop(index="USA").assign(
+    total_millions=lambda d: d["total"] / 1_000_000,
+    youth_pct=lambda d: d["under18"] / d["total"] * 100
+)
+
+fig, ax = plt.subplots(figsize=(7.4, 4.7))
+ax.scatter(
+    states12["total_millions"],
+    states12["youth_pct"],
+    s=44,
+    alpha=0.82,
+    color="#2b5c8f",
+    edgecolor="white",
+    linewidth=0.6
+)
+ax.axhline(
+    usa_pct,
+    color="#c0392b",
+    linestyle="--",
+    linewidth=1.5,
+    label=f"US overall share ({usa_pct:.2f}%)"
+)
+ax.set_xscale("log")
+ticks = [0.5, 1, 2, 5, 10, 20, 40]
+ax.set_xticks(ticks)
+ax.set_xticklabels([str(t) for t in ticks])
+
+offsets = {
+    "UT": (6, 4),
+    "DC": (6, -8),
+    "VT": (6, -6),
+    "TX": (-22, 6),
+    "CA": (-22, 5),
+    "FL": (-22, -10),
+    "PR": (6, -9)
+}
+for code, (dx, dy) in offsets.items():
+    row = states12.loc[code]
+    ax.annotate(
+        code,
+        (row["total_millions"], row["youth_pct"]),
+        xytext=(dx, dy),
+        textcoords="offset points",
+        fontsize=8.5,
+        fontweight="bold",
+        color="#222222"
+    )
+
+fig.suptitle("Under-18 Population Share by State Size in 2012", fontsize=13, fontweight="bold", y=0.98)
+ax.set_title("Youth share spans from 16.99% in DC to 31.12% in Utah across 52 US states and territories", fontsize=9.6, color="#444444", pad=10)
+ax.set_xlabel("Total Population (millions, log scale)")
+ax.set_ylabel("Under-18 Population Share (%)")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, which="major", alpha=0.3)
+ax.legend(frameon=False, loc="upper right")
+fig.text(
+    0.01,
+    0.01,
+    "Source: US Census Bureau via Python Data Science Handbook state-population.csv (2012; n = 52 states, DC, and Puerto Rico)",
+    fontsize=8.3,
+    color="#555555"
+)
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Because `states12` keeps `state/region` codes in its `Index`, looking up coordinates for `"UT"`, `"DC"`, `"TX"`, `"FL"`, and `"PR"` takes a single `states12.loc[code]` call per annotation.
+
+### Exercise 11
+
+Look at your finished `2012` youth-share scatter plot in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: dataframes-and-state-youth-populations-11
+#| echo: false
+learnr2::question(
+  "Look at your finished 2012 youth-share scatter plot in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This scatter plot displays the `2012` under-`18` population percentage on the vertical axis against total population in millions on a logarithmic horizontal axis for `52` US states, the District of Columbia, and Puerto Rico. Most jurisdictions cluster tightly around the `23.48%` national benchmark regardless of total size, while Utah stands high above at `31.12%`, DC sits lowest at `16.99%`, and large states split between youthful Texas (`26.81%`) and older Florida (`20.77%`).
+
+###
+
+Checking for aggregate rows like `"USA"` and territory coverage gaps like `"PR"` before plotting is why explicit `Index` labels pay off on real administrative tables.
+
+## Summary
+
+This tutorial covered [Introducing Pandas Objects](https://jakevdp.github.io/PythonDataScienceHandbook/03.01-introducing-pandas-objects.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **pandas** attaches explicit row and column labels to typed **NumPy** buffers through `Series`, `Index`, and `DataFrame` objects, how index set operations catch mismatched region codes, and how **Matplotlib** visualizes US state areas and youth population shares.
+
+For further reading, consult the [pandas Intro to Data Structures Guide](https://pandas.pydata.org/docs/user_guide/dsintro.html) for constructor rules across `Series` and `DataFrame` objects, and the [pandas Index API Reference](https://pandas.pydata.org/docs/reference/indexing.html) for immutable label and set operations.
+
+Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
+
+### Exercise 1
+
+Render `work.qmd` one last time and inspect `work.html` in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub.
+
+Open your `pandas-objects` repo on GitHub, click `work.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render work.qmd one last time and inspect work.html in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub. Open your pandas-objects repo on GitHub, click work.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-username/pandas-objects/blob/main/work.qmd
+```
+
+###
+
+Linking directly to `work.qmd` on GitHub preserves the reproducible code behind your `Series`, `Index`, and `DataFrame` analyses.
+
+### Exercise 2
+
+Publish `work.qmd` to GitHub Pages by running this command in the bash Terminal:
+
+```bash
+quarto publish gh-pages work.qmd
+```
+
+Paste the published URL of your page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish work.qmd to GitHub Pages by running quarto publish gh-pages work.qmd in the bash Terminal. Paste the published URL of your page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-username.github.io/pandas-objects/work.html
+```
+
+###
+
+Publishing `work.qmd` shares both your US area bar chart and your `2012` youth-share scatter plot as a fast, standalone web page.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "pandas-objects")
+```

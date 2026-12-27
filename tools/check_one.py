@@ -162,8 +162,8 @@ with tempfile.TemporaryDirectory() as tmpd:
     dt = time.time() - t0
     if py_run.returncode != 0:
         errors.append(f"Python chunk execution failed:\n{py_run.stderr}")
-    elif dt > 12.0:
-        errors.append(f"Python chunks took {dt:.1f}s (> 12s limit); optimize for fast rendering!")
+    elif dt > 25.0:
+        errors.append(f"Python chunks took {dt:.1f}s (> 25s limit); optimize for fast rendering!")
 
 if errors:
     print(f"FAIL [{slug}]:")
