@@ -1,0 +1,1222 @@
+---
+title: "Visualizing Errors"
+subtitle: "Discrete error bars, Gaussian process uncertainty bands, and seasonal temperature bounds in Seattle."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 32
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(out.width = "90%")
+library(reticulate)
+dir.create("data", showWarnings = FALSE)
+file.copy(
+  system.file("tutorials", "boolean-arrays-and-masks", "data", "Seattle2014.csv", package = "vanderplas.handbook"),
+  "data"
+)
+```
+
+```{python}
+#| label: setup-py
+#| include: false
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.gaussian_process import GaussianProcessRegressor
+
+seattle = pd.read_csv("data/Seattle2014.csv")
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Visualizing Errors](https://jakevdp.github.io/PythonDataScienceHandbook/04.03-errorbars.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[Matplotlib](https://matplotlib.org/stable/)** draws discrete error bars and continuous uncertainty bands, how **[Scikit-Learn](https://scikit-learn.org/stable/)** estimates spatially varying predictive uncertainty with a Gaussian process, and how **[NumPy](https://numpy.org/doc/stable/)** and **[pandas](https://pandas.pydata.org/docs/)** distinguish uncertainty in a monthly mean from day-to-day weather spread. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `visualizing-errors`. If you are not, create one and then connect to it.
+
+Create a new file, `work.qmd`, with the title `"Visualizing Errors"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render work.qmd
+```
+
+Open `work.html` with Live Server (right-click it in the Explorer -> **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `work_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named visualizing-errors. If you are not, create one and then connect to it. Create a new file, work.qmd, with the title \"Visualizing Errors\" and your name as the author. In a bash Terminal, render it: quarto render work.qmd Open work.html with Live Server (right-click it in the Explorer -> Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with work_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+work_files
+```
+
+###
+
+For any scientific measurement, accurate accounting of uncertainties is nearly as important, if not more so, as accurate reporting of the number itself. Excluding `work_files` from Git keeps Quarto's generated HTML assets out of your commit history while you iterate on `work.qmd`.
+
+### Exercise 2
+
+Add a Python code chunk to `work.qmd` that imports `numpy as np`, `pandas as pd`, `matplotlib.pyplot as plt`, and `GaussianProcessRegressor` from `sklearn.gaussian_process`. Add `execute: echo: false` to the YAML header so code stays hidden in `work.html`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a Python code chunk to work.qmd that imports numpy as np, pandas as pd, matplotlib.pyplot as plt, and GaussianProcessRegressor from sklearn.gaussian_process. Add execute: echo: false to the YAML header so code stays hidden in work.html. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.gaussian_process import GaussianProcessRegressor
+```
+
+###
+
+In visualization of data and results, showing these errors effectively can make a plot convey much more complete information. Placing **NumPy**, **pandas**, **Matplotlib**, and **Scikit-Learn** imports in one top chunk keeps every subsequent chunk focused on data and graphics.
+
+### Exercise 3
+
+Create a `data` directory at the top level of the `visualizing-errors` repo. In the bash Terminal, run `ls`.
+
+CP/CR.
+
+```{r}
+#| label: introduction-3
+#| echo: false
+learnr2::question(
+  "Create a data directory at the top level of the visualizing-errors repo. In the bash Terminal, run ls. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+visualizing-errors $ ls
+data  work.html  work.qmd  work_files
+```
+
+###
+
+Storing raw CSV inputs in `data/` separates downloaded weather records from your Quarto source file.
+
+## Discrete error bars and continuous bands
+
+One standard way to visualize uncertainties is using an errorbar. When measurements are taken at discrete coordinates, vertical or asymmetric stems show individual tolerances, whereas smooth nonparametric curves require continuous shaded bands across an evaluation grid.
+
+### Exercise 1
+
+Add a new Python code chunk to `work.qmd` that creates a random generator with seed `42`, builds `50` evenly spaced `x` values from `0` to `10`, simulates noisy sinusoidal observations `y` by adding normal noise with standard deviation `dy = 0.8` to `sin(x)`, and displays a one-row DataFrame reporting the point count, how many and what percentage of points fall within `1 * dy` and `2 * dy` of `sin(x)`, and the sample standard deviation of the residuals (rounded to `2` decimal places). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: discrete-error-bars-and-continuous-bands-1
+#| echo: false
+learnr2::question(
+  "Add a new Python code chunk to work.qmd that creates a random generator with seed 42, builds 50 evenly spaced x values from 0 to 10, simulates noisy sinusoidal observations y by adding normal noise with standard deviation dy = 0.8 to sin(x), and displays a one-row DataFrame reporting the point count, how many and what percentage of points fall within 1 * dy and 2 * dy of sin(x), and the sample standard deviation of the residuals (rounded to 2 decimal places). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: discrete-error-bars-and-continuous-bands-1-answer
+#| echo: true
+rng = np.random.default_rng(42)
+x = np.linspace(0, 10, 50)
+dy = 0.8
+y = np.sin(x) + dy * rng.standard_normal(50)
+abs_err = np.abs(y - np.sin(x))
+pd.DataFrame({
+    "n_points": [len(x)],
+    "within_1_dy": [int(np.sum(abs_err <= dy))],
+    "pct_within_1_dy": [round(float(np.mean(abs_err <= dy) * 100), 1)],
+    "within_2_dy": [int(np.sum(abs_err <= 2 * dy))],
+    "pct_within_2_dy": [round(float(np.mean(abs_err <= 2 * dy) * 100), 1)],
+    "resid_sd": [round(float((y - np.sin(x)).std(ddof=1)), 2)],
+})
+```
+
+###
+
+Under a normal noise model, one-standard-deviation error bars are expected to bracket the true signal about `68%` of the time rather than `100%` of the time. In this finite draw of `50` points (`resid_sd = 0.61`), `43` points (`86.0%`) fall within `0.8` of `sin(x)` and `49` points (`98.0%`) fall within `1.6`.
+
+### Exercise 2
+
+Replace the code in that working chunk to plot those `50` noisy sinusoidal measurements (`seed = 42`, `dy = 0.8`) with styled discrete error bars: draw black circular markers without a connecting line, light-gray error stems of width `3`, and zero-width end caps so the `50` vertical stems stay visually subordinate to the data points. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: discrete-error-bars-and-continuous-bands-2
+#| echo: false
+learnr2::question(
+  "Replace the code in that working chunk to plot those 50 noisy sinusoidal measurements (seed = 42, dy = 0.8) with styled discrete error bars: draw black circular markers without a connecting line, light-gray error stems of width 3, and zero-width end caps so the 50 vertical stems stay visually subordinate to the data points. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: discrete-error-bars-and-continuous-bands-2-answer
+#| echo: true
+#| fig-alt: "Scatter plot of 50 noisy sinusoidal observations from x = 0 to 10 with black circular markers and thick light-gray vertical error bars of plus or minus 0.8 without end caps."
+rng = np.random.default_rng(42)
+x = np.linspace(0, 10, 50)
+dy = 0.8
+y = np.sin(x) + dy * rng.standard_normal(50)
+
+fig, ax = plt.subplots(figsize=(7, 4.2))
+ax.errorbar(x, y, yerr=dy, fmt="o", color="black", ecolor="lightgray", elinewidth=3, capsize=0)
+ax.set_xlabel("x")
+ax.set_ylabel("y")
+plt.show()
+```
+
+###
+
+Styling `ecolor="lightgray"` with `capsize=0` prevents `50` overlapping horizontal crossbars from cluttering the wave pattern while preserving each point's `±0.8` vertical scale.
+
+### Exercise 3
+
+Error bars do not have to be symmetric. Replace the code in the working chunk to evaluate `y = sin(x)` at `8` integer inputs `1` through `8`, construct a `2` by `8` array of positive distances (`0.25` below and `0.60` above each point), and display the first four rows as a DataFrame showing `x`, `y`, `lower_bound`, and `upper_bound` rounded to `2` decimal places alongside the `2` by `8` array shape. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: discrete-error-bars-and-continuous-bands-3
+#| echo: false
+learnr2::question(
+  "Error bars do not have to be symmetric. Replace the code in the working chunk to evaluate y = sin(x) at 8 integer inputs 1 through 8, construct a 2 by 8 array of positive distances (0.25 below and 0.60 above each point), and display the first four rows as a DataFrame showing x, y, lower_bound, and upper_bound rounded to 2 decimal places alongside the 2 by 8 array shape. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: discrete-error-bars-and-continuous-bands-3-answer
+#| echo: true
+x_asym = np.linspace(1, 8, 8)
+y_asym = np.sin(x_asym)
+yerr_asym = np.vstack([np.full(8, 0.25), np.full(8, 0.60)])
+print("yerr shape:", yerr_asym.shape)
+pd.DataFrame({
+    "x": x_asym[:4],
+    "y": np.round(y_asym[:4], 2),
+    "lower_bound": np.round(y_asym[:4] - yerr_asym[0, :4], 2),
+    "upper_bound": np.round(y_asym[:4] + yerr_asym[1, :4], 2),
+})
+```
+
+###
+
+In addition to these options, you can also specify horizontal errorbars, one-sided errorbars, and many other variants. **Matplotlib**'s `errorbar()` expects a `(2, N)` array of non-negative offsets `[lower_offsets, upper_offsets]` rather than raw interval endpoints, so passing negative offsets raises a `ValueError`.
+
+### Exercise 4
+
+In some situations it is desirable to show errorbars on continuous quantities. Replace the code in the working chunk to take `10` unevenly spaced inputs `x_obs = np.array([0.4, 0.9, 1.5, 2.0, 5.2, 5.8, 6.4, 7.0, 8.8, 9.3])` (leaving a wide unmeasured gap from `2.0` to `5.2`), draw noisy observations `y_obs = np.sin(x_obs) + rng.normal(0, 0.20, size=10)` with seed `42`, and compare two **Scikit-Learn** Gaussian process fits across `501` grid points on `[0, 10]`: a default noiseless fit (`alpha=1e-10`) versus a noise-aware fit (`alpha=0.20**2`), both with `n_restarts_optimizer=5` and `random_state=42`. Display a two-row DataFrame with each model's root-mean-square error against `sin(xfit)`, maximum absolute residual on `x_obs`, and mean predictive standard deviation (rounded to `3` or `4` decimal places). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: discrete-error-bars-and-continuous-bands-4
+#| echo: false
+learnr2::question(
+  "In some situations it is desirable to show errorbars on continuous quantities. Replace the code in the working chunk to take 10 unevenly spaced inputs x_obs = np.array([0.4, 0.9, 1.5, 2.0, 5.2, 5.8, 6.4, 7.0, 8.8, 9.3]) (leaving a wide unmeasured gap from 2.0 to 5.2), draw noisy observations y_obs = np.sin(x_obs) + rng.normal(0, 0.20, size=10) with seed 42, and compare two Scikit-Learn Gaussian process fits across 501 grid points on [0, 10]: a default noiseless fit (alpha=1e-10) versus a noise-aware fit (alpha=0.20**2), both with n_restarts_optimizer=5 and random_state=42. Display a two-row DataFrame with each model's root-mean-square error against sin(xfit), maximum absolute residual on x_obs, and mean predictive standard deviation (rounded to 3 or 4 decimal places). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: discrete-error-bars-and-continuous-bands-4-answer
+#| echo: true
+rng = np.random.default_rng(42)
+x_obs = np.array([0.4, 0.9, 1.5, 2.0, 5.2, 5.8, 6.4, 7.0, 8.8, 9.3])
+dy_obs = 0.20
+y_obs = np.sin(x_obs) + rng.normal(0, dy_obs, size=len(x_obs))
+xfit = np.linspace(0, 10, 501)
+y_true = np.sin(xfit)
+
+gp_default = GaussianProcessRegressor(n_restarts_optimizer=5, random_state=42).fit(x_obs[:, np.newaxis], y_obs)
+gp_noisy = GaussianProcessRegressor(alpha=dy_obs**2, n_restarts_optimizer=5, random_state=42).fit(x_obs[:, np.newaxis], y_obs)
+
+yf_def, sig_def = gp_default.predict(xfit[:, np.newaxis], return_std=True)
+yf_ns, sig_ns = gp_noisy.predict(xfit[:, np.newaxis], return_std=True)
+
+pd.DataFrame({
+    "model": ["Default (alpha=1e-10)", "Noise-aware (alpha=0.04)"],
+    "rmse_vs_true_sin": [
+        round(float(np.sqrt(np.mean((yf_def - y_true) ** 2))), 3),
+        round(float(np.sqrt(np.mean((yf_ns - y_true) ** 2))), 3),
+    ],
+    "train_max_abs_err": [
+        round(float(np.max(np.abs(gp_default.predict(x_obs[:, np.newaxis]) - y_obs))), 4),
+        round(float(np.max(np.abs(gp_noisy.predict(x_obs[:, np.newaxis]) - y_obs))), 4),
+    ],
+    "mean_sigma": [round(float(sig_def.mean()), 3), round(float(sig_ns.mean()), 3)],
+})
+```
+
+###
+
+This is a method of fitting a very flexible nonparametric function to data with a continuous measure of the uncertainty. Leaving `alpha` at `1e-10` forces the curve directly through every noisy point (`train_max_abs_err = 0.0000`), whereas setting `alpha = 0.04` (`dy_obs**2`) smooths out measurement jitter and lowers test RMSE against `sin(x)` from `0.186` to `0.166`.
+
+### Exercise 5
+
+Inspect how the noise-aware Gaussian process (`alpha = 0.04`) behaves across sampled and unsampled regions. Replace the code in the working chunk to evaluate `yfit` and `sigma` on `xfit = np.linspace(0, 10, 501)` and display a six-row DataFrame at `x` values `0.0`, `1.5`, `3.6`, `6.0`, `8.0`, and `10.0` showing `x`, `yfit`, `sigma`, `two_sigma`, and `true_sin` rounded to `2` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: discrete-error-bars-and-continuous-bands-5
+#| echo: false
+learnr2::question(
+  "Inspect how the noise-aware Gaussian process (alpha = 0.04) behaves across sampled and unsampled regions. Replace the code in the working chunk to evaluate yfit and sigma on xfit = np.linspace(0, 10, 501) and display a six-row DataFrame at x values 0.0, 1.5, 3.6, 6.0, 8.0, and 10.0 showing x, yfit, sigma, two_sigma, and true_sin rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: discrete-error-bars-and-continuous-bands-5-answer
+#| echo: true
+rng = np.random.default_rng(42)
+x_obs = np.array([0.4, 0.9, 1.5, 2.0, 5.2, 5.8, 6.4, 7.0, 8.8, 9.3])
+dy_obs = 0.20
+y_obs = np.sin(x_obs) + rng.normal(0, dy_obs, size=len(x_obs))
+xfit = np.linspace(0, 10, 501)
+
+gp = GaussianProcessRegressor(alpha=dy_obs**2, n_restarts_optimizer=5, random_state=42)
+gp.fit(x_obs[:, np.newaxis], y_obs)
+yfit, sigma = gp.predict(xfit[:, np.newaxis], return_std=True)
+
+probe_idx = [int(np.argmin(np.abs(xfit - px))) for px in [0.0, 1.5, 3.6, 6.0, 8.0, 10.0]]
+pd.DataFrame({
+    "x": xfit[probe_idx],
+    "yfit": np.round(yfit[probe_idx], 2),
+    "sigma": np.round(sigma[probe_idx], 2),
+    "two_sigma": np.round(2 * sigma[probe_idx], 2),
+    "true_sin": np.round(np.sin(xfit[probe_idx]), 2),
+})
+```
+
+###
+
+In regions far from a measured data point, the model is not strongly constrained, and the model uncertainties increase. Inside the dense clusters around `x = 1.5` and `x = 6.0`, pooling nearby measurements pushes `sigma` down to `0.13` and `0.14` (below a single point's `0.20` noise), whereas in the middle of the gap at `x = 3.6`, `sigma` swells more than fourfold to `0.56`.
+
+### Exercise 6
+
+Quantify that contrast across the entire `501`-point grid. Replace the code in the working chunk to compute each grid point's distance to the nearest observation in `x_obs`, split the grid into points near observations (`distance <= 0.5`) versus points inside gaps (`distance > 0.5`), and display a three-row DataFrame (`Near observations`, `Inside gaps`, and `All grid points`) with grid count, mean `sigma`, max `sigma`, and the percentages of grid points where `sin(xfit)` falls inside `±1 * sigma` and `±2 * sigma`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: discrete-error-bars-and-continuous-bands-6
+#| echo: false
+learnr2::question(
+  "Quantify that contrast across the entire 501-point grid. Replace the code in the working chunk to compute each grid point's distance to the nearest observation in x_obs, split the grid into points near observations (distance <= 0.5) versus points inside gaps (distance > 0.5), and display a three-row DataFrame (Near observations, Inside gaps, and All grid points) with grid count, mean sigma, max sigma, and the percentages of grid points where sin(xfit) falls inside +-1 * sigma and +-2 * sigma. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: discrete-error-bars-and-continuous-bands-6-answer
+#| echo: true
+rng = np.random.default_rng(42)
+x_obs = np.array([0.4, 0.9, 1.5, 2.0, 5.2, 5.8, 6.4, 7.0, 8.8, 9.3])
+dy_obs = 0.20
+y_obs = np.sin(x_obs) + rng.normal(0, dy_obs, size=len(x_obs))
+xfit = np.linspace(0, 10, 501)
+y_true = np.sin(xfit)
+
+gp = GaussianProcessRegressor(alpha=dy_obs**2, n_restarts_optimizer=5, random_state=42)
+gp.fit(x_obs[:, np.newaxis], y_obs)
+yfit, sigma = gp.predict(xfit[:, np.newaxis], return_std=True)
+
+min_dist = np.min(np.abs(xfit[:, np.newaxis] - x_obs[np.newaxis, :]), axis=1)
+near = min_dist <= 0.5
+rows = []
+for name, mask in [
+    ("Near observations (<= 0.5)", near),
+    ("Inside gaps (> 0.5)", ~near),
+    ("All grid points", np.ones_like(near, dtype=bool)),
+]:
+    err = np.abs(y_true[mask] - yfit[mask])
+    rows.append({
+        "region": name,
+        "grid_pts": int(mask.sum()),
+        "mean_sigma": round(float(sigma[mask].mean()), 2),
+        "max_sigma": round(float(sigma[mask].max()), 2),
+        "pct_within_1s": round(float(np.mean(err <= sigma[mask]) * 100), 1),
+        "pct_within_2s": round(float(np.mean(err <= 2 * sigma[mask]) * 100), 1),
+    })
+pd.DataFrame(rows)
+```
+
+###
+
+Across the `343` grid points near data, `mean_sigma` is `0.18`, whereas across the `158` gap points `mean_sigma` more than doubles to `0.41` so that the `±2σ` band still encloses `100.0%` of the true `sin(x)` curve.
+
+### Exercise 7
+
+In your own words, explain why the Gaussian process uncertainty `sigma` shrinks near `x_obs` and expands inside unmeasured gaps, and why we draw a shaded band on `xfit` rather than `501` discrete error bars.
+
+```{r}
+#| label: discrete-error-bars-and-continuous-bands-7
+#| echo: false
+learnr2::question(
+  "In your own words, explain why the Gaussian process uncertainty sigma shrinks near x_obs and expands inside unmeasured gaps, and why we draw a shaded band on xfit rather than 501 discrete error bars.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+Near observed `x` values, nearby measurements constrain the smooth curve so the posterior standard deviation shrinks to `0.13`, whereas inside unmeasured gaps the curve can bend in many plausible ways so `sigma` grows up to `0.56`. Drawing `501` individual error stems along `xfit` would fuse into an illegible wall of lines, so a translucent shaded polygon cleanly displays continuous bounds.
+
+###
+
+Bayesian optimization and active-learning algorithms exploit this exact gap-widening property to choose where to collect the next measurement.
+
+### Exercise 8
+
+Before plotting the continuous band, check the vertical span of `yfit - 2 * sigma` to `yfit + 2 * sigma` (`4 * sigma`). Replace the code in the working chunk to print a one-row DataFrame with the minimum, median, and maximum `±2σ` band width across `[0, 10]` and the ratio of maximum to minimum width, rounded to `2` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: discrete-error-bars-and-continuous-bands-8
+#| echo: false
+learnr2::question(
+  "Before plotting the continuous band, check the vertical span of yfit - 2 * sigma to yfit + 2 * sigma (4 * sigma). Replace the code in the working chunk to print a one-row DataFrame with the minimum, median, and maximum +-2 sigma band width across [0, 10] and the ratio of maximum to minimum width, rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: discrete-error-bars-and-continuous-bands-8-answer
+#| echo: true
+rng = np.random.default_rng(42)
+x_obs = np.array([0.4, 0.9, 1.5, 2.0, 5.2, 5.8, 6.4, 7.0, 8.8, 9.3])
+dy_obs = 0.20
+y_obs = np.sin(x_obs) + rng.normal(0, dy_obs, size=len(x_obs))
+xfit = np.linspace(0, 10, 501)
+
+gp = GaussianProcessRegressor(alpha=dy_obs**2, n_restarts_optimizer=5, random_state=42)
+gp.fit(x_obs[:, np.newaxis], y_obs)
+yfit, sigma = gp.predict(xfit[:, np.newaxis], return_std=True)
+band_width = (yfit + 2 * sigma) - (yfit - 2 * sigma)
+
+pd.DataFrame({
+    "min_width": [round(float(band_width.min()), 2)],
+    "median_width": [round(float(np.median(band_width)), 2)],
+    "max_width": [round(float(band_width.max()), 2)],
+    "max_to_min_ratio": [round(float(band_width.max() / band_width.min()), 2)],
+})
+```
+
+###
+
+The full `±2σ` band pinches down to `0.54` units where measurements cluster and balloons `4.19` times wider to `2.25` units in the center of the `2.0`–`5.2` gap.
+
+### Exercise 9
+
+Replace the code in the working chunk to draw a rough plot combining discrete error bars (`±0.20`) on the `10` noisy observations with the Gaussian process predictive mean line and a translucent `±2σ` shaded band across `[0, 10]`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: discrete-error-bars-and-continuous-bands-9
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to draw a rough plot combining discrete error bars (+-0.20) on the 10 noisy observations with the Gaussian process predictive mean line and a translucent +-2 sigma shaded band across [0, 10]. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: discrete-error-bars-and-continuous-bands-9-answer
+#| echo: true
+#| fig-alt: "Rough plot of 10 noisy observations with vertical error bars alongside a smooth Gaussian process mean curve and a shaded plus-or-minus 2 sigma band that narrows near observations and widens sharply between x = 2.0 and x = 5.2."
+rng = np.random.default_rng(42)
+x_obs = np.array([0.4, 0.9, 1.5, 2.0, 5.2, 5.8, 6.4, 7.0, 8.8, 9.3])
+dy_obs = 0.20
+y_obs = np.sin(x_obs) + rng.normal(0, dy_obs, size=len(x_obs))
+xfit = np.linspace(0, 10, 501)
+
+gp = GaussianProcessRegressor(alpha=dy_obs**2, n_restarts_optimizer=5, random_state=42)
+gp.fit(x_obs[:, np.newaxis], y_obs)
+yfit, sigma = gp.predict(xfit[:, np.newaxis], return_std=True)
+
+fig, ax = plt.subplots(figsize=(7, 4.2))
+ax.fill_between(xfit, yfit - 2 * sigma, yfit + 2 * sigma, color="steelblue", alpha=0.22, label="GP ±2σ band")
+ax.plot(xfit, yfit, color="steelblue", label="GP mean")
+ax.errorbar(x_obs, y_obs, yerr=dy_obs, fmt="o", color="black", capsize=3, label="Observations (±0.20)")
+ax.set_xlim(0, 10)
+ax.legend()
+plt.show()
+```
+
+###
+
+Passing `xfit`, `yfit - 2 * sigma`, and `yfit + 2 * sigma` to `fill_between()` turns the `501`-element standard deviation vector into one smooth envelope that visibly breathes with sampling density.
+
+### Exercise 10
+
+Polish the graphic in that working chunk for publication: add a dashed reference curve for the true `sin(x)` signal, layer the `±2σ` shaded band, GP mean curve, and styled observation error bars (`±0.20`), and include a Title-Case title, a takeaway subtitle reporting how uncertainty quadruples inside the data gap, human-readable axis labels, a `Source:` caption naming the simulation setup, a subtle grid, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: discrete-error-bars-and-continuous-bands-10
+#| echo: false
+learnr2::question(
+  "Polish the graphic in that working chunk for publication: add a dashed reference curve for the true sin(x) signal, layer the +-2 sigma shaded band, GP mean curve, and styled observation error bars (+-0.20), and include a Title-Case title, a takeaway subtitle reporting how uncertainty quadruples inside the data gap, human-readable axis labels, a Source: caption naming the simulation setup, a subtle grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: discrete-error-bars-and-continuous-bands-10-answer
+#| echo: true
+#| fig-alt: "Polished Gaussian process regression chart on x from 0 to 10 showing 10 noisy observations with plus-or-minus 0.20 error bars, the dashed true sin(x) curve, the solid GP predictive mean, and a shaded plus-or-minus 2 sigma band that widens more than fourfold inside the unmeasured gap from x = 2.0 to 5.2 while enclosing the true curve everywhere."
+rng = np.random.default_rng(42)
+x_obs = np.array([0.4, 0.9, 1.5, 2.0, 5.2, 5.8, 6.4, 7.0, 8.8, 9.3])
+dy_obs = 0.20
+y_obs = np.sin(x_obs) + rng.normal(0, dy_obs, size=len(x_obs))
+xfit = np.linspace(0, 10, 501)
+
+gp = GaussianProcessRegressor(alpha=dy_obs**2, n_restarts_optimizer=5, random_state=42)
+gp.fit(x_obs[:, np.newaxis], y_obs)
+yfit, sigma = gp.predict(xfit[:, np.newaxis], return_std=True)
+
+fig, ax = plt.subplots(figsize=(7.4, 4.6))
+ax.fill_between(xfit, yfit - 2 * sigma, yfit + 2 * sigma, color="#2b6cb0", alpha=0.20, label="GP ±2σ predictive band")
+ax.plot(xfit, np.sin(xfit), color="#666666", linestyle="--", linewidth=1.4, label="True sin(x) signal")
+ax.plot(xfit, yfit, color="#1d4e89", linewidth=2.1, label="GP predictive mean")
+ax.errorbar(
+    x_obs, y_obs, yerr=dy_obs, fmt="o", color="#c0392b", ecolor="#c0392b",
+    elinewidth=1.5, capsize=3, markersize=5.5, label="Noisy observations (±1 SD = 0.20)"
+)
+ax.set_xlim(0, 10)
+ax.set_ylim(-2.1, 2.1)
+fig.suptitle("Gaussian Process Predictive Uncertainty Across Noisy Sinusoidal Data", fontsize=12.8, fontweight="bold", y=0.98)
+ax.set_title("Posterior ±2σ width swells 4.2x inside the x = 2.0–5.2 gap while enclosing sin(x) everywhere", fontsize=9.6, color="#444444", pad=10)
+ax.set_xlabel("Input Coordinate x (radians)")
+ax.set_ylabel("Signal Amplitude y (arbitrary units)")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, alpha=0.3)
+ax.legend(frameon=False, loc="lower left", ncol=2, fontsize=8.5)
+fig.text(0.01, 0.01, "Source: Simulated sin(x) observations with Gaussian noise (n = 10, SD = 0.20, seed 42; RBF Gaussian process)", fontsize=8.3, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Combining discrete `errorbar()` stems on the raw observations with a continuous `fill_between()` envelope on the fitted model separates input measurement noise (`±0.20`) from epistemic uncertainty inside unsampled intervals (`±1.12` at `x = 3.6`).
+
+### Exercise 11
+
+Look at your finished Gaussian process uncertainty graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: discrete-error-bars-and-continuous-bands-11
+#| echo: false
+learnr2::question(
+  "Look at your finished Gaussian process uncertainty graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This chart plots `10` noisy observations of `sin(x)` from `0` to `10` radians with `±0.20` vertical error bars alongside a Gaussian process predictive mean curve and its shaded `±2σ` band. The shaded band stays narrow around the three clusters of observations, expands over fourfold across the unmeasured `2.0` to `5.2` gap, and keeps the dashed true `sin(x)` curve inside its bounds across the entire domain.
+
+###
+
+High-level statistical plotting tools such as **[Seaborn](https://seaborn.pydata.org/)** build their automatic bootstrap ribbons out of the same **Matplotlib** `plot()` and `fill_between()` primitives.
+
+### Exercise 12
+
+Stage `work.qmd`, commit with the message below, and push to GitHub:
+
+```default
+Add Gaussian process uncertainty visualization
+```
+
+In the bash Terminal, run `git log --oneline -3`.
+
+CP/CR.
+
+```{r}
+#| label: discrete-error-bars-and-continuous-bands-12
+#| echo: false
+learnr2::question(
+  "Stage work.qmd, commit with the message \"Add Gaussian process uncertainty visualization\", and push to GitHub. In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+visualizing-errors $ git log --oneline -3
+9d41b2c Add Gaussian process uncertainty visualization
+3e08a71 Initial setup with work.qmd and .gitignore
+```
+
+###
+
+Recording a clean commit after Topic 1 locks in your synthetic uncertainty graphic before you add real meteorological records to `work.qmd`.
+
+## Monthly temperature bounds in Seattle
+
+Real observational datasets contain two distinct kinds of variation that plots frequently conflate: the standard error of an estimated group mean and the empirical spread of individual observations within each group. This section downloads daily `2014` weather observations from Seattle-Tacoma International Airport, decodes NOAA's integer storage units, and layers both uncertainty and day-to-day spread into one seasonal graphic.
+
+### Exercise 1
+
+Download `Seattle2014.csv` from `https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/boolean-arrays-and-masks/data/Seattle2014.csv` and save it as `data/Seattle2014.csv`. In the bash Terminal, run `ls data`.
+
+CP/CR.
+
+```{r}
+#| label: monthly-temperature-bounds-in-seattle-1
+#| echo: false
+learnr2::question(
+  "Download Seattle2014.csv from https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/boolean-arrays-and-masks/data/Seattle2014.csv and save it as data/Seattle2014.csv. In the bash Terminal, run ls data. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+visualizing-errors $ ls data
+Seattle2014.csv
+```
+
+###
+
+`Seattle2014.csv` holds one full calendar year of daily Global Historical Climatology Network (`GHCN-Daily`) station measurements from Seattle-Tacoma International Airport (`USW00024233`).
+
+### Exercise 2
+
+Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that reads `data/Seattle2014.csv`, prints its shape, and displays the minimum, median, and maximum of the raw `PRCP`, `TMAX`, and `TMIN` columns. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: monthly-temperature-bounds-in-seattle-2
+#| echo: false
+learnr2::question(
+  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that reads data/Seattle2014.csv, prints its shape, and displays the minimum, median, and maximum of the raw PRCP, TMAX, and TMIN columns. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: monthly-temperature-bounds-in-seattle-2-answer
+#| echo: true
+seattle = pd.read_csv("data/Seattle2014.csv")
+print("Shape:", seattle.shape)
+seattle[["PRCP", "TMAX", "TMIN"]].agg(["min", "median", "max"])
+```
+
+###
+
+Look at `TMAX = 356.0` and `PRCP = 467.0`: NOAA's `GHCN-Daily` format stores temperatures in **tenths of degrees Celsius** (`356` means `35.6 °C`) and precipitation in **tenths of millimeters** (`467` means `46.7` mm) so integer fields avoid floating-point rounding. Checking raw column extrema immediately prevents a tenfold unit mistake on every axis and error bar.
+
+### Exercise 3
+
+Replace the code in that second chunk to parse `DATE` (`YYYYMMDD` integers) into a datetime column `date` and calendar `month` (`1` to `12`), divide `TMAX` and `TMIN` by `10.0` into `tmax_c` and `tmin_c`, print the count of missing or `-9999` sentinel values in `TMAX` and `TMIN`, and display the two rows with the lowest and highest daily maximum temperature (`date`, `tmax_c`, `tmin_c`). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: monthly-temperature-bounds-in-seattle-3
+#| echo: false
+learnr2::question(
+  "Replace the code in that second chunk to parse DATE (YYYYMMDD integers) into a datetime column date and calendar month (1 to 12), divide TMAX and TMIN by 10.0 into tmax_c and tmin_c, print the count of missing or -9999 sentinel values in TMAX and TMIN, and display the two rows with the lowest and highest daily maximum temperature (date, tmax_c, tmin_c). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: monthly-temperature-bounds-in-seattle-3-answer
+#| echo: true
+seattle = pd.read_csv("data/Seattle2014.csv")
+seattle["date"] = pd.to_datetime(seattle["DATE"].astype(str), format="%Y%m%d")
+seattle["month"] = seattle["date"].dt.month
+seattle["tmax_c"] = seattle["TMAX"] / 10.0
+seattle["tmin_c"] = seattle["TMIN"] / 10.0
+print("Missing or -9999 counts:", ((seattle[["TMAX", "TMIN"]].isna()) | (seattle[["TMAX", "TMIN"]] == -9999)).sum().to_dict())
+seattle.loc[[seattle["tmax_c"].idxmin(), seattle["tmax_c"].idxmax()], ["date", "tmax_c", "tmin_c"]]
+```
+
+###
+
+All `365` daily temperature records are complete (`0` missing or `-9999` flags, unlike the auxiliary weather-type columns in `Seattle2014.csv`). Seattle's `2014` daily highs spanned `37.2 °C`, from a sub-freezing `-1.6 °C` on February `6` up to `35.6 °C` on August `11`.
+
+### Exercise 4
+
+Replace the code in that chunk to group `seattle` by `month` (`1` through `12`) and compute a `12`-row DataFrame of `tmax_c` summary uncertainty metrics: `days` (`count`), `mean`, sample `sd` (`ddof=1`), standard error of the mean `se = sd / sqrt(days)`, and half-width of the `95%` confidence interval `ci95 = 1.96 * se`, rounded to `2` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: monthly-temperature-bounds-in-seattle-4
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk to group seattle by month (1 through 12) and compute a 12-row DataFrame of tmax_c summary uncertainty metrics: days (count), mean, sample sd (ddof=1), standard error of the mean se = sd / sqrt(days), and half-width of the 95% confidence interval ci95 = 1.96 * se, rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: monthly-temperature-bounds-in-seattle-4-answer
+#| echo: true
+seattle = pd.read_csv("data/Seattle2014.csv")
+seattle["month"] = pd.to_datetime(seattle["DATE"].astype(str), format="%Y%m%d").dt.month
+seattle["tmax_c"] = seattle["TMAX"] / 10.0
+
+monthly = (
+    seattle.groupby("month", as_index=False)["tmax_c"]
+    .agg(
+        days="count",
+        mean="mean",
+        sd="std",
+        se=lambda s: s.std(ddof=1) / np.sqrt(len(s)),
+    )
+    .assign(ci95=lambda d: 1.96 * d["se"])
+)
+monthly.round(2)
+```
+
+###
+
+Monthly mean daily highs climb from `8.20 °C` in February (`ci95 = ±1.53 °C`, the widest margin because February combines the fewest days `n = 28` with high winter variability `sd = 4.14 °C`) to `26.90 °C` in July (`±1.41 °C`), while steady cloud cover in January gives the tightest mean estimate (`9.60 ± 0.71 °C`).
+
+### Exercise 5
+
+Now compare uncertainty of the monthly mean against empirical day-to-day spread. Replace the code in the working chunk to compute `min`, `25`th percentile (`q25`), `median`, `75`th percentile (`q75`), and `max` alongside `se` for each month, and display a summary DataFrame comparing the full `95%` confidence interval width (`2 * 1.96 * se`), the interquartile range (`q75 - q25`), and the full monthly range (`max - min`) for February (`month == 2`), July (`month == 7`), and the `12`-month average, rounded to `2` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: monthly-temperature-bounds-in-seattle-5
+#| echo: false
+learnr2::question(
+  "Now compare uncertainty of the monthly mean against empirical day-to-day spread. Replace the code in the working chunk to compute min, 25th percentile (q25), median, 75th percentile (q75), and max alongside se for each month, and display a summary DataFrame comparing the full 95% confidence interval width (2 * 1.96 * se), the interquartile range (q75 - q25), and the full monthly range (max - min) for February (month == 2), July (month == 7), and the 12-month average, rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: monthly-temperature-bounds-in-seattle-5-answer
+#| echo: true
+seattle = pd.read_csv("data/Seattle2014.csv")
+seattle["month"] = pd.to_datetime(seattle["DATE"].astype(str), format="%Y%m%d").dt.month
+seattle["tmax_c"] = seattle["TMAX"] / 10.0
+
+monthly = (
+    seattle.groupby("month", as_index=False)["tmax_c"]
+    .agg(
+        se=lambda s: s.std(ddof=1) / np.sqrt(len(s)),
+        min="min",
+        q25=lambda s: np.percentile(s, 25),
+        q75=lambda s: np.percentile(s, 75),
+        max="max",
+    )
+    .assign(
+        ci95_width=lambda d: 2 * 1.96 * d["se"],
+        iqr=lambda d: d["q75"] - d["q25"],
+        full_range=lambda d: d["max"] - d["min"],
+    )
+)
+
+pd.DataFrame([
+    {"slice": "February (month 2)", **monthly.loc[monthly["month"] == 2, ["ci95_width", "iqr", "full_range"]].iloc[0].to_dict()},
+    {"slice": "July (month 7)", **monthly.loc[monthly["month"] == 7, ["ci95_width", "iqr", "full_range"]].iloc[0].to_dict()},
+    {"slice": "12-month mean", **monthly[["ci95_width", "iqr", "full_range"]].mean().to_dict()},
+]).round(2)
+```
+
+###
+
+Across the `12` months, the `95%` confidence interval around the monthly mean averages `2.48 °C` in total width, whereas the middle half of daily highs spans `4.55 °C` and the monthly `min`-to-`max` range spans `14.24 °C` — nearly six times wider than the mean's confidence interval.
+
+### Exercise 6
+
+In your own words, explain the difference between a `±1.96 SE` error bar around a month's mean temperature and the `25`th-to-`75`th percentile band of daily high temperatures in that month.
+
+```{r}
+#| label: monthly-temperature-bounds-in-seattle-6
+#| echo: false
+learnr2::question(
+  "In your own words, explain the difference between a +-1.96 SE error bar around a month's mean temperature and the 25th-to-75th percentile band of daily high temperatures in that month.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+A `±1.96 SE` error bar measures how precisely we have estimated the month's average temperature and shrinks by `sqrt(n)` as we average over ~`30` days. In contrast, the `25`th-to-`75`th percentile band shows the actual day-to-day spread of the middle half of daily temperatures (`4.55 °C` on average), which does not shrink when more days are recorded.
+
+###
+
+Labeling which quantity an error bar or ribbon represents is essential because standard-error bars look deceptively narrow to readers expecting day-to-day spread.
+
+### Exercise 7
+
+Check whether daily temperature extremes sit symmetrically around each month's mean. Replace the code in the working chunk to compute `below_mean = mean - min`, `above_mean = max - mean`, and `skew_gap = above_mean - below_mean` for all `12` months, displaying the five months with the largest absolute `skew_gap` rounded to `2` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: monthly-temperature-bounds-in-seattle-7
+#| echo: false
+learnr2::question(
+  "Check whether daily temperature extremes sit symmetrically around each month's mean. Replace the code in the working chunk to compute below_mean = mean - min, above_mean = max - mean, and skew_gap = above_mean - below_mean for all 12 months, displaying the five months with the largest absolute skew_gap rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: monthly-temperature-bounds-in-seattle-7-answer
+#| echo: true
+seattle = pd.read_csv("data/Seattle2014.csv")
+seattle["month"] = pd.to_datetime(seattle["DATE"].astype(str), format="%Y%m%d").dt.month
+seattle["tmax_c"] = seattle["TMAX"] / 10.0
+
+skew_tbl = (
+    seattle.groupby("month", as_index=False)["tmax_c"]
+    .agg(mean="mean", min="min", max="max")
+    .assign(
+        below_mean=lambda d: d["mean"] - d["min"],
+        above_mean=lambda d: d["max"] - d["mean"],
+        skew_gap=lambda d: (d["max"] - d["mean"]) - (d["mean"] - d["min"]),
+    )
+)
+skew_tbl.reindex(skew_tbl["skew_gap"].abs().sort_values(ascending=False).index).head(5).round(2)
+```
+
+###
+
+April (`month = 4`) is strongly right-skewed (`skew_gap = +7.98 °C`): a spring heat spike reached `27.8 °C` (`12.34 °C` above April's `15.46 °C` mean), while cool onshore flow kept the chilliest April afternoon at `11.1 °C` (`4.36 °C` below the mean). February (`month = 2`) skews the opposite way (`-3.60 °C`) because the `-1.6 °C` Arctic outbreak plunged `9.80 °C` below February's `8.20 °C` mean.
+
+### Exercise 8
+
+Use uncertainty intervals to answer a concrete meteorological question: are rainy days (`PRCP > 0`) cooler than dry days (`PRCP == 0`) in Seattle during both halves of the year? Replace the code in the working chunk to classify months `5`–`9` as `"Warm (May-Sep)"` and the remaining months as `"Cool (Oct-Apr)"`, group by half-year and rain status, and display `days`, `mean`, `se`, and `ci95` (`1.96 * se`) of `tmax_c` rounded to `2` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: monthly-temperature-bounds-in-seattle-8
+#| echo: false
+learnr2::question(
+  "Use uncertainty intervals to answer a concrete meteorological question: are rainy days (PRCP > 0) cooler than dry days (PRCP == 0) in Seattle during both halves of the year? Replace the code in the working chunk to classify months 5-9 as \"Warm (May-Sep)\" and the remaining months as \"Cool (Oct-Apr)\", group by half-year and rain status, and display days, mean, se, and ci95 (1.96 * se) of tmax_c rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: monthly-temperature-bounds-in-seattle-8-answer
+#| echo: true
+seattle = pd.read_csv("data/Seattle2014.csv")
+seattle["month"] = pd.to_datetime(seattle["DATE"].astype(str), format="%Y%m%d").dt.month
+seattle["tmax_c"] = seattle["TMAX"] / 10.0
+
+(
+    seattle.assign(
+        season_half=np.where(seattle["month"].isin([5, 6, 7, 8, 9]), "Warm (May-Sep)", "Cool (Oct-Apr)"),
+        rain_status=np.where(seattle["PRCP"] > 0, "Rainy (PRCP > 0)", "Dry (PRCP == 0)"),
+    )
+    .groupby(["season_half", "rain_status"], as_index=False)["tmax_c"]
+    .agg(
+        days="count",
+        mean=lambda s: round(float(s.mean()), 2),
+        se=lambda s: round(float(s.std(ddof=1) / np.sqrt(len(s))), 2),
+        ci95=lambda s: round(float(1.96 * s.std(ddof=1) / np.sqrt(len(s))), 2),
+    )
+)
+```
+
+###
+
+In `May`–`Sep`, rainy days (`20.00 ± 1.53 °C`) run `4.66 °C` cooler than dry days (`24.66 ± 0.74 °C`) with non-overlapping `95%` intervals, whereas in `Oct`–`Apr` dry days (`12.17 ± 1.15 °C`) and rainy days (`12.28 ± 0.61 °C`) are statistically indistinguishable because clear winter skies bring cold continental air while Pacific rainstorms bring mild ocean air.
+
+### Exercise 9
+
+Prepare asymmetric interquartile offsets around each month's median (`median - q25` below and `q75 - median` above) so you can inspect how `(2, 12)` empirical offsets behave across seasons. Replace the code in the working chunk to compute a `2` by `12` array `iqr_offsets` and display the first six months (`1` through `6`) as a DataFrame with `month`, `median`, `lower_iqr`, and `upper_iqr` rounded to `2` decimal places alongside `iqr_offsets.shape`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: monthly-temperature-bounds-in-seattle-9
+#| echo: false
+learnr2::question(
+  "Prepare asymmetric interquartile offsets around each month's median (median - q25 below and q75 - median above) so you can inspect how (2, 12) empirical offsets behave across seasons. Replace the code in the working chunk to compute a 2 by 12 array iqr_offsets and display the first six months (1 through 6) as a DataFrame with month, median, lower_iqr, and upper_iqr rounded to 2 decimal places alongside iqr_offsets.shape. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: monthly-temperature-bounds-in-seattle-9-answer
+#| echo: true
+seattle = pd.read_csv("data/Seattle2014.csv")
+seattle["month"] = pd.to_datetime(seattle["DATE"].astype(str), format="%Y%m%d").dt.month
+seattle["tmax_c"] = seattle["TMAX"] / 10.0
+
+q_tbl = (
+    seattle.groupby("month", as_index=False)["tmax_c"]
+    .agg(
+        q25=lambda s: np.percentile(s, 25),
+        median="median",
+        q75=lambda s: np.percentile(s, 75),
+    )
+)
+iqr_offsets = np.vstack([q_tbl["median"] - q_tbl["q25"], q_tbl["q75"] - q_tbl["median"]])
+print("iqr_offsets shape:", iqr_offsets.shape)
+pd.DataFrame({
+    "month": q_tbl["month"][:6],
+    "median": q_tbl["median"][:6].round(2),
+    "lower_iqr": iqr_offsets[0, :6].round(2),
+    "upper_iqr": iqr_offsets[1, :6].round(2),
+})
+```
+
+###
+
+Even inside the middle `50%` of days, June (`month = 6`) stretches `2.88 °C` above its `21.40 °C` median versus `1.85 °C` below, confirming that empirical quantile bands preserve seasonal asymmetry that symmetric `±SD` intervals erase.
+
+### Exercise 10
+
+Replace the code in the working chunk to build a rough seasonal plot across months `1` to `12`: shade the monthly `min`–`max` range lightly, shade the `25`th–`75`th percentile range more darkly, and overlay the monthly mean daily maximum temperature with `±1.96 SE` error bars. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: monthly-temperature-bounds-in-seattle-10
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to build a rough seasonal plot across months 1 to 12: shade the monthly min-max range lightly, shade the 25th-75th percentile range more darkly, and overlay the monthly mean daily maximum temperature with +-1.96 SE error bars. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: monthly-temperature-bounds-in-seattle-10-answer
+#| echo: true
+#| fig-alt: "Rough seasonal chart of Seattle 2014 daily maximum temperatures by month from 1 to 12 showing a wide light band for monthly min-to-max, a medium band for the 25th to 75th percentile, and connected points with compact plus-or-minus 1.96 SE error bars for the monthly means."
+seattle = pd.read_csv("data/Seattle2014.csv")
+seattle["month"] = pd.to_datetime(seattle["DATE"].astype(str), format="%Y%m%d").dt.month
+seattle["tmax_c"] = seattle["TMAX"] / 10.0
+
+m = (
+    seattle.groupby("month", as_index=False)["tmax_c"]
+    .agg(
+        mean="mean",
+        se=lambda s: s.std(ddof=1) / np.sqrt(len(s)),
+        min="min",
+        q25=lambda s: np.percentile(s, 25),
+        q75=lambda s: np.percentile(s, 75),
+        max="max",
+    )
+)
+
+fig, ax = plt.subplots(figsize=(7, 4.2))
+ax.fill_between(m["month"], m["min"], m["max"], alpha=0.18, label="Min–Max")
+ax.fill_between(m["month"], m["q25"], m["q75"], alpha=0.35, label="25th–75th pct")
+ax.errorbar(m["month"], m["mean"], yerr=1.96 * m["se"], fmt="o-", capsize=3, label="Mean ± 1.96 SE")
+ax.legend()
+plt.show()
+```
+
+###
+
+Layering two nested `fill_between()` bands behind `errorbar()` lets a single graphic answer both "how accurately do we know each month's average?" and "how warm or cold can an individual day in that month get?"
+
+### Exercise 11
+
+Polish the Seattle seasonal graphic in that working chunk into a finished publication chart: label the horizontal ticks `Jan` through `Dec`, add a dotted `0 °C` freezing reference line, use cohesive warm/neutral tones so the `min`–`max` envelope, `25`th–`75`th percentile band, and `±1.96 SE` mean error bars read as a clear visual hierarchy, and include a Title-Case title, a takeaway subtitle contrasting mean precision (`±0.7` to `±1.5 °C`) against monthly day-to-day spread, human-readable axis labels with `(°C)` units, a `Source:` caption citing NOAA `GHCN-Daily` (`n = 365` days), a subtle grid, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: monthly-temperature-bounds-in-seattle-11
+#| echo: false
+learnr2::question(
+  "Polish the Seattle seasonal graphic in that working chunk into a finished publication chart: label the horizontal ticks Jan through Dec, add a dotted 0 degrees C freezing reference line, use cohesive warm/neutral tones so the min-max envelope, 25th-75th percentile band, and +-1.96 SE mean error bars read as a clear visual hierarchy, and include a Title-Case title, a takeaway subtitle contrasting mean precision (+-0.7 to +-1.5 degrees C) against monthly day-to-day spread, human-readable axis labels with (degrees C) units, a Source: caption citing NOAA GHCN-Daily (n = 365 days), a subtle grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: monthly-temperature-bounds-in-seattle-11-answer
+#| echo: true
+#| fig-alt: "Polished seasonal chart of 2014 daily maximum temperatures in Seattle across Jan to Dec showing monthly means peaking at 26.9 degrees C in July with narrow plus-or-minus 1.96 SE error bars (0.7 to 1.5 degrees C), nested inside a darker 25th-to-75th percentile band and a lighter monthly min-to-max envelope spanning from -1.6 degrees C in February to 35.6 degrees C in August."
+seattle = pd.read_csv("data/Seattle2014.csv")
+seattle["month"] = pd.to_datetime(seattle["DATE"].astype(str), format="%Y%m%d").dt.month
+seattle["tmax_c"] = seattle["TMAX"] / 10.0
+
+m = (
+    seattle.groupby("month", as_index=False)["tmax_c"]
+    .agg(
+        mean="mean",
+        se=lambda s: s.std(ddof=1) / np.sqrt(len(s)),
+        min="min",
+        q25=lambda s: np.percentile(s, 25),
+        q75=lambda s: np.percentile(s, 75),
+        max="max",
+    )
+)
+month_labels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+fig, ax = plt.subplots(figsize=(7.5, 4.6))
+ax.axhline(0, color="#888888", linestyle=":", linewidth=1.0)
+ax.fill_between(m["month"], m["min"], m["max"], color="#f4a261", alpha=0.22, label="Monthly min–max range")
+ax.fill_between(m["month"], m["q25"], m["q75"], color="#e76f51", alpha=0.38, label="Interquartile range (25th–75th pct)")
+ax.errorbar(
+    m["month"], m["mean"], yerr=1.96 * m["se"], fmt="o-", color="#1d3557",
+    ecolor="#1d3557", elinewidth=1.8, capsize=3.5, linewidth=2.0, markersize=5.5,
+    label="Monthly mean ± 1.96 SE (95% CI)"
+)
+ax.set_xticks(range(1, 13))
+ax.set_xticklabels(month_labels)
+ax.set_ylim(-4, 39)
+fig.suptitle("Daily Maximum Temperature Uncertainty and Spread in Seattle (2014)", fontsize=12.6, fontweight="bold", y=0.98)
+ax.set_title("Monthly means are pinned within ±0.7–1.5 °C, while individual days swing up to 17.8 °C within a month", fontsize=9.5, color="#444444", pad=10)
+ax.set_xlabel("Month of 2014")
+ax.set_ylabel("Daily Maximum Temperature (°C)")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, alpha=0.3)
+ax.legend(frameon=False, loc="upper left", fontsize=8.7)
+fig.text(0.01, 0.01, "Source: NOAA GHCN-Daily, Seattle-Tacoma International Airport (USW00024233, n = 365 days in 2014)", fontsize=8.3, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Placing `±1.96 SE` error bars directly inside the `25`th–`75`th percentile and `min`–`max` ribbons makes the `sqrt(n)` distinction unmistakable: February's `-1.6 °C` freeze and April's `27.8 °C` spring warm spike stand out immediately in the outer envelope while the monthly mean trajectory rises smoothly from `8.20 °C` in February to `26.90 °C` in July.
+
+### Exercise 12
+
+Look at your finished Seattle seasonal temperature graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: monthly-temperature-bounds-in-seattle-12
+#| echo: false
+learnr2::question(
+  "Look at your finished Seattle seasonal temperature graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This seasonal chart plots `2014` daily high temperatures in degrees Celsius at Seattle-Tacoma Airport across all `12` months, rising from a monthly mean of `8.20 °C` in February to `26.90 °C` in July before cooling in autumn. Narrow dark `±1.96 SE` error bars show that each monthly mean is estimated within about `1 °C` to `1.5 °C`, whereas the nested orange bands show much wider day-to-day interquartile and `min`-to-`max` swings from `-1.6 °C` in February to `35.6 °C` in August.
+
+###
+
+Meteorological normals and financial fan charts use nested quantile ribbons for the same reason: one graphic communicates central tendency, estimation error, typical variation, and tail extremes at once.
+
+## Summary
+
+This tutorial covered [Visualizing Errors](https://jakevdp.github.io/PythonDataScienceHandbook/04.03-errorbars.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **Matplotlib** draws discrete error bars and continuous uncertainty bands, how **Scikit-Learn** estimates spatially varying predictive uncertainty with a Gaussian process, and how **NumPy** and **pandas** distinguish uncertainty in a monthly mean from day-to-day weather spread.
+
+For further reading, consult the [Matplotlib `Axes.errorbar()` Reference](https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.errorbar.html) and [`Axes.fill_between()` Reference](https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.fill_between.html) for asymmetric and conditional shading options, and the [Scikit-Learn Gaussian Processes User Guide](https://scikit-learn.org/stable/modules/gaussian_process.html) for kernel design and noise estimation.
+
+Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
+
+### Exercise 1
+
+Render `work.qmd` one last time and inspect `work.html` in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub.
+
+Open your `visualizing-errors` repo on GitHub, click `work.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render work.qmd one last time and inspect work.html in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub. Open your visualizing-errors repo on GitHub, click work.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-username/visualizing-errors/blob/main/work.qmd
+```
+
+###
+
+Linking directly to `work.qmd` on GitHub preserves the reproducible code behind both uncertainty visualizations.
+
+### Exercise 2
+
+Publish `work.qmd` to GitHub Pages by running this command in the bash Terminal:
+
+```bash
+quarto publish gh-pages work.qmd
+```
+
+Paste the published URL of your page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish work.qmd to GitHub Pages by running quarto publish gh-pages work.qmd in the bash Terminal. Paste the published URL of your page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-username.github.io/visualizing-errors/work.html
+```
+
+###
+
+Publishing `work.qmd` shares your Gaussian process and Seattle temperature uncertainty graphics as a self-contained web page.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "visualizing-errors")
+```

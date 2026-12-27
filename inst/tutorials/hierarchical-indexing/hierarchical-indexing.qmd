@@ -1,0 +1,1083 @@
+---
+title: "Hierarchical Indexing"
+subtitle: "Multi-level pandas indices, stacking and unstacking, sorted index slicing, and US state population dynamics."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 21
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(out.width = "90%")
+library(reticulate)
+dir.create("data", showWarnings = FALSE)
+file.copy(
+  system.file("tutorials", "merge-and-join", "data", "state-population.csv", package = "vanderplas.handbook"),
+  "data"
+)
+```
+
+```{python}
+#| label: setup-py
+#| include: false
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+raw_pop = pd.read_csv("data/state-population.csv")
+pop = raw_pop.set_index(["state/region", "year", "ages"])["population"].sort_index()
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Hierarchical Indexing](https://jakevdp.github.io/PythonDataScienceHandbook/03.05-hierarchical-indexing.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[pandas](https://pandas.pydata.org/docs/)** represents higher-dimensional tables with `MultiIndex` levels, how `unstack()`, `stack()`, `sort_index()`, and `pd.IndexSlice` reshape and slice multi-key records, and how **[NumPy](https://numpy.org/doc/stable/)** and **[Matplotlib](https://matplotlib.org/stable/)** reveal demographic shifts across US states from `1990` to `2013`. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `hierarchical-indexing`. If you are not, create one and then connect to it.
+
+Create a new file, `work.qmd`, with the title `"Hierarchical Indexing"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render work.qmd
+```
+
+Open `work.html` with Live Server (right-click it in the Explorer -> **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `work_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named hierarchical-indexing. If you are not, create one and then connect to it. Create a new file, work.qmd, with the title \"Hierarchical Indexing\" and your name as the author. In a bash Terminal, render it: quarto render work.qmd Open work.html with Live Server (right-click it in the Explorer -> Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with work_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+work_files
+```
+
+###
+
+Often it is useful to go beyond this and store higher-dimensional data—that is, data indexed by more than one or two keys. Ignoring `work_files` keeps Quarto's generated HTML support folder out of Git while you iterate on `work.qmd`.
+
+### Exercise 2
+
+Add a Python code chunk to `work.qmd` that imports `numpy as np`, `pandas as pd`, and `matplotlib.pyplot as plt`. Add `execute: echo: false` to the YAML header so code stays hidden in `work.html`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a Python code chunk to work.qmd that imports numpy as np, pandas as pd, and matplotlib.pyplot as plt. Add execute: echo: false to the YAML header so code stays hidden in work.html. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+```
+
+###
+
+In this way, higher-dimensional data can be compactly represented within the familiar one-dimensional `Series` and two-dimensional `DataFrame` objects. Loading **NumPy**, **pandas**, and **Matplotlib** at the top of `work.qmd` makes multi-level indexing and plotting available to every later chunk.
+
+### Exercise 3
+
+Create a `data` directory at the top level of the `hierarchical-indexing` repo. In the bash Terminal, run `ls`.
+
+CP/CR.
+
+```{r}
+#| label: introduction-3
+#| echo: false
+learnr2::question(
+  "Create a data directory at the top level of the hierarchical-indexing repo. In the bash Terminal, run ls. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+hierarchical-indexing $ ls
+data  work.html  work.qmd  work_files
+```
+
+###
+
+Storing raw CSV inputs inside `data/` keeps external data files separate from `work.qmd` and ensures portable relative paths.
+
+## Building, reshaping, and slicing a MultiIndex
+
+A far more common pattern for handling higher-dimensional data is to make use of *hierarchical indexing* (also known as *multi-indexing*) to incorporate multiple index *levels* within a single index. This section builds `MultiIndex` objects from tuples, arrays, products, and CSV columns, enforces lexicographical sorting for multi-level slices, reshapes between stacked `Series` and unstacked `DataFrame` views, and plots population trajectories across the four largest US states.
+
+### Exercise 1
+
+Download `state-population.csv` from `https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/merge-and-join/data/state-population.csv` and save it as `data/state-population.csv`. In the bash Terminal, run `ls data`.
+
+CP/CR.
+
+```{r}
+#| label: building-reshaping-and-slicing-a-multiindex-1
+#| echo: false
+learnr2::question(
+  "Download state-population.csv from https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/merge-and-join/data/state-population.csv and save it as data/state-population.csv. In the bash Terminal, run ls data. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+hierarchical-indexing $ ls data
+state-population.csv
+```
+
+###
+
+`state-population.csv` contains annual US Census population estimates by jurisdiction and age bracket from `1990` through `2013`.
+
+### Exercise 2
+
+Add a new Python code chunk to `work.qmd` that builds a two-level `MultiIndex` (`names=["state", "year"]`) for `California`, `New York`, and `Texas` in `2010` and `2020` three ways—from tuples, parallel arrays, and a Cartesian product—prints whether all three indices match, attaches the six census counts `[37253956, 39538223, 19378102, 20201249, 25145561, 29145505]`, and displays the unstacked state-by-year DataFrame. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: building-reshaping-and-slicing-a-multiindex-2
+#| echo: false
+learnr2::question(
+  "Add a new Python code chunk to work.qmd that builds a two-level MultiIndex (names=[\"state\", \"year\"]) for California, New York, and Texas in 2010 and 2020 three ways—from tuples, parallel arrays, and a Cartesian product—prints whether all three indices match, attaches the six census counts [37253956, 39538223, 19378102, 20201249, 25145561, 29145505], and displays the unstacked state-by-year DataFrame. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: building-reshaping-and-slicing-a-multiindex-2-answer
+#| echo: true
+idx_tuples = pd.MultiIndex.from_tuples(
+    [("California", 2010), ("California", 2020), ("New York", 2010),
+     ("New York", 2020), ("Texas", 2010), ("Texas", 2020)],
+    names=["state", "year"],
+)
+idx_arrays = pd.MultiIndex.from_arrays(
+    [["California", "California", "New York", "New York", "Texas", "Texas"],
+     [2010, 2020, 2010, 2020, 2010, 2020]],
+    names=["state", "year"],
+)
+idx_product = pd.MultiIndex.from_product(
+    [["California", "New York", "Texas"], [2010, 2020]],
+    names=["state", "year"],
+)
+print("Constructors match:", idx_tuples.equals(idx_arrays) and idx_tuples.equals(idx_product))
+census_pop = pd.Series(
+    [37253956, 39538223, 19378102, 20201249, 25145561, 29145505],
+    index=idx_product,
+)
+census_pop.unstack()
+```
+
+###
+
+Any of these objects can be passed as the `index` argument when creating a `Series` or `DataFrame`, or be passed to the `reindex` method of an existing `Series` or `DataFrame`. When every outer key pairs with every inner key, `from_product()` avoids repeating state names manually while producing the exact same `MultiIndex`.
+
+### Exercise 3
+
+Replace the code in that working chunk to read `data/state-population.csv` with **pandas**, print its shape and distinct value counts across `"state/region"`, `"year"`, and `"ages"`, display its first six rows, and summarize any missing `"population"` entries by `"state/region"` and `"ages"`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: building-reshaping-and-slicing-a-multiindex-3
+#| echo: false
+learnr2::question(
+  "Replace the code in that working chunk to read data/state-population.csv with pandas, print its shape and distinct value counts across \"state/region\", \"year\", and \"ages\", display its first six rows, and summarize any missing \"population\" entries by \"state/region\" and \"ages\". Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: building-reshaping-and-slicing-a-multiindex-3-answer
+#| echo: true
+raw_pop = pd.read_csv("data/state-population.csv")
+print("Shape:", raw_pop.shape)
+print("Unique counts:", raw_pop[["state/region", "year", "ages"]].nunique().to_dict())
+print(raw_pop.head(6))
+(
+    raw_pop[raw_pop["population"].isna()]
+    .groupby(["state/region", "ages"], as_index=False)
+    .agg(missing_years=("year", "count"), first_year=("year", "min"), last_year=("year", "max"))
+)
+```
+
+###
+
+Three quirks jump out immediately from these `2,544` rows (`53` region codes times `24` years times `2` age groups): the raw years sit out of chronological order (`2012`, `2010`, `2011`), `53` region codes exceed `50` US states, and all `20` missing values belong to Puerto Rico (`PR`) from `1990` through `1999`.
+
+### Exercise 4
+
+Replace the code in the working chunk to convert `raw_pop` into a three-level `Series` indexed by `["state/region", "year", "ages"]`, catch the exception raised when slicing `"CA":"TX"` before sorting, then apply `sort_index()` and print a two-row DataFrame comparing `is_monotonic_increasing` and the `"CA":"TX"` slice outcome before and after sorting. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: building-reshaping-and-slicing-a-multiindex-4
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to convert raw_pop into a three-level Series indexed by [\"state/region\", \"year\", \"ages\"], catch the exception raised when slicing \"CA\":\"TX\" before sorting, then apply sort_index() and print a two-row DataFrame comparing is_monotonic_increasing and the \"CA\":\"TX\" slice outcome before and after sorting. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: building-reshaping-and-slicing-a-multiindex-4-answer
+#| echo: true
+raw_pop = pd.read_csv("data/state-population.csv")
+pop_unsorted = raw_pop.set_index(["state/region", "year", "ages"])["population"]
+try:
+    _ = pop_unsorted.loc["CA":"TX"]
+    before_result = "Succeeded"
+except Exception as err:
+    before_result = type(err).__name__
+
+pop = pop_unsorted.sort_index()
+pd.DataFrame({
+    "stage": ["Before sort_index()", "After sort_index()"],
+    "lexsorted": [pop_unsorted.index.is_monotonic_increasing, pop.index.is_monotonic_increasing],
+    "slice_ca_to_tx": [before_result, f"{len(pop.loc['CA':'TX'])} rows"],
+})
+```
+
+###
+
+For various reasons, partial slices and other similar operations require the levels in the `MultiIndex` to be in sorted (i.e., lexographical) order. Because `state-population.csv` stores years out of order and places `"USA"` at the bottom of the file, `.loc["CA":"TX"]` raises `UnsortedIndexError` until `sort_index()` restores lexicographical order and returns all `1,968` matching entries.
+
+### Exercise 5
+
+Replace the code in the working chunk to unstack the `"ages"` level of the sorted `pop` Series into a two-column DataFrame `by_age`, verify whether restacking `by_age` with `stack()` equals `pop` across all `2,544` positions, and display California's rows from `1990` through `1994`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: building-reshaping-and-slicing-a-multiindex-5
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to unstack the \"ages\" level of the sorted pop Series into a two-column DataFrame by_age, verify whether restacking by_age with stack() equals pop across all 2,544 positions, and display California's rows from 1990 through 1994. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: building-reshaping-and-slicing-a-multiindex-5-answer
+#| echo: true
+raw_pop = pd.read_csv("data/state-population.csv")
+pop = raw_pop.set_index(["state/region", "year", "ages"])["population"].sort_index()
+by_age = pop.unstack("ages")
+print("by_age shape:", by_age.shape, "| stack() round-trip equal:", by_age.stack().equals(pop))
+by_age.loc["CA"].loc[1990:1994]
+```
+
+###
+
+Pivoting the `"ages"` level turns `2,544` stacked values into a `1,272` by `2` DataFrame with aligned `total` and `under18` columns, and `stack()` reverses that pivot losslessly across all `2,544` cells.
+
+### Exercise 6
+
+In your own words, explain why `sort_index()` is required before range-slicing a `MultiIndex` and how `unstack("ages")` changes the structure of the three-level population `Series`.
+
+```{r}
+#| label: building-reshaping-and-slicing-a-multiindex-6
+#| echo: false
+learnr2::question(
+  "In your own words, explain why sort_index() is required before range-slicing a MultiIndex and how unstack(\"ages\") changes the structure of the three-level population Series.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+**pandas** relies on lexicographical order to locate start and stop boundaries quickly during partial range slices, so an unsorted `MultiIndex` raises `UnsortedIndexError` until `sort_index()` orders every level. Calling `unstack("ages")` pivots the `"ages"` index level into side-by-side `total` and `under18` columns, turning the three-level `Series` into a two-level `DataFrame`.
+
+###
+
+Choosing which level to unstack lets you align whichever dimension you plan to compare—age groups, years, or states—directly across columns without losing the remaining index keys.
+
+### Exercise 7
+
+Replace the code in the working chunk to slice the sorted `pop` Series with `pd.IndexSlice` for the four most populous states (`["CA", "FL", "NY", "TX"]`), benchmark years `[1990, 2000, 2010, 2013]`, and `"total"` residents, unstacking `"year"` into columns expressed in millions (rounded to `2` decimal places) alongside a column for percentage growth from `1990` to `2013` (rounded to `1` decimal place). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: building-reshaping-and-slicing-a-multiindex-7
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to slice the sorted pop Series with pd.IndexSlice for the four most populous states ([\"CA\", \"FL\", \"NY\", \"TX\"]), benchmark years [1990, 2000, 2010, 2013], and \"total\" residents, unstacking \"year\" into columns expressed in millions (rounded to 2 decimal places) alongside a column for percentage growth from 1990 to 2013 (rounded to 1 decimal place). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: building-reshaping-and-slicing-a-multiindex-7-answer
+#| echo: true
+idx = pd.IndexSlice
+big4 = (
+    pop.loc[idx[["CA", "FL", "NY", "TX"], [1990, 2000, 2010, 2013], "total"]]
+    .unstack("year")
+    .droplevel("ages")
+    .div(1_000_000)
+)
+(
+    big4.round(2)
+    .assign(growth_pct=((big4[2013] / big4[1990] - 1) * 100).round(1))
+)
+```
+
+###
+
+The `MultiIndex` also supports *partial indexing*, or indexing just one of the levels in the index. Across these `23` years, Texas surged `55.1%` (`17.06` million to `26.45` million) and Florida grew `50.0%` (`13.03` million to `19.55` million), whereas New York grew only `9.0%` (`18.02` million to `19.65` million).
+
+### Exercise 8
+
+Pinpoint when the rankings among those states shifted. Replace the code in the working chunk to slice annual `"total"` populations (in millions) for `["FL", "NY", "TX"]` across all years with `pd.IndexSlice`, print the `1993` through `1995` rows showing when Texas overtook New York, and print the `2013` population gap between New York and Florida rounded to `3` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: building-reshaping-and-slicing-a-multiindex-8
+#| echo: false
+learnr2::question(
+  "Pinpoint when the rankings among those states shifted. Replace the code in the working chunk to slice annual \"total\" populations (in millions) for [\"FL\", \"NY\", \"TX\"] across all years with pd.IndexSlice, print the 1993 through 1995 rows showing when Texas overtook New York, and print the 2013 population gap between New York and Florida rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: building-reshaping-and-slicing-a-multiindex-8-answer
+#| echo: true
+idx = pd.IndexSlice
+tri = (
+    pop.loc[idx[["FL", "NY", "TX"], :, "total"]]
+    .unstack("state/region")
+    .droplevel("ages")
+    .div(1_000_000)
+)
+print("2013 NY minus FL (millions):", round(float(tri.loc[2013, "NY"] - tri.loc[2013, "FL"]), 3))
+(
+    tri.loc[1993:1995, ["NY", "TX"]]
+    .assign(tx_minus_ny=lambda d: d["TX"] - d["NY"])
+    .round(3)
+)
+```
+
+###
+
+Texas passed New York for second place in `1994` (`18.564` million versus `18.459` million, a `+0.105` million lead), and by `2013` Florida stood just `0.098` million residents behind New York (`19.55` million versus `19.65` million).
+
+### Exercise 9
+
+Replace the code in the working chunk to plot a rough line chart of annual `"total"` population in millions from `1990` to `2013` for `CA`, `TX`, `NY`, and `FL`, sliced directly from the sorted `pop` Series with `pd.IndexSlice`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: building-reshaping-and-slicing-a-multiindex-9
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to plot a rough line chart of annual \"total\" population in millions from 1990 to 2013 for CA, TX, NY, and FL, sliced directly from the sorted pop Series with pd.IndexSlice. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: building-reshaping-and-slicing-a-multiindex-9-answer
+#| echo: true
+#| fig-alt: "Line chart of annual total population in millions from 1990 to 2013 for California, Texas, New York, and Florida, showing California highest throughout, Texas crossing above New York in 1994, and Florida nearly reaching New York by 2013."
+idx = pd.IndexSlice
+big4_ts = (
+    pop.loc[idx[["CA", "TX", "NY", "FL"], :, "total"]]
+    .unstack("state/region")
+    .droplevel("ages")
+    .div(1_000_000)
+)
+
+fig, ax = plt.subplots(figsize=(7, 4.2))
+for code in ["CA", "TX", "NY", "FL"]:
+    ax.plot(big4_ts.index, big4_ts[code], label=code)
+ax.set_xlabel("Year")
+ax.set_ylabel("Total Population (millions)")
+ax.legend()
+plt.show()
+```
+
+###
+
+Unstacking `"state/region"` after slicing `"total"` aligns all `24` years along the row index so each state's trajectory plots directly against calendar year.
+
+### Exercise 10
+
+Polish the four-state population trajectory plot in that working chunk for publication: use full state names in the legend, mark `1994` with a subtle vertical dashed reference line where Texas passed New York, and include a Title-Case title, a takeaway subtitle, human-readable axis labels with units, a bottom `Source:` caption, a light grid, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: building-reshaping-and-slicing-a-multiindex-10
+#| echo: false
+learnr2::question(
+  "Polish the four-state population trajectory plot in that working chunk for publication: use full state names in the legend, mark 1994 with a subtle vertical dashed reference line where Texas passed New York, and include a Title-Case title, a takeaway subtitle, human-readable axis labels with units, a bottom Source: caption, a light grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: building-reshaping-and-slicing-a-multiindex-10-answer
+#| echo: true
+#| fig-alt: "Polished line chart of total population in millions from 1990 to 2013 for California, Texas, New York, and Florida, highlighting Texas overtaking New York in 1994 at 18.56 million and Florida narrowing New York's lead to 0.10 million by 2013."
+idx = pd.IndexSlice
+big4_ts = (
+    pop.loc[idx[["CA", "TX", "NY", "FL"], :, "total"]]
+    .unstack("state/region")
+    .droplevel("ages")
+    .div(1_000_000)
+)
+labels = {"CA": "California", "TX": "Texas", "NY": "New York", "FL": "Florida"}
+colors = {"CA": "#1f77b4", "TX": "#d95f02", "NY": "#4d4d4d", "FL": "#2ca02c"}
+
+fig, ax = plt.subplots(figsize=(7.2, 4.5))
+for code in ["CA", "TX", "NY", "FL"]:
+    ax.plot(big4_ts.index, big4_ts[code], linewidth=2.2, color=colors[code], label=labels[code])
+ax.axvline(1994, color="#888888", linestyle="--", linewidth=1.1)
+ax.annotate("TX passes NY (1994)", xy=(1994, 18.56), xytext=(1995.2, 16.0),
+            fontsize=8.5, color="#444444", arrowprops={"arrowstyle": "->", "color": "#777777", "lw": 0.9})
+fig.suptitle("Total Population Trajectories of the Four Largest US States", fontsize=13, fontweight="bold", y=0.98)
+ax.set_title("Texas overtook New York in 1994, and Florida closed within 0.10 million of New York by 2013", fontsize=9.6, color="#444444", pad=10)
+ax.set_xlabel("Year")
+ax.set_ylabel("Total Population (millions)")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, alpha=0.3)
+ax.legend(frameon=False, loc="upper left")
+fig.text(0.01, 0.01, "Source: US Census Bureau intercensal estimates via state-population.csv (1990-2013)", fontsize=8.5, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Slicing a sorted three-level `Series` with `pd.IndexSlice` and unstacking `"state/region"` turns `2,544` mixed age-and-state records into a clean four-series comparison that captures Sun Belt population growth at a glance.
+
+### Exercise 11
+
+Look at your finished four-state population graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: building-reshaping-and-slicing-a-multiindex-11
+#| echo: false
+learnr2::question(
+  "Look at your finished four-state population graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This line chart plots annual total population in millions from `1990` to `2013` for California, Texas, New York, and Florida. California leads throughout from `29.96` million to `38.33` million, while rapid growth lifts Texas past New York in `1994` to `26.45` million and brings Florida within `0.10` million of New York by `2013`.
+
+###
+
+Florida went on to pass New York in `2014`, the very first year after this `1990`–`2013` series ends.
+
+### Exercise 12
+
+Stage `work.qmd`, commit with the message below, and push to GitHub:
+
+```default
+Add MultiIndex state population trajectory plot
+```
+
+In the bash Terminal, run `git log --oneline -3`.
+
+CP/CR.
+
+```{r}
+#| label: building-reshaping-and-slicing-a-multiindex-12
+#| echo: false
+learnr2::question(
+  "Stage work.qmd, commit with the message \"Add MultiIndex state population trajectory plot\", and push to GitHub. In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+hierarchical-indexing $ git log --oneline -3
+8f3c2a1 Add MultiIndex state population trajectory plot
+4d91e0b Initial setup with work.qmd and .gitignore
+```
+
+###
+
+Committing after completing Topic 1 records a clean working checkpoint before you add cross-level youth-share calculations to `work.qmd`.
+
+## Cross-level summaries and state youth shares
+
+In a `DataFrame`, the rows and columns are completely symmetric, and just as the rows can have multiple levels of indices, the columns can have multiple levels as well. This section audits aggregate region codes before computing cross-level summaries, tracks the share of residents under age `18` across states and subperiods from `1990` to `2013`, and builds a finished graphic contrasting jurisdictions that experienced rising youth shares against states in steady demographic decline.
+
+### Exercise 1
+
+Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that audits `2013` `"total"` population across `"state/region"` codes in `pop`, printing a four-row DataFrame comparing the sum across all `53` codes, the `"USA"` row alone, the sum across the `51` domestic jurisdictions after dropping `"USA"` and `"PR"` on `level="state/region"`, and the `"PR"` row. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: cross-level-summaries-and-state-youth-shares-1
+#| echo: false
+learnr2::question(
+  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that audits 2013 \"total\" population across \"state/region\" codes in pop, printing a four-row DataFrame comparing the sum across all 53 codes, the \"USA\" row alone, the sum across the 51 domestic jurisdictions after dropping \"USA\" and \"PR\" on level=\"state/region\", and the \"PR\" row. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: cross-level-summaries-and-state-youth-shares-1-answer
+#| echo: true
+idx = pd.IndexSlice
+states51 = pop.drop(["USA", "PR"], level="state/region")
+pd.DataFrame({
+    "subset": ["All 53 codes", "USA aggregate row", "50 states + DC (51 codes)", "Puerto Rico (PR)"],
+    "pop_2013": [
+        int(pop.loc[idx[:, 2013, "total"]].sum()),
+        int(pop.loc[("USA", 2013, "total")]),
+        int(states51.loc[idx[:, 2013, "total"]].sum()),
+        int(pop.loc[("PR", 2013, "total")]),
+    ],
+})
+```
+
+###
+
+Summing `"total"` blindly across all `53` region codes yields `635,872,764`—more than double the true US population—because `"USA"` (`316,128,839`) already equals the exact sum of the `50` states plus `DC` (`316,128,839`), with Puerto Rico adding `3,615,086`. Dropping `"USA"` and `"PR"` via `drop(["USA", "PR"], level="state/region")` prevents double-counting and removes `PR`'s `1990`–`1999` `NaN` gaps.
+
+### Exercise 2
+
+Replace the code in this second working chunk to unstack `"ages"` on the `51`-jurisdiction Series, compute `youth_pct = under18 / total * 100`, and group across `level="year"` to display a six-row summary table for `[1990, 1995, 2000, 2005, 2010, 2013]` showing the national under-18 percentage alongside the median, minimum, and maximum across the `51` jurisdictions, rounded to `2` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: cross-level-summaries-and-state-youth-shares-2
+#| echo: false
+learnr2::question(
+  "Replace the code in this second working chunk to unstack \"ages\" on the 51-jurisdiction Series, compute youth_pct = under18 / total * 100, and group across level=\"year\" to display a six-row summary table for [1990, 1995, 2000, 2005, 2010, 2013] showing the national under-18 percentage alongside the median, minimum, and maximum across the 51 jurisdictions, rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: cross-level-summaries-and-state-youth-shares-2-answer
+#| echo: true
+states_df = (
+    pop.drop(["USA", "PR"], level="state/region")
+    .unstack("ages")
+    .assign(youth_pct=lambda d: d["under18"] / d["total"] * 100)
+)
+yr_sums = states_df.groupby(level="year")[["under18", "total"]].sum()
+(
+    states_df.groupby(level="year")["youth_pct"]
+    .agg(median_pct="median", min_pct="min", max_pct="max")
+    .assign(national_pct=yr_sums["under18"] / yr_sums["total"] * 100)
+    [["national_pct", "median_pct", "min_pct", "max_pct"]]
+    .loc[[1990, 1995, 2000, 2005, 2010, 2013]]
+    .round(2)
+)
+```
+
+###
+
+Grouping on `level="year"` collapses the `51` jurisdictions within each year: the national under-18 share edged up from `25.73%` in `1990` to `26.09%` in `1995` before sliding steadily to `23.28%` in `2013`, while the median jurisdiction dropped from `25.93%` to `22.99%`.
+
+### Exercise 3
+
+Look at the six-year youth-share summary table on your rendered page. Describe what this table shows.
+
+```{r}
+#| label: cross-level-summaries-and-state-youth-shares-3
+#| echo: false
+learnr2::question(
+  "Look at the six-year youth-share summary table on your rendered page. Describe what this table shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This table summarizes the percentage of residents under age `18` across the `50` US states and `DC` at six benchmark years from `1990` to `2013`. Both the national share and the state median stay near `26%` through `1995` before falling to about `23%` by `2013`, with individual jurisdictions spanning roughly `17%` to `31%` at the end of the period.
+
+###
+
+Notice that the minimum rose from `16.74%` in `2010` to `17.24%` in `2013`, hinting that at least one low-youth jurisdiction reversed course after `2010`.
+
+### Exercise 4
+
+Practice converting between index levels and regular columns. Replace the code in the working chunk to flatten `states_df` with `reset_index()`, rebuild the two-level index with `set_index(["state/region", "year"])`, and display the `2013` rows with the three highest and three lowest `youth_pct` values (rounded to `2` decimal places). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: cross-level-summaries-and-state-youth-shares-4
+#| echo: false
+learnr2::question(
+  "Practice converting between index levels and regular columns. Replace the code in the working chunk to flatten states_df with reset_index(), rebuild the two-level index with set_index([\"state/region\", \"year\"]), and display the 2013 rows with the three highest and three lowest youth_pct values (rounded to 2 decimal places). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: cross-level-summaries-and-state-youth-shares-4-answer
+#| echo: true
+flat_states = states_df.reset_index()
+reindexed = flat_states.set_index(["state/region", "year"])
+y2013 = reindexed.xs(2013, level="year").sort_values("youth_pct", ascending=False)
+print("Flat shape:", flat_states.shape, "| Columns:", flat_states.columns.tolist())
+pd.concat([y2013.head(3), y2013.tail(3)]).round(2)
+```
+
+###
+
+In `2013`, Utah (`30.91%`), Texas (`26.63%`), and Idaho (`26.54%`) had the highest youth shares, whereas `DC` (`17.24%`), Vermont (`19.58%`), and Maine (`19.67%`) had the oldest age structures.
+
+### Exercise 5
+
+Test how many of the `51` domestic jurisdictions had rising (`> 0`) versus falling (`<= 0`) youth shares across the full `1990`–`2013` window and across three subperiods (`1990`–`2000`, `2000`–`2010`, and `2010`–`2013`) by unstacking `youth_pct` across `"year"` in the working chunk and printing a four-row count table. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: cross-level-summaries-and-state-youth-shares-5
+#| echo: false
+learnr2::question(
+  "Test how many of the 51 domestic jurisdictions had rising (> 0) versus falling (<= 0) youth shares across the full 1990-2013 window and across three subperiods (1990-2000, 2000-2010, and 2010-2013) by unstacking youth_pct across \"year\" in the working chunk and printing a four-row count table. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: cross-level-summaries-and-state-youth-shares-5-answer
+#| echo: true
+yp_wide = states_df["youth_pct"].unstack("year")
+windows = [
+    ("1990 to 2000", yp_wide[2000] - yp_wide[1990]),
+    ("2000 to 2010", yp_wide[2010] - yp_wide[2000]),
+    ("2010 to 2013", yp_wide[2013] - yp_wide[2010]),
+    ("Full 1990 to 2013", yp_wide[2013] - yp_wide[1990]),
+]
+pd.DataFrame([
+    {"period": label, "rising_jurisdictions": int((diff > 0).sum()), "falling_jurisdictions": int((diff <= 0).sum())}
+    for label, diff in windows
+])
+```
+
+###
+
+Over the full `1990`–`2013` span, **zero** of the `51` jurisdictions ended with a higher youth share than they started with! Slicing by decade reveals two distinct counter-trends hidden inside that `0`-for-`51` net result: `13` jurisdictions rose during `1990`–`2000`, all `51` fell during `2000`–`2010`, and just `2` rebounded between `2010` and `2013`.
+
+### Exercise 6
+
+Check whether falling youth shares meant fewer children or faster-growing adult populations. Replace the code in the working chunk to compare `1990`–`2013` percentage growth in `under18` headcount, percentage growth in `total` headcount, and percentage-point change in `youth_pct` across `["NV", "UT", "TX", "CT", "ND", "DC", "VT", "ME"]`, printing how many of the `51` jurisdictions grew in child headcount overall. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: cross-level-summaries-and-state-youth-shares-6
+#| echo: false
+learnr2::question(
+  "Check whether falling youth shares meant fewer children or faster-growing adult populations. Replace the code in the working chunk to compare 1990-2013 percentage growth in under18 headcount, percentage growth in total headcount, and percentage-point change in youth_pct across [\"NV\", \"UT\", \"TX\", \"CT\", \"ND\", \"DC\", \"VT\", \"ME\"], printing how many of the 51 jurisdictions grew in child headcount overall. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: cross-level-summaries-and-state-youth-shares-6-answer
+#| echo: true
+u18_w = states_df["under18"].unstack("year")
+tot_w = states_df["total"].unstack("year")
+yp_w = states_df["youth_pct"].unstack("year")
+head_vs_share = pd.DataFrame({
+    "u18_growth_pct": (u18_w[2013] / u18_w[1990] - 1) * 100,
+    "total_growth_pct": (tot_w[2013] / tot_w[1990] - 1) * 100,
+    "share_1990": yp_w[1990],
+    "share_2013": yp_w[2013],
+    "share_chg_pp": yp_w[2013] - yp_w[1990],
+})
+print("Jurisdictions with growing under-18 headcount (1990-2013):", int((head_vs_share["u18_growth_pct"] > 0).sum()), "of 51")
+head_vs_share.loc[["NV", "UT", "TX", "CT", "ND", "DC", "VT", "ME"]].round(2)
+```
+
+###
+
+Even though all `51` jurisdictions dropped in youth *share*, `39` of the `51` grew in child *headcount*: Utah's under-18 population rose `42.97%`, yet its adult population expanded so much faster (`67.56%` total growth) that its youth share still fell `-5.32` percentage points, whereas Vermont (`-14.37%`) and Maine (`-15.19%`) lost children outright.
+
+### Exercise 7
+
+Identify the exact jurisdictions behind the `1990`–`2000` and `2010`–`2013` youth-share rebounds, alongside the steepest overall decliners. Replace the code in the working chunk to display `1990`, `2000`, `2010`, and `2013` youth percentages plus percentage-point changes (`d90_00`, `d10_13`, and `d90_13`) for `["CT", "NJ", "DC", "ND", "VT", "WY", "AK"]`, rounded to `2` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: cross-level-summaries-and-state-youth-shares-7
+#| echo: false
+learnr2::question(
+  "Identify the exact jurisdictions behind the 1990-2000 and 2010-2013 youth-share rebounds, alongside the steepest overall decliners. Replace the code in the working chunk to display 1990, 2000, 2010, and 2013 youth percentages plus percentage-point changes (d90_00, d10_13, and d90_13) for [\"CT\", \"NJ\", \"DC\", \"ND\", \"VT\", \"WY\", \"AK\"], rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: cross-level-summaries-and-state-youth-shares-7-answer
+#| echo: true
+yp_w = states_df["youth_pct"].unstack("year")
+pd.DataFrame({
+    "y1990": yp_w[1990],
+    "y2000": yp_w[2000],
+    "y2010": yp_w[2010],
+    "y2013": yp_w[2013],
+    "d90_00": yp_w[2000] - yp_w[1990],
+    "d10_13": yp_w[2013] - yp_w[2010],
+    "d90_13": yp_w[2013] - yp_w[1990],
+}).loc[["CT", "NJ", "DC", "ND", "VT", "WY", "AK"]].round(2)
+```
+
+###
+
+Connecticut (`+1.82` pp), `DC` (`+1.41` pp), and New Jersey (`+1.36` pp) led the `1990`s youth-share rebound, while `DC` (`+0.50` pp) and Bakken-boom North Dakota (`+0.22` pp) were the only two jurisdictions whose youth shares rose from `2010` to `2013`. At the opposite extreme, Alaska (`-6.49` pp), Wyoming (`-6.36` pp), and Vermont (`-5.79` pp) posted the steepest `23`-year declines.
+
+### Exercise 8
+
+Demonstrate a two-level column `MultiIndex` on those contrasting jurisdictions. Replace the code in the working chunk to unstack `"year"` on two metrics (`total_millions` and `youth_pct`) for `["CT", "DC", "ND", "VT", "AK"]` across `[1990, 2000, 2010, 2013]`, name the column levels `["metric", "year"]`, and slice all years of `"youth_pct"` plus `2013` `"total_millions"` with `pd.IndexSlice` (rounded to `2` decimal places). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: cross-level-summaries-and-state-youth-shares-8
+#| echo: false
+learnr2::question(
+  "Demonstrate a two-level column MultiIndex on those contrasting jurisdictions. Replace the code in the working chunk to unstack \"year\" on two metrics (total_millions and youth_pct) for [\"CT\", \"DC\", \"ND\", \"VT\", \"AK\"] across [1990, 2000, 2010, 2013], name the column levels [\"metric\", \"year\"], and slice all years of \"youth_pct\" plus 2013 \"total_millions\" with pd.IndexSlice (rounded to 2 decimal places). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: cross-level-summaries-and-state-youth-shares-8-answer
+#| echo: true
+idx = pd.IndexSlice
+panel = (
+    states_df.assign(total_millions=states_df["total"] / 1_000_000)[["total_millions", "youth_pct"]]
+    .loc[idx[["CT", "DC", "ND", "VT", "AK"], [1990, 2000, 2010, 2013]], :]
+    .unstack("year")
+    .rename_axis(columns=["metric", "year"])
+    .round(2)
+)
+panel.loc[:, idx[["youth_pct", "total_millions"], [1990, 2010, 2013]]]
+```
+
+###
+
+Naming column levels `["metric", "year"]` makes two-dimensional column selection symmetric with row selection: `pd.IndexSlice` filters both the outer metric name and the inner year list in a single `.loc` call.
+
+### Exercise 9
+
+Replace the code in the working chunk to draw a rough line plot of annual under-18 population share (`1990`–`2013`) contrasting subperiod-rising jurisdictions (`CT`, `ND`, `DC`) with continuously falling states (`AK`, `VT`), alongside the `"USA"` national curve. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: cross-level-summaries-and-state-youth-shares-9
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to draw a rough line plot of annual under-18 population share (1990-2013) contrasting subperiod-rising jurisdictions (CT, ND, DC) with continuously falling states (AK, VT), alongside the \"USA\" national curve. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: cross-level-summaries-and-state-youth-shares-9-answer
+#| echo: true
+#| fig-alt: "Line chart of under-18 population share from 1990 to 2013 for Alaska, North Dakota, USA, Vermont, Connecticut, and DC, contrasting steep uninterrupted declines in Alaska and Vermont with 1990s rises in Connecticut and DC and post-2010 upticks in North Dakota and DC."
+all_by_age = pop.unstack("ages")
+youth_all = (all_by_age["under18"] / all_by_age["total"] * 100).unstack("state/region")
+
+fig, ax = plt.subplots(figsize=(7, 4.2))
+for code in ["AK", "VT", "USA", "ND", "CT", "DC"]:
+    ax.plot(youth_all.index, youth_all[code], label=code)
+ax.set_xlabel("Year")
+ax.set_ylabel("Under-18 Population Share (%)")
+ax.legend()
+plt.show()
+```
+
+###
+
+Plotting all `24` annual values side by side shows why endpoint comparisons alone can mislead: Connecticut and `DC` climbed noticeably during the `1990`s, and both `DC` and North Dakota hooked upward after `2010` while Alaska and Vermont fell almost monotonically.
+
+### Exercise 10
+
+Polish that youth-share comparison in the working chunk into a finished graphic: style subperiod risers (`CT`, `ND`, `DC`) with solid lines, steep continuous decliners (`AK`, `VT`) with dashed lines, and `"USA"` with a dark dotted reference line, use descriptive legend labels, and add a Title-Case title, a takeaway subtitle noting that `0` of `51` jurisdictions rose overall (`1990`–`2013`) despite `1990`s and post-`2010` rebounds, human-readable axis labels with `%` units, a bottom `Source:` caption, a subtle grid, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: cross-level-summaries-and-state-youth-shares-10
+#| echo: false
+learnr2::question(
+  "Polish that youth-share comparison in the working chunk into a finished graphic: style subperiod risers (CT, ND, DC) with solid lines, steep continuous decliners (AK, VT) with dashed lines, and \"USA\" with a dark dotted reference line, use descriptive legend labels, and add a Title-Case title, a takeaway subtitle noting that 0 of 51 jurisdictions rose overall (1990-2013) despite 1990s and post-2010 rebounds, human-readable axis labels with % units, a bottom Source: caption, a subtle grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: cross-level-summaries-and-state-youth-shares-10-answer
+#| echo: true
+#| fig-alt: "Polished line chart of under-18 population share (%) from 1990 to 2013 contrasting subperiod risers Connecticut (1990s rise), North Dakota (2010-2013 rise), and DC (both rebounds) in solid lines against steep continuous decliners Alaska (-6.49 pp) and Vermont (-5.79 pp) in dashed lines, plus the USA benchmark falling from 25.73% to 23.28%."
+all_by_age = pop.unstack("ages")
+youth_all = (all_by_age["under18"] / all_by_age["total"] * 100).unstack("state/region")
+
+series_specs = [
+    ("AK", "Alaska (steep fall: -6.49 pp)", "#c0392b", "--", 2.0),
+    ("VT", "Vermont (steep fall: -5.79 pp)", "#e67e22", "--", 2.0),
+    ("USA", "United States (-2.45 pp)", "#222222", ":", 2.1),
+    ("ND", "North Dakota (+0.22 pp, 2010-13)", "#2ca02c", "-", 2.2),
+    ("CT", "Connecticut (+1.82 pp, 1990-00)", "#1f77b4", "-", 2.2),
+    ("DC", "District of Columbia (+0.50 pp, 2010-13)", "#7b3294", "-", 2.2),
+]
+
+fig, ax = plt.subplots(figsize=(7.4, 4.7))
+for code, label, color, ls, lw in series_specs:
+    ax.plot(youth_all.index, youth_all[code], label=label, color=color, linestyle=ls, linewidth=lw)
+ax.axvspan(2010, 2013, color="#eaeaea", alpha=0.6)
+fig.suptitle("Under-18 Population Share Across Contrasting US Jurisdictions", fontsize=13, fontweight="bold", y=0.98)
+ax.set_title("All 51 jurisdictions fell net from 1990 to 2013, with rebounds in the 1990s (CT, DC) and 2010-2013 (DC, ND)", fontsize=9.2, color="#444444", pad=10)
+ax.set_xlabel("Year")
+ax.set_ylabel("Population Under Age 18 (%)")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, alpha=0.3)
+ax.legend(frameon=False, fontsize=8.2, ncol=2, loc="upper right")
+fig.text(0.01, 0.01, "Source: US Census Bureau state-population.csv (1990-2013; shaded band marks 2010-2013 rebound)", fontsize=8.5, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Distinguishing line styles by demographic pattern lets six series coexist legibly on one axis: dashed curves capture rapid aging in Alaska (`32.08%` down to `25.59%`) and Vermont (`25.37%` down to `19.58%`), while solid curves highlight `1990`s gains in Connecticut and `DC` alongside the `2010`–`2013` uptick in North Dakota and `DC`.
+
+### Exercise 11
+
+Look at your finished youth-share trajectory graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: cross-level-summaries-and-state-youth-shares-11
+#| echo: false
+learnr2::question(
+  "Look at your finished youth-share trajectory graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This line chart tracks the percentage of residents under age `18` from `1990` through `2013` for the United States overall alongside five contrasting jurisdictions. Although every US state and `DC` declined net over the `23`-year period—led by steep drops of roughly `6` percentage points in Alaska and Vermont—Connecticut and `DC` rose during the `1990`s, and `DC` and North Dakota ticked upward between `2010` and `2013`.
+
+###
+
+For datasets with four or more labeled dimensions such as climate model grids or satellite imagery, **[Xarray](https://docs.xarray.dev/en/stable/)** extends **pandas**-style coordinate indexing to true *N*-dimensional arrays without stacking or unstacking.
+
+## Summary
+
+This tutorial covered [Hierarchical Indexing](https://jakevdp.github.io/PythonDataScienceHandbook/03.05-hierarchical-indexing.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **pandas** represents higher-dimensional tables with `MultiIndex` levels, how `unstack()`, `stack()`, `sort_index()`, and `pd.IndexSlice` reshape and slice multi-key records, and how **NumPy** and **Matplotlib** reveal demographic shifts across US states from `1990` to `2013`.
+
+For further reading, consult the [pandas MultiIndex / Advanced Indexing User Guide](https://pandas.pydata.org/docs/user_guide/advanced.html) for multi-level slicing, cross-sections with `xs()`, and index sorting rules, and the [pandas Reshaping and Pivot Tables Guide](https://pandas.pydata.org/docs/user_guide/reshaping.html) for `stack()`, `unstack()`, and wide-to-long transformations.
+
+Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
+
+### Exercise 1
+
+Render `work.qmd` one last time and inspect `work.html` in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub.
+
+Open your `hierarchical-indexing` repo on GitHub, click `work.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render work.qmd one last time and inspect work.html in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub. Open your hierarchical-indexing repo on GitHub, click work.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-username/hierarchical-indexing/blob/main/work.qmd
+```
+
+###
+
+Linking directly to `work.qmd` on GitHub preserves the complete reproducible source code behind every table and graphic in your report.
+
+### Exercise 2
+
+Publish `work.qmd` to GitHub Pages by running this command in the bash Terminal:
+
+```bash
+quarto publish gh-pages work.qmd
+```
+
+Paste the published URL of your page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish work.qmd to GitHub Pages by running quarto publish gh-pages work.qmd in the bash Terminal. Paste the published URL of your page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-username.github.io/hierarchical-indexing/work.html
+```
+
+###
+
+Publishing `work.qmd` turns your **pandas** hierarchical-indexing analysis of US state populations into a standalone web page anyone can read in a browser.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "hierarchical-indexing")
+```

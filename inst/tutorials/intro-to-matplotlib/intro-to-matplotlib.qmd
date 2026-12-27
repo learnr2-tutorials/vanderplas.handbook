@@ -1,0 +1,1141 @@
+---
+title: "Visualization with Matplotlib"
+subtitle: "File export formats, stateful versus object-oriented plotting interfaces, and seasonal temperature ranges in Seattle."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 29
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(out.width = "90%")
+library(reticulate)
+dir.create("data", showWarnings = FALSE)
+file.copy(
+  system.file("tutorials", "boolean-arrays-and-masks", "data", "Seattle2014.csv", package = "vanderplas.handbook"),
+  "data"
+)
+```
+
+```{python}
+#| label: setup-py
+#| include: false
+import os
+import tempfile
+import matplotlib as mpl
+import matplotlib.dates as mdates
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+seattle = pd.read_csv("data/Seattle2014.csv")
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Visualization with Matplotlib](https://jakevdp.github.io/PythonDataScienceHandbook/04.00-introduction-to-matplotlib.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[Matplotlib](https://matplotlib.org/stable/)** exports figures across raster and vector file formats, how its stateful MATLAB-style interface differs from its explicit object-oriented `Figure` and `Axes` interface, and how to visualize daily temperature ranges from **[NumPy](https://numpy.org/doc/stable/)** arrays and **[pandas](https://pandas.pydata.org/docs/)** tables. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `intro-to-matplotlib`. If you are not, create one and then connect to it.
+
+Create a new file, `work.qmd`, with the title `"Visualization with Matplotlib"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render work.qmd
+```
+
+Open `work.html` with Live Server (right-click it in the Explorer -> **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `work_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named intro-to-matplotlib. If you are not, create one and then connect to it. Create a new file, work.qmd, with the title \"Visualization with Matplotlib\" and your name as the author. In a bash Terminal, render it: quarto render work.qmd Open work.html with Live Server (right-click it in the Explorer -> Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with work_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+work_files
+```
+
+###
+
+Matplotlib is a multiplatform data visualization library built on NumPy arrays and designed to work with the broader SciPy stack. Ignoring `work_files` keeps Quarto's rendered figure assets out of Git while you iterate on `work.qmd`.
+
+### Exercise 2
+
+Add a Python code chunk to `work.qmd` that imports `os`, `tempfile`, `numpy as np`, `pandas as pd`, `matplotlib as mpl`, `matplotlib.dates as mdates`, and `matplotlib.pyplot as plt`. Add `execute: echo: false` to the YAML header so code stays hidden in `work.html`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a Python code chunk to work.qmd that imports os, tempfile, numpy as np, pandas as pd, matplotlib as mpl, matplotlib.dates as mdates, and matplotlib.pyplot as plt. Add execute: echo: false to the YAML header so code stays hidden in work.html. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+import os
+import tempfile
+import matplotlib as mpl
+import matplotlib.dates as mdates
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+```
+
+###
+
+Importing **Matplotlib** under the standard `mpl` and `plt` aliases gives every later chunk access to both package-level configuration and figure creation functions. In Quarto documents, rendered figures are embedded automatically as static images without interactive window loops.
+
+### Exercise 3
+
+Create a `data` directory at the top level of the `intro-to-matplotlib` repo. In the bash Terminal, run `ls`.
+
+CP/CR.
+
+```{r}
+#| label: introduction-3
+#| echo: false
+learnr2::question(
+  "Create a data directory at the top level of the intro-to-matplotlib repo. In the bash Terminal, run ls. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+intro-to-matplotlib $ ls
+data  work.html  work.qmd  work_files
+```
+
+###
+
+Storing external CSV inputs inside `data/` keeps raw measurements separate from your Quarto source and temporary output files.
+
+## Exporting figures and dual plotting interfaces
+
+Matplotlib supports dozens of backends and output types, which means you can count on it to work regardless of which operating system you are using or which output format you desire. This section inspects supported export formats, measures how raster resolution and vector formats affect file size, contrasts the stateful `pyplot` interface with explicit `Figure` and `Axes` objects, and builds a two-panel wave interference graphic.
+
+### Exercise 1
+
+Add a new Python code chunk to `work.qmd` that creates a blank **Matplotlib** figure, queries its canvas for supported export file types, closes the figure, and displays a sorted DataFrame of file extensions and format descriptions. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: exporting-figures-and-dual-plotting-interfaces-1
+#| echo: false
+learnr2::question(
+  "Add a new Python code chunk to work.qmd that creates a blank Matplotlib figure, queries its canvas for supported export file types, closes the figure, and displays a sorted DataFrame of file extensions and format descriptions. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: exporting-figures-and-dual-plotting-interfaces-1-answer
+#| echo: true
+fig = plt.figure()
+supported = fig.canvas.get_supported_filetypes()
+plt.close(fig)
+pd.DataFrame(sorted(supported.items()), columns=["extension", "description"])
+```
+
+###
+
+`fig.canvas.get_supported_filetypes()` reports `16` extensions on the non-interactive `Agg` canvas, spanning web bitmaps (`png`, `webp`, `avif`) and print-ready vector formats (`pdf`, `svg`, `eps`, `pgf`).
+
+### Exercise 2
+
+Replace the code in that working chunk to draw `sin(x)` and `cos(x)` across `200` evenly spaced angles on `[0, 2π]` inside a `6` by `4` inch figure, save the figure into a temporary directory as `waves_100.png` (`100` DPI), `waves_300.png` (`300` DPI), `waves.pdf`, and `waves.svg`, close the figure, and display a DataFrame with each filename, format kind (`Raster` or `Vector`), and file size in kilobytes rounded to `1` decimal place. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: exporting-figures-and-dual-plotting-interfaces-2
+#| echo: false
+learnr2::question(
+  "Replace the code in that working chunk to draw sin(x) and cos(x) across 200 evenly spaced angles on [0, 2π] inside a 6 by 4 inch figure, save the figure into a temporary directory as waves_100.png (100 DPI), waves_300.png (300 DPI), waves.pdf, and waves.svg, close the figure, and display a DataFrame with each filename, format kind (Raster or Vector), and file size in kilobytes rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: exporting-figures-and-dual-plotting-interfaces-2-answer
+#| echo: true
+x = np.linspace(0, 2 * np.pi, 200)
+fig = plt.figure(figsize=(6, 4))
+plt.plot(x, np.sin(x), "-", label="sin(x)")
+plt.plot(x, np.cos(x), "--", label="cos(x)")
+plt.legend()
+
+specs = [
+    ("waves_100.png", "Raster", {"dpi": 100}),
+    ("waves_300.png", "Raster", {"dpi": 300}),
+    ("waves.pdf", "Vector", {}),
+    ("waves.svg", "Vector", {}),
+]
+rows = []
+with tempfile.TemporaryDirectory() as tmp_dir:
+    for fname, kind, kw in specs:
+        out_path = os.path.join(tmp_dir, fname)
+        fig.savefig(out_path, **kw)
+        rows.append({
+            "file": fname,
+            "kind": kind,
+            "size_kb": round(os.path.getsize(out_path) / 1024, 1)
+        })
+plt.close(fig)
+pd.DataFrame(rows)
+```
+
+###
+
+In `savefig`, the file format is inferred from the extension of the given filename. Tripling raster resolution from `100` DPI to `300` DPI multiplies pixel count ninefold and expands the PNG from `30.9` KB to `107.2` KB, whereas `waves.pdf` (`11.2` KB) and `waves.svg` (`22.9` KB) store compact geometric paths that stay sharp at any zoom level.
+
+### Exercise 3
+
+Look at the exported file-size table on your rendered page. Describe what this table shows and when a vector format is preferable to a raster PNG.
+
+```{r}
+#| label: exporting-figures-and-dual-plotting-interfaces-3
+#| echo: false
+learnr2::question(
+  "Look at the exported file-size table on your rendered page. Describe what this table shows and when a vector format is preferable to a raster PNG.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This table compares the file sizes in kilobytes of the same two-curve figure exported as `100` DPI and `300` DPI raster PNGs (`30.9` KB and `107.2` KB) versus vector PDF and SVG files (`11.2` KB and `22.9` KB). Vector formats are preferable for line charts and print manuscripts because they store geometric paths that scale to any resolution without pixelation, while raster PNGs suit dense scatter plots or image heatmaps with hundreds of thousands of points.
+
+###
+
+Calling `savefig()` renders directly through **Matplotlib**'s backend canvas, so batch scripts can export figures without ever calling `plt.show()`.
+
+### Exercise 4
+
+Now test **Matplotlib**'s stateful MATLAB-style interface on a two-panel figure. Replace the code in the working chunk to create a `6` by `4` inch figure, activate top and bottom stacked panels sequentially with `plt.subplot()`, plot `sin(x)` on panel `1` and `cos(x)` on panel `2`, call `plt.axhline(0, linestyle=":")` once at the end, and display a DataFrame reporting whether each panel in `fig.axes` matches `plt.gca()` along with its line count before closing the figure. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: exporting-figures-and-dual-plotting-interfaces-4
+#| echo: false
+learnr2::question(
+  "Now test Matplotlib's stateful MATLAB-style interface on a two-panel figure. Replace the code in the working chunk to create a 6 by 4 inch figure, activate top and bottom stacked panels sequentially with plt.subplot(), plot sin(x) on panel 1 and cos(x) on panel 2, call plt.axhline(0, linestyle=\":\") once at the end, and display a DataFrame reporting whether each panel in fig.axes matches plt.gca() along with its line count before closing the figure. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: exporting-figures-and-dual-plotting-interfaces-4-answer
+#| echo: true
+x = np.linspace(0, 2 * np.pi, 200)
+fig = plt.figure(figsize=(6, 4))
+plt.subplot(2, 1, 1)
+plt.plot(x, np.sin(x))
+plt.subplot(2, 1, 2)
+plt.plot(x, np.cos(x))
+plt.axhline(0, linestyle=":")
+
+state_df = pd.DataFrame({
+    "panel": ["Top (subplot 1)", "Bottom (subplot 2)"],
+    "is_current_axes": [plt.gca() is a for a in fig.axes],
+    "line_count": [len(a.lines) for a in fig.axes]
+})
+plt.close(fig)
+state_df
+```
+
+###
+
+Matplotlib was originally conceived as a Python alternative for MATLAB users, and much of its syntax reflects that fact. Because `plt` routes every command to `plt.gca()`, creating the bottom panel switched the active axes and left the top panel with only `1` line while the bottom panel received `2` lines.
+
+### Exercise 5
+
+Rebuild that two-panel setup using the explicit object-oriented interface. Replace the code in the working chunk to create `fig, ax` as a `2`-row shared-x grid, plot `sin(x)` on `ax[0]` and `cos(x)` on `ax[1]`, add a dotted zero line directly to both `ax[0]` and `ax[1]`, and display a DataFrame with each panel label, object class name, and line count before closing `fig`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: exporting-figures-and-dual-plotting-interfaces-5
+#| echo: false
+learnr2::question(
+  "Rebuild that two-panel setup using the explicit object-oriented interface. Replace the code in the working chunk to create fig, ax as a 2-row shared-x grid, plot sin(x) on ax[0] and cos(x) on ax[1], add a dotted zero line directly to both ax[0] and ax[1], and display a DataFrame with each panel label, object class name, and line count before closing fig. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: exporting-figures-and-dual-plotting-interfaces-5-answer
+#| echo: true
+x = np.linspace(0, 2 * np.pi, 200)
+fig, ax = plt.subplots(2, 1, figsize=(6, 4), sharex=True)
+ax[0].plot(x, np.sin(x))
+ax[1].plot(x, np.cos(x))
+ax[0].axhline(0, linestyle=":")
+ax[1].axhline(0, linestyle=":")
+
+oo_df = pd.DataFrame({
+    "panel": ["ax[0]", "ax[1]"],
+    "axes_type": [type(a).__name__ for a in ax],
+    "line_count": [len(a.lines) for a in ax]
+})
+plt.close(fig)
+oo_df
+```
+
+###
+
+Rather than depending on some notion of an "active" figure or axes, in the object-oriented interface the plotting functions are *methods* of explicit `Figure` and `Axes` objects. Addressing `ax[0]` and `ax[1]` by index lets you modify any panel in any order, so both panels cleanly hold `2` `Line2D` artists.
+
+### Exercise 6
+
+Before plotting wave superposition across two full cycles, check the amplitudes numerically. Replace the code in the working chunk to evaluate `400` evenly spaced angles on `[0, 4π)` (`endpoint=False`) and display a three-row DataFrame comparing the minimum, maximum, and root-mean-square (`RMS`) amplitude of `sin(x)`, `cos(x)`, and `sin(x) + cos(x)`, rounded to `3` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: exporting-figures-and-dual-plotting-interfaces-6
+#| echo: false
+learnr2::question(
+  "Before plotting wave superposition across two full cycles, check the amplitudes numerically. Replace the code in the working chunk to evaluate 400 evenly spaced angles on [0, 4π) (endpoint=False) and display a three-row DataFrame comparing the minimum, maximum, and root-mean-square (RMS) amplitude of sin(x), cos(x), and sin(x) + cos(x), rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: exporting-figures-and-dual-plotting-interfaces-6-answer
+#| echo: true
+x = np.linspace(0, 4 * np.pi, 400, endpoint=False)
+waves = {
+    "sin(x)": np.sin(x),
+    "cos(x)": np.cos(x),
+    "sin(x) + cos(x)": np.sin(x) + np.cos(x),
+}
+pd.DataFrame([
+    {
+        "wave": name,
+        "minimum": round(float(vals.min()), 3),
+        "maximum": round(float(vals.max()), 3),
+        "rms": round(float(np.sqrt(np.mean(vals ** 2))), 3),
+    }
+    for name, vals in waves.items()
+])
+```
+
+###
+
+Even though `sin(x)` and `cos(x)` each reach `1.000`, their sum peaks at `1.414` (`√2`) rather than `2.000`, and its RMS amplitude rises from `0.707` (`1 / √2`) to `1.000`.
+
+### Exercise 7
+
+Locate where the combined wave hits its peak, zero crossing, and trough during the first cycle `[0, 2π]`. Replace the code in the working chunk to evaluate `401` points on `[0, 2π]` and display a three-row DataFrame reporting `x / π`, `sin(x)`, `cos(x)`, and `sin(x) + cos(x)` at the peak, first zero crossing, and trough, rounded to `3` decimal places (`2` places for `x / π`). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: exporting-figures-and-dual-plotting-interfaces-7
+#| echo: false
+learnr2::question(
+  "Locate where the combined wave hits its peak, zero crossing, and trough during the first cycle [0, 2π]. Replace the code in the working chunk to evaluate 401 points on [0, 2π] and display a three-row DataFrame reporting x / π, sin(x), cos(x), and sin(x) + cos(x) at the peak, first zero crossing, and trough, rounded to 3 decimal places (2 places for x / π). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: exporting-figures-and-dual-plotting-interfaces-7-answer
+#| echo: true
+x_cyc = np.linspace(0, 2 * np.pi, 401)
+y_sum = np.sin(x_cyc) + np.cos(x_cyc)
+i_max = int(np.argmax(y_sum))
+i_zero = int(np.argmin(np.abs(y_sum[:200])))
+i_min = int(np.argmin(y_sum))
+
+pd.DataFrame([
+    {
+        "feature": label,
+        "x_over_pi": round(float(x_cyc[idx] / np.pi), 2),
+        "sin_x": round(float(np.sin(x_cyc[idx])), 3),
+        "cos_x": round(float(np.cos(x_cyc[idx])), 3),
+        "sum_wave": round(float(y_sum[idx]), 3),
+    }
+    for label, idx in [("Peak", i_max), ("Zero crossing", i_zero), ("Trough", i_min)]
+])
+```
+
+###
+
+At `0.25π` radians (`45` degrees), `sin(x)` and `cos(x)` both equal `0.707` and reinforce to `1.414`, whereas at `0.75π` radians (`135` degrees) `0.707` and `-0.707` cancel completely to `0.000`.
+
+### Exercise 8
+
+In your own words, explain the difference between **Matplotlib**'s stateful MATLAB-style interface and its object-oriented `Figure` and `Axes` interface when building multi-panel plots.
+
+```{r}
+#| label: exporting-figures-and-dual-plotting-interfaces-8
+#| echo: false
+learnr2::question(
+  "In your own words, explain the difference between Matplotlib's stateful MATLAB-style interface and its object-oriented Figure and Axes interface when building multi-panel plots.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+The stateful `pyplot` interface tracks a single active figure and axes under the hood, applying every `plt` function call to whichever subplot was selected most recently. The object-oriented interface returns explicit `Figure` and `Axes` objects, letting you call plotting and styling methods directly on `ax[0]` or `ax[1]` in any order without losing track of state.
+
+###
+
+Notice that a few `pyplot` setter names gain a `set_` prefix on `Axes` objects, such as `ax.set_xlabel()`, `ax.set_ylim()`, and `ax.set_title()`.
+
+### Exercise 9
+
+Replace the code in the working chunk to draw a rough two-panel object-oriented line plot across `[0, 4π]`, showing `sin(x)` and `cos(x)` on the top panel and their sum `sin(x) + cos(x)` on the bottom panel with a shared x-axis. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: exporting-figures-and-dual-plotting-interfaces-9
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to draw a rough two-panel object-oriented line plot across [0, 4π], showing sin(x) and cos(x) on the top panel and their sum sin(x) + cos(x) on the bottom panel with a shared x-axis. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: exporting-figures-and-dual-plotting-interfaces-9-answer
+#| echo: true
+#| fig-alt: "Two-panel stacked line plot over 0 to 4 pi radians showing sine and cosine waves between -1 and 1 in the upper panel and their summed wave oscillating between -1.41 and 1.41 in the lower panel."
+x = np.linspace(0, 4 * np.pi, 401)
+fig, ax = plt.subplots(2, 1, figsize=(7, 4.4), sharex=True)
+ax[0].plot(x, np.sin(x), "-", label="sin(x)")
+ax[0].plot(x, np.cos(x), "--", label="cos(x)")
+ax[0].legend()
+
+ax[1].plot(x, np.sin(x) + np.cos(x), color="#2ca02c", label="sin(x) + cos(x)")
+ax[1].legend()
+plt.show()
+```
+
+###
+
+Sharing the horizontal axis (`sharex=True`) aligns every peak and zero crossing vertically so you can see how the two component waves combine at each angle.
+
+### Exercise 10
+
+Polish the two-panel object-oriented wave graphic in that working chunk for publication: label x-ticks in multiples of `π` (`0` through `4π`), add zero reference lines on both panels plus dotted `±1.41` (`±√2`) amplitude envelope lines on the bottom panel, add a Title-Case figure title, concise panel subtitles stating the phase-offset and `1.41` amplitude takeaways, human-readable axis labels, a `Source:` caption, light grids, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: exporting-figures-and-dual-plotting-interfaces-10
+#| echo: false
+learnr2::question(
+  "Polish the two-panel object-oriented wave graphic in that working chunk for publication: label x-ticks in multiples of π (0 through 4π), add zero reference lines on both panels plus dotted ±1.41 (±√2) amplitude envelope lines on the bottom panel, add a Title-Case figure title, concise panel subtitles stating the phase-offset and 1.41 amplitude takeaways, human-readable axis labels, a Source: caption, light grids, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: exporting-figures-and-dual-plotting-interfaces-10-answer
+#| echo: true
+#| fig-alt: "Finished two-panel line chart over 0 to 4 pi radians: the top panel shows sin(x) and cos(x) oscillating between -1.00 and +1.00 with a quarter-cycle offset, and the bottom panel shows their sum sin(x) + cos(x) bounded by dotted horizontal lines at -1.41 and +1.41."
+x = np.linspace(0, 4 * np.pi, 401)
+y_sum = np.sin(x) + np.cos(x)
+peak = float(np.sqrt(2))
+
+fig, ax = plt.subplots(2, 1, figsize=(7.4, 5.0), sharex=True)
+
+ax[0].plot(x, np.sin(x), color="#1f77b4", linewidth=2, label="Sine: sin(x)")
+ax[0].plot(x, np.cos(x), color="#ff7f0e", linewidth=2, linestyle="--", label="Cosine: cos(x)")
+ax[0].axhline(0, color="#666666", linewidth=0.9)
+ax[0].set_title("Component waves oscillate between -1.00 and +1.00 with a quarter-cycle phase offset", fontsize=9.5, color="#444444", pad=6)
+ax[0].set_ylabel("Amplitude")
+ax[0].set_ylim(-1.35, 1.35)
+ax[0].legend(frameon=False, loc="upper right", ncols=2)
+
+ax[1].plot(x, y_sum, color="#2ca02c", linewidth=2.2, label="Superposition: sin(x) + cos(x)")
+ax[1].axhline(0, color="#666666", linewidth=0.9)
+ax[1].axhline(peak, color="#555555", linewidth=1.1, linestyle=":", label="Envelope (±1.41)")
+ax[1].axhline(-peak, color="#555555", linewidth=1.1, linestyle=":")
+ax[1].set_title("Partial interference caps the combined wave amplitude at √2 ≈ 1.41 rather than 2.00", fontsize=9.5, color="#444444", pad=6)
+ax[1].set_xlabel("Phase Angle (radians)")
+ax[1].set_ylabel("Combined Amplitude")
+ax[1].set_ylim(-1.75, 1.75)
+ax[1].set_xticks(
+    [0, np.pi, 2 * np.pi, 3 * np.pi, 4 * np.pi],
+    ["0", "π", "2π", "3π", "4π"]
+)
+ax[1].legend(frameon=False, loc="upper right", ncols=2)
+
+for panel in ax:
+    panel.spines[["top", "right"]].set_visible(False)
+    panel.grid(True, alpha=0.3)
+
+fig.suptitle("Phase Offset and Superposition of Sine and Cosine Waves", fontsize=13, fontweight="bold", y=0.98)
+fig.text(0.01, 0.01, "Source: Analytic trigonometric evaluation across 401 evenly spaced angles on [0, 4π]", fontsize=8.5, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.94])
+plt.show()
+```
+
+###
+
+Iterating over `for panel in ax:` removes top and right spines and applies identical grid styling across every subplot in two lines of code, illustrating why explicit `Axes` arrays scale cleanly to multi-panel layouts.
+
+### Exercise 11
+
+Look at your finished two-panel wave graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: exporting-figures-and-dual-plotting-interfaces-11
+#| echo: false
+learnr2::question(
+  "Look at your finished two-panel wave graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This two-panel line chart plots phase angle from `0` to `4π` radians on a shared horizontal axis, showing `sin(x)` and `cos(x)` between `-1.00` and `+1.00` in the top panel and their sum `sin(x) + cos(x)` in the bottom panel. Because the two waves are offset by a quarter cycle, their sum peaks at `1.41` (`√2`) at `0.25π` and `2.25π` and crosses zero where the two components have equal magnitude and opposite signs.
+
+###
+
+Replacing raw radian decimals (`3.14`, `6.28`) with symbolic `π` tick labels makes periodic milestones readable without mental division.
+
+### Exercise 12
+
+Stage `work.qmd`, commit with the message below, and push to GitHub:
+
+```default
+Add object-oriented wave interference figure
+```
+
+In the bash Terminal, run `git log --oneline -3`.
+
+CP/CR.
+
+```{r}
+#| label: exporting-figures-and-dual-plotting-interfaces-12
+#| echo: false
+learnr2::question(
+  "Stage work.qmd, commit with the message \"Add object-oriented wave interference figure\", and push to GitHub. In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+intro-to-matplotlib $ git log --oneline -3
+9c41f2b Add object-oriented wave interference figure
+3e08a19 Initial setup with work.qmd and .gitignore
+```
+
+###
+
+Saving a commit after finishing your first figure creates a clean restore point before you add weather observations to `work.qmd`.
+
+## Daily temperature ranges in Seattle
+
+For simpler plots, the choice of which style to use is largely a matter of preference, but the object-oriented approach can become a necessity as plots become more complicated. This section applies **Matplotlib**'s object-oriented `Figure` and `Axes` methods to `365` daily weather observations from Seattle-Tacoma International Airport in `2014`, converting raw NOAA integer units to degrees Celsius and visualizing how daily temperature swings widen between winter and summer.
+
+### Exercise 1
+
+Download `Seattle2014.csv` from `https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/boolean-arrays-and-masks/data/Seattle2014.csv` and save it as `data/Seattle2014.csv`. In the bash Terminal, run `ls data`.
+
+CP/CR.
+
+```{r}
+#| label: daily-temperature-ranges-in-seattle-1
+#| echo: false
+learnr2::question(
+  "Download Seattle2014.csv from https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/boolean-arrays-and-masks/data/Seattle2014.csv and save it as data/Seattle2014.csv. In the bash Terminal, run ls data. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+intro-to-matplotlib $ ls data
+Seattle2014.csv
+```
+
+###
+
+`Seattle2014.csv` contains daily `2014` Global Historical Climatology Network (`GHCN-Daily`) meteorological records from Seattle-Tacoma International Airport.
+
+### Exercise 2
+
+Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 wave plot chunk intact above it) that reads `data/Seattle2014.csv` with **pandas** and prints its shape alongside the first five rows of `DATE`, `PRCP`, `TMAX`, `TMIN`, and `SNOW`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: daily-temperature-ranges-in-seattle-2
+#| echo: false
+learnr2::question(
+  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 wave plot chunk intact above it) that reads data/Seattle2014.csv with pandas and prints its shape alongside the first five rows of DATE, PRCP, TMAX, TMIN, and SNOW. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: daily-temperature-ranges-in-seattle-2-answer
+#| echo: true
+seattle = pd.read_csv("data/Seattle2014.csv")
+print("Shape:", seattle.shape)
+seattle[["DATE", "PRCP", "TMAX", "TMIN", "SNOW"]].head(5)
+```
+
+###
+
+Look closely at those early-January integers: `DATE` is stored as an eight-digit integer (`20140101`), and `TMAX` values of `72` and `106` are **tenths of degrees Celsius** (`7.2` °C and `10.6` °C) rather than Fahrenheit or whole degrees Celsius!
+
+### Exercise 3
+
+Audit the numeric columns for missing-value sentinels and unit ranges before transforming anything. Replace the code in this second chunk to print the raw integer minimum and maximum of `TMAX` and `TMIN` alongside a table counting how many days equal NOAA's `-9999` missing-value sentinel in every numeric column where `-9999` occurs. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: daily-temperature-ranges-in-seattle-3
+#| echo: false
+learnr2::question(
+  "Audit the numeric columns for missing-value sentinels and unit ranges before transforming anything. Replace the code in this second chunk to print the raw integer minimum and maximum of TMAX and TMIN alongside a table counting how many days equal NOAA's -9999 missing-value sentinel in every numeric column where -9999 occurs. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: daily-temperature-ranges-in-seattle-3-answer
+#| echo: true
+seattle = pd.read_csv("data/Seattle2014.csv")
+print("Raw TMAX min/max:", (int(seattle["TMAX"].min()), int(seattle["TMAX"].max())))
+print("Raw TMIN min/max:", (int(seattle["TMIN"].min()), int(seattle["TMIN"].max())))
+num_cols = seattle.select_dtypes(include="number").columns
+sentinels = (seattle[num_cols] == -9999).sum()
+sentinels[sentinels > 0].rename("neg9999_days").to_frame()
+```
+
+###
+
+Seven auxiliary snow, wind, and weather-flag columns use `-9999` to mark missing days, whereas `TMAX` (`-16` to `356`) and `TMIN` (`-60` to `178`) are complete across all `365` days. Plotting raw `TMAX` without dividing by `10` would falsely report `356` °C summer temperatures.
+
+### Exercise 4
+
+Replace the code in that chunk to parse `DATE` into **pandas** timestamps, divide `TMAX` and `TMIN` by `10.0` to obtain `tmax_c` and `tmin_c` in degrees Celsius, compute the daily temperature span `span_c = tmax_c - tmin_c`, and display a three-row summary DataFrame (`Daily High`, `Daily Low`, `Daily Span`) with mean, median, minimum, and maximum rounded to `1` decimal place. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: daily-temperature-ranges-in-seattle-4
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk to parse DATE into pandas timestamps, divide TMAX and TMIN by 10.0 to obtain tmax_c and tmin_c in degrees Celsius, compute the daily temperature span span_c = tmax_c - tmin_c, and display a three-row summary DataFrame (Daily High, Daily Low, Daily Span) with mean, median, minimum, and maximum rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: daily-temperature-ranges-in-seattle-4-answer
+#| echo: true
+seattle = pd.read_csv("data/Seattle2014.csv")
+dates = pd.to_datetime(seattle["DATE"].astype(str), format="%Y%m%d")
+tmax_c = seattle["TMAX"] / 10.0
+tmin_c = seattle["TMIN"] / 10.0
+span_c = tmax_c - tmin_c
+
+pd.DataFrame([
+    {
+        "series": label,
+        "mean_c": round(float(s.mean()), 1),
+        "median_c": round(float(s.median()), 1),
+        "min_c": round(float(s.min()), 1),
+        "max_c": round(float(s.max()), 1),
+    }
+    for label, s in [("Daily High", tmax_c), ("Daily Low", tmin_c), ("Daily Span", span_c)]
+])
+```
+
+###
+
+Across `2014`, Seattle daily highs averaged `17.0` °C (spanning `-1.6` °C to `35.6` °C), daily lows averaged `8.7` °C (`-6.0` °C to `17.8` °C), and the within-day temperature swing averaged `8.3` °C.
+
+### Exercise 5
+
+Pinpoint the exact calendar dates behind those annual extremes. Replace the code in that chunk to display a four-row DataFrame identifying the date, `tmax_c`, `tmin_c`, `span_c`, and rainfall in millimeters (`PRCP / 10.0`) for the year's coldest low, hottest high, narrowest daily span, and widest daily span. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: daily-temperature-ranges-in-seattle-5
+#| echo: false
+learnr2::question(
+  "Pinpoint the exact calendar dates behind those annual extremes. Replace the code in that chunk to display a four-row DataFrame identifying the date, tmax_c, tmin_c, span_c, and rainfall in millimeters (PRCP / 10.0) for the year's coldest low, hottest high, narrowest daily span, and widest daily span. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: daily-temperature-ranges-in-seattle-5-answer
+#| echo: true
+seattle = pd.read_csv("data/Seattle2014.csv")
+daily = pd.DataFrame({
+    "date": pd.to_datetime(seattle["DATE"].astype(str), format="%Y%m%d").dt.strftime("%Y-%m-%d"),
+    "tmax_c": seattle["TMAX"] / 10.0,
+    "tmin_c": seattle["TMIN"] / 10.0,
+    "span_c": (seattle["TMAX"] - seattle["TMIN"]) / 10.0,
+    "rain_mm": seattle["PRCP"] / 10.0,
+})
+pd.DataFrame([
+    {"record": "Coldest low", **daily.loc[daily["tmin_c"].idxmin()].to_dict()},
+    {"record": "Hottest high", **daily.loc[daily["tmax_c"].idxmax()].to_dict()},
+    {"record": "Narrowest span", **daily.loc[daily["span_c"].idxmin()].to_dict()},
+    {"record": "Widest span", **daily.loc[daily["span_c"].idxmax()].to_dict()},
+])
+```
+
+###
+
+Temperatures stayed almost flat on January 13 (`10.6` °C high vs. `10.0` °C low, a `0.6` °C span), plunged to `-6.0` °C during a rare Arctic outbreak on February 6, surged `18.8` °C in a single day on July 1 (`15.6` °C to `34.4` °C), and peaked at `35.6` °C on August 11.
+
+### Exercise 6
+
+Count how often Seattle crossed freezing and summer-heat thresholds in `2014`. Replace the code in that chunk to display a four-row DataFrame with day counts and percentages of the `365`-day year (`1` decimal place) for freezing lows (`tmin_c < 0`), freezing highs (`tmax_c < 0`), warm highs (`tmax_c >= 25`), and hot highs (`tmax_c >= 30`). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: daily-temperature-ranges-in-seattle-6
+#| echo: false
+learnr2::question(
+  "Count how often Seattle crossed freezing and summer-heat thresholds in 2014. Replace the code in that chunk to display a four-row DataFrame with day counts and percentages of the 365-day year (1 decimal place) for freezing lows (tmin_c < 0), freezing highs (tmax_c < 0), warm highs (tmax_c >= 25), and hot highs (tmax_c >= 30). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: daily-temperature-ranges-in-seattle-6-answer
+#| echo: true
+seattle = pd.read_csv("data/Seattle2014.csv")
+tmax_c = seattle["TMAX"] / 10.0
+tmin_c = seattle["TMIN"] / 10.0
+
+masks = [
+    ("Freezing low (< 0 °C)", tmin_c < 0),
+    ("Freezing high (< 0 °C)", tmax_c < 0),
+    ("Warm high (>= 25 °C)", tmax_c >= 25),
+    ("Hot high (>= 30 °C)", tmax_c >= 30),
+]
+pd.DataFrame([
+    {
+        "condition": label,
+        "days": int(mask.sum()),
+        "pct_of_year": round(float(mask.mean() * 100), 1),
+    }
+    for label, mask in masks
+])
+```
+
+###
+
+Puget Sound's maritime climate moderated both extremes: overnight lows dipped below `0` °C on `18` days (`4.9%` of the year) with only `2` sub-freezing afternoons (`0.5%`), while `17` afternoons (`4.7%`) reached `30` °C or higher.
+
+### Exercise 7
+
+Test how rain and cloud cover compress the daily temperature swing. Replace the code in that chunk to split the `365` days into dry days (`PRCP == 0`) and rainy days (`PRCP > 0`), displaying each group's day count, mean high (`°C`), mean low (`°C`), and mean daily span (`°C`) rounded to `1` decimal place. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: daily-temperature-ranges-in-seattle-7
+#| echo: false
+learnr2::question(
+  "Test how rain and cloud cover compress the daily temperature swing. Replace the code in that chunk to split the 365 days into dry days (PRCP == 0) and rainy days (PRCP > 0), displaying each group's day count, mean high (°C), mean low (°C), and mean daily span (°C) rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: daily-temperature-ranges-in-seattle-7-answer
+#| echo: true
+seattle = pd.read_csv("data/Seattle2014.csv")
+(
+    pd.DataFrame({
+        "day_type": np.where(seattle["PRCP"] > 0, "Rainy (PRCP > 0)", "Dry (PRCP == 0)"),
+        "tmax_c": seattle["TMAX"] / 10.0,
+        "tmin_c": seattle["TMIN"] / 10.0,
+        "span_c": (seattle["TMAX"] - seattle["TMIN"]) / 10.0,
+    })
+    .groupby("day_type", as_index=False)
+    .agg(
+        days=("span_c", "count"),
+        mean_high_c=("tmax_c", lambda s: round(float(s.mean()), 1)),
+        mean_low_c=("tmin_c", lambda s: round(float(s.mean()), 1)),
+        mean_span_c=("span_c", lambda s: round(float(s.mean()), 1)),
+    )
+)
+```
+
+###
+
+Overnight lows barely differed between the `215` dry days (`9.0` °C) and `150` rainy days (`8.1` °C), yet afternoon highs averaged `4.9` °C warmer on dry days (`19.0` °C vs. `14.1` °C), widening the average diurnal span from `5.9` °C to `10.0` °C!
+
+### Exercise 8
+
+Summarize the seasonal pattern month by month before plotting. Replace the code in that chunk to group the `365` days by calendar month (`1` to `12`) and display each month's day count, mean high (`°C`), mean low (`°C`), mean daily span (`°C`), and rainy-day count (`PRCP > 0`), rounding temperature means to `1` decimal place. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: daily-temperature-ranges-in-seattle-8
+#| echo: false
+learnr2::question(
+  "Summarize the seasonal pattern month by month before plotting. Replace the code in that chunk to group the 365 days by calendar month (1 to 12) and display each month's day count, mean high (°C), mean low (°C), mean daily span (°C), and rainy-day count (PRCP > 0), rounding temperature means to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: daily-temperature-ranges-in-seattle-8-answer
+#| echo: true
+seattle = pd.read_csv("data/Seattle2014.csv")
+dates = pd.to_datetime(seattle["DATE"].astype(str), format="%Y%m%d")
+(
+    pd.DataFrame({
+        "month": dates.dt.month,
+        "tmax_c": seattle["TMAX"] / 10.0,
+        "tmin_c": seattle["TMIN"] / 10.0,
+        "span_c": (seattle["TMAX"] - seattle["TMIN"]) / 10.0,
+        "rainy": seattle["PRCP"] > 0,
+    })
+    .groupby("month", as_index=False)
+    .agg(
+        days=("span_c", "count"),
+        mean_high_c=("tmax_c", lambda s: round(float(s.mean()), 1)),
+        mean_low_c=("tmin_c", lambda s: round(float(s.mean()), 1)),
+        mean_span_c=("span_c", lambda s: round(float(s.mean()), 1)),
+        rainy_days=("rainy", "sum"),
+    )
+)
+```
+
+###
+
+Overcast winter months like January and December averaged just `5.5` °C of daily temperature swing across `13` to `15` rainy days, whereas dry July had only `2` rainy days and more than doubled its average daily swing to `12.5` °C (`26.9` °C mean high vs. `14.4` °C mean low).
+
+### Exercise 9
+
+Replace the code in the working chunk to draw a rough object-oriented plot of Seattle's daily high and low temperatures in degrees Celsius across `2014`, shading the daily band between `tmin_c` and `tmax_c`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: daily-temperature-ranges-in-seattle-9
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to draw a rough object-oriented plot of Seattle's daily high and low temperatures in degrees Celsius across 2014, shading the daily band between tmin_c and tmax_c. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: daily-temperature-ranges-in-seattle-9-answer
+#| echo: true
+#| fig-alt: "Rough seasonal ribbon and line plot of daily high and low temperatures in degrees Celsius at Seattle-Tacoma Airport across all 365 days of 2014, rising from winter lows near -6 degrees Celsius to summer highs above 35 degrees Celsius."
+seattle = pd.read_csv("data/Seattle2014.csv")
+dates = pd.to_datetime(seattle["DATE"].astype(str), format="%Y%m%d")
+tmax_c = seattle["TMAX"] / 10.0
+tmin_c = seattle["TMIN"] / 10.0
+
+fig, ax = plt.subplots(figsize=(7.2, 4.2))
+ax.fill_between(dates, tmin_c, tmax_c, alpha=0.3, label="Daily Range")
+ax.plot(dates, tmax_c, linewidth=1, label="Daily High")
+ax.plot(dates, tmin_c, linewidth=1, label="Daily Low")
+ax.set_ylabel("Temperature (°C)")
+ax.legend()
+plt.show()
+```
+
+###
+
+Shading the vertical interval between `tmin_c` and `tmax_c` turns two jagged daily series into a continuous seasonal envelope whose thickness directly shows diurnal variability.
+
+### Exercise 10
+
+Polish the Seattle temperature graphic in that working chunk into a finished chart: shade the daily `[tmin_c, tmax_c]` range as a soft ribbon, overlay `14`-day centered rolling-mean curves for daily highs and lows, add a dashed horizontal `0` °C freezing reference line, format x-axis ticks as three-letter month abbreviations (`Jan` through `Dec`), and supply a Title-Case title, a takeaway subtitle citing the `5.5` °C January to `12.5` °C July span widening, human-readable axis labels with units, a `Source:` caption, a subtle grid, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: daily-temperature-ranges-in-seattle-10
+#| echo: false
+learnr2::question(
+  "Polish the Seattle temperature graphic in that working chunk into a finished chart: shade the daily [tmin_c, tmax_c] range as a soft ribbon, overlay 14-day centered rolling-mean curves for daily highs and lows, add a dashed horizontal 0 °C freezing reference line, format x-axis ticks as three-letter month abbreviations (Jan through Dec), and supply a Title-Case title, a takeaway subtitle citing the 5.5 °C January to 12.5 °C July span widening, human-readable axis labels with units, a Source: caption, a subtle grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: daily-temperature-ranges-in-seattle-10-answer
+#| echo: true
+#| fig-alt: "Finished seasonal temperature chart for Seattle-Tacoma Airport in 2014 showing a shaded daily min-max temperature band, 14-day rolling mean high and low curves, and a dashed 0 degrees Celsius freezing line, illustrating daily swings widening from 5.5 degrees Celsius in January to 12.5 degrees Celsius in July."
+seattle = pd.read_csv("data/Seattle2014.csv")
+dates = pd.to_datetime(seattle["DATE"].astype(str), format="%Y%m%d")
+tmax_c = seattle["TMAX"] / 10.0
+tmin_c = seattle["TMIN"] / 10.0
+
+fig, ax = plt.subplots(figsize=(7.6, 4.6))
+ax.fill_between(dates, tmin_c, tmax_c, color="#9ecae1", alpha=0.55, label="Daily Min-Max Range")
+ax.plot(
+    dates,
+    tmax_c.rolling(14, center=True, min_periods=7).mean(),
+    color="#c0392b",
+    linewidth=2.1,
+    label="14-Day Mean High"
+)
+ax.plot(
+    dates,
+    tmin_c.rolling(14, center=True, min_periods=7).mean(),
+    color="#1f5a96",
+    linewidth=2.1,
+    label="14-Day Mean Low"
+)
+ax.axhline(0, color="#555555", linewidth=1.0, linestyle="--", label="Freezing (0 °C)")
+
+ax.xaxis.set_major_locator(mdates.MonthLocator())
+ax.xaxis.set_major_formatter(mdates.DateFormatter("%b"))
+fig.suptitle("Daily Temperature Range at Seattle-Tacoma Airport in 2014", fontsize=13, fontweight="bold", y=0.98)
+ax.set_title("Daily swings widen from 5.5 °C in overcast January to 12.5 °C in dry July (extremes -6.0 °C to 35.6 °C)", fontsize=9.4, color="#444444", pad=10)
+ax.set_xlabel("Month of 2014")
+ax.set_ylabel("Temperature (°C)")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, alpha=0.3)
+ax.legend(frameon=False, loc="upper left", ncols=2)
+fig.text(0.01, 0.01, "Source: NOAA GHCN-Daily Seattle-Tacoma International Airport (Seattle2014.csv, n = 365 days)", fontsize=8.5, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Combining `ax.fill_between()`, two smoothed `14`-day trend lines, and `ax.xaxis` date locators on a single `Axes` object preserves daily extremes like the `-6.0` °C February freeze and `35.6` °C August peak without letting day-to-day noise obscure the seasonal widening.
+
+### Exercise 11
+
+Look at your finished Seattle temperature range graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: daily-temperature-ranges-in-seattle-11
+#| echo: false
+learnr2::question(
+  "Look at your finished Seattle temperature range graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This chart plots daily temperature ranges in degrees Celsius across all `365` days of `2014` at Seattle-Tacoma Airport, pairing a shaded daily min-max ribbon with `14`-day rolling mean high and low curves and a `0` °C freezing line. Both temperatures and daily swings peak in summer, widening from an average `5.5` °C span in overcast January (with a brief February dip to `-6.0` °C) to `12.5` °C in dry July and an annual high of `35.6` °C in August.
+
+###
+
+Attaching `MonthLocator()` and `DateFormatter("%b")` to `ax.xaxis` ticks calendar month boundaries cleanly instead of placing arbitrary day offsets along the horizontal axis.
+
+## Summary
+
+This tutorial covered [Visualization with Matplotlib](https://jakevdp.github.io/PythonDataScienceHandbook/04.00-introduction-to-matplotlib.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **Matplotlib** exports figures across raster and vector file formats, how its stateful MATLAB-style interface differs from its explicit object-oriented `Figure` and `Axes` interface, and how to visualize daily temperature ranges from **NumPy** arrays and **pandas** tables.
+
+For further reading, consult the [Matplotlib Quick Start Guide](https://matplotlib.org/stable/users/explain/quick_start.html) on the anatomy of `Figure` and `Axes` objects, and the [Matplotlib Axes API Reference](https://matplotlib.org/stable/api/axes_api.html) for the complete catalog of object-oriented plotting, spine, and tick methods.
+
+Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
+
+### Exercise 1
+
+Render `work.qmd` one last time and inspect `work.html` in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub.
+
+Open your `intro-to-matplotlib` repo on GitHub, click `work.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render work.qmd one last time and inspect work.html in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub. Open your intro-to-matplotlib repo on GitHub, click work.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-username/intro-to-matplotlib/blob/main/work.qmd
+```
+
+###
+
+Linking directly to `work.qmd` on GitHub preserves the reproducible Python code behind both **Matplotlib** graphics.
+
+### Exercise 2
+
+Publish `work.qmd` to GitHub Pages by running this command in the bash Terminal:
+
+```bash
+quarto publish gh-pages work.qmd
+```
+
+Paste the published URL of your page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish work.qmd to GitHub Pages by running quarto publish gh-pages work.qmd in the bash Terminal. Paste the published URL of your page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-username.github.io/intro-to-matplotlib/work.html
+```
+
+###
+
+Publishing `work.qmd` shares your wave-interference and Seattle temperature graphics as a standalone web page anyone can read in a browser.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "intro-to-matplotlib")
+```

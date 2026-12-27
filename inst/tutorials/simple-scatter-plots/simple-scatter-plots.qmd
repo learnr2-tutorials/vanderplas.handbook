@@ -1,0 +1,1229 @@
+---
+title: "Simple Scatter Plots"
+subtitle: "Marker shorthand in Matplotlib line plots, data-mapped point sizes and colors, rendering speed at scale, and four-variable iris graphics."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 31
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(out.width = "90%")
+library(reticulate)
+```
+
+```{python}
+#| label: setup-py
+#| include: false
+from time import perf_counter
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from matplotlib.colors import to_hex
+from matplotlib.markers import MarkerStyle
+from sklearn.datasets import load_iris
+
+iris = load_iris()
+iris_df = pd.DataFrame(iris.data, columns=iris.feature_names).assign(
+    species=[iris.target_names[i].title() for i in iris.target]
+)
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Simple Scatter Plots](https://jakevdp.github.io/PythonDataScienceHandbook/04.02-simple-scatter-plots.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[Matplotlib](https://matplotlib.org/stable/)** draws uniform point markers with `ax.plot()` and data-driven point sizes and colors with `ax.scatter()`, why uniform markers render faster across **[NumPy](https://numpy.org/doc/stable/)** arrays of tens of thousands of points, and how **[pandas](https://pandas.pydata.org/docs/)** and **[Scikit-Learn](https://scikit-learn.org/stable/)** support four-variable scatter graphics on botanical measurements. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `simple-scatter-plots`. If you are not, create one and then connect to it.
+
+Create a new file, `work.qmd`, with the title `"Simple Scatter Plots"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render work.qmd
+```
+
+Open `work.html` with Live Server (right-click it in the Explorer -> **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `work_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named simple-scatter-plots. If you are not, create one and then connect to it. Create a new file, work.qmd, with the title \"Simple Scatter Plots\" and your name as the author. In a bash Terminal, render it: quarto render work.qmd Open work.html with Live Server (right-click it in the Explorer -> Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with work_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+work_files
+```
+
+###
+
+Another commonly used plot type is the simple scatter plot, a close cousin of the line plot. Listing `work_files` in `.gitignore` keeps Quarto's generated HTML asset folder out of Git history.
+
+### Exercise 2
+
+Add a Python code chunk to `work.qmd` that imports `perf_counter` from `time`, `numpy as np`, `pandas as pd`, `matplotlib.pyplot as plt`, `to_hex` from `matplotlib.colors`, `MarkerStyle` from `matplotlib.markers`, and `load_iris` from `sklearn.datasets`. Add `execute: echo: false` to the YAML header so code stays hidden in `work.html`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a Python code chunk to work.qmd that imports perf_counter from time, numpy as np, pandas as pd, matplotlib.pyplot as plt, to_hex from matplotlib.colors, MarkerStyle from matplotlib.markers, and load_iris from sklearn.datasets. Add execute: echo: false to the YAML header so code stays hidden in work.html. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+from time import perf_counter
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from matplotlib.colors import to_hex
+from matplotlib.markers import MarkerStyle
+from sklearn.datasets import load_iris
+```
+
+###
+
+Instead of points being joined by line segments, here the points are represented individually with a dot, circle, or other shape. Importing timing, array, table, plotting, and dataset tools in one setup chunk makes them ready for every later chunk in `work.qmd`.
+
+## Marker shorthand and rendering speed
+
+**Matplotlib** provides two distinct scatter-plotting entry points: `ax.plot()` stamps one identical glyph across every coordinate pair, whereas `ax.scatter()` constructs a collection that can vary marker area and color point by point. Just as you can specify options such as `'-'` or `'--'` to control the line style, the marker style has its own set of short string codes.
+
+### Exercise 1
+
+Add a new Python code chunk to `work.qmd` that generates `30` evenly spaced `x` values from `0` to `10`, computes the sine of each value as `y`, and prints the grid step size alongside a five-row DataFrame of the first five `(x, y)` pairs rounded to `3` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: marker-shorthand-and-rendering-speed-1
+#| echo: false
+learnr2::question(
+  "Add a new Python code chunk to work.qmd that generates 30 evenly spaced x values from 0 to 10, computes the sine of each value as y, and prints the grid step size alongside a five-row DataFrame of the first five (x, y) pairs rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: marker-shorthand-and-rendering-speed-1-answer
+#| echo: true
+x = np.linspace(0, 10, 30)
+y = np.sin(x)
+print("Step size:", round(float(x[1] - x[0]), 4))
+pd.DataFrame({"x": x[:5].round(3), "sin_x": y[:5].round(3)})
+```
+
+###
+
+Dividing the `[0, 10]` interval into `30` endpoints spaces adjacent `x` values by `10 / 29 = 0.3448`, wide enough that individual markers stay visibly separated along the sine wave.
+
+### Exercise 2
+
+Replace the code in that working chunk to pass four compact format strings (`"o"`, `"-ok"`, `"--sr"`, and `":^b"`) to `ax.plot()` on `(x, y)`, close the temporary figure, and display a four-row DataFrame reporting each returned artist's class name, marker code, line style, and hex color. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: marker-shorthand-and-rendering-speed-2
+#| echo: false
+learnr2::question(
+  "Replace the code in that working chunk to pass four compact format strings (\"o\", \"-ok\", \"--sr\", and \":^b\") to ax.plot() on (x, y), close the temporary figure, and display a four-row DataFrame reporting each returned artist's class name, marker code, line style, and hex color. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: marker-shorthand-and-rendering-speed-2-answer
+#| echo: true
+x = np.linspace(0, 10, 30)
+y = np.sin(x)
+fig, ax = plt.subplots()
+rows = []
+for fmt in ["o", "-ok", "--sr", ":^b"]:
+    (ln,) = ax.plot(x, y, fmt)
+    rows.append({
+        "format_code": fmt,
+        "artist_class": type(ln).__name__,
+        "marker": ln.get_marker(),
+        "linestyle": ln.get_linestyle(),
+        "hex_color": to_hex(ln.get_color())
+    })
+plt.close(fig)
+pd.DataFrame(rows)
+```
+
+###
+
+Passing `"o"` without a line code sets `linestyle` to `"None"` on a `Line2D` artist, suppressing connecting segments while keeping default cycle blue (`#1f77b4`), whereas `"-ok"`, `"--sr"`, and `":^b"` bundle line style, marker shape, and color into three or four characters.
+
+### Exercise 3
+
+Not all marker symbols accept an interior fill color. Replace the code in the working chunk to inspect six common marker codes (`"o"`, `"s"`, `"^"`, `"d"`, `"x"`, and `"+"`) with `MarkerStyle()`, printing a DataFrame with each symbol's code, whether it is filled, and how many path vertices define its outline. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: marker-shorthand-and-rendering-speed-3
+#| echo: false
+learnr2::question(
+  "Not all marker symbols accept an interior fill color. Replace the code in the working chunk to inspect six common marker codes (\"o\", \"s\", \"^\", \"d\", \"x\", and \"+\") with MarkerStyle(), printing a DataFrame with each symbol's code, whether it is filled, and how many path vertices define its outline. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: marker-shorthand-and-rendering-speed-3-answer
+#| echo: true
+pd.DataFrame([
+    {
+        "code": sym,
+        "filled": MarkerStyle(sym).is_filled(),
+        "path_vertices": len(MarkerStyle(sym).get_path().vertices)
+    }
+    for sym in ["o", "s", "^", "d", "x", "+"]
+])
+```
+
+###
+
+Closed shapes (`"o"`, `"s"`, `"^"`, and `"d"`) have `filled = True` (`26`, `5`, `4`, and `5` vertices), whereas stroke-only crosses (`"x"` and `"+"`) have `filled = False` and ignore interior fill settings.
+
+### Exercise 4
+
+Replace the code in the working chunk to style a pentagon-marked sine curve on `ax.plot()` with format `"-p"`, gray line color, marker size `15`, line width `3`, white interior fill, gray marker border, and border width `2`, printing a one-row DataFrame of the resulting `Line2D` marker attributes before closing the figure. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: marker-shorthand-and-rendering-speed-4
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to style a pentagon-marked sine curve on ax.plot() with format \"-p\", gray line color, marker size 15, line width 3, white interior fill, gray marker border, and border width 2, printing a one-row DataFrame of the resulting Line2D marker attributes before closing the figure. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: marker-shorthand-and-rendering-speed-4-answer
+#| echo: true
+x = np.linspace(0, 10, 30)
+y = np.sin(x)
+fig, ax = plt.subplots()
+(ln,) = ax.plot(
+    x, y, "-p",
+    color="gray",
+    markersize=15,
+    linewidth=3,
+    markerfacecolor="white",
+    markeredgecolor="gray",
+    markeredgewidth=2
+)
+plt.close(fig)
+pd.DataFrame({
+    "marker": [ln.get_marker()],
+    "diameter_pt": [float(ln.get_markersize())],
+    "face_color": [ln.get_markerfacecolor()],
+    "edge_color": [ln.get_markeredgecolor()],
+    "edge_width_pt": [float(ln.get_markeredgewidth())]
+})
+```
+
+###
+
+Pairing a white `markerfacecolor` with a `2.0` pt `markeredgecolor` ring keeps connected line segments from cutting visually across the center of each `15.0` pt pentagon.
+
+### Exercise 5
+
+**Matplotlib** measures marker size differently in `ax.plot()` and `ax.scatter()`. Replace the code in the working chunk to compare `ax.plot()` with `markersize=10` against `ax.scatter()` with `s=100` on two points, printing a two-row DataFrame showing each artist's class, raw stored size parameter, and equivalent marker area in square points. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: marker-shorthand-and-rendering-speed-5
+#| echo: false
+learnr2::question(
+  "Matplotlib measures marker size differently in ax.plot() and ax.scatter(). Replace the code in the working chunk to compare ax.plot() with markersize=10 against ax.scatter() with s=100 on two points, printing a two-row DataFrame showing each artist's class, raw stored size parameter, and equivalent marker area in square points. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: marker-shorthand-and-rendering-speed-5-answer
+#| echo: true
+fig, ax = plt.subplots()
+(ln,) = ax.plot([0, 1], [0, 1], "o", markersize=10)
+sc = ax.scatter([0, 1], [0, 1], s=100)
+plt.close(fig)
+pd.DataFrame({
+    "call": ["ax.plot(markersize=10)", "ax.scatter(s=100)"],
+    "artist_class": [type(ln).__name__, type(sc).__name__],
+    "raw_size_value": [float(ln.get_markersize()), float(sc.get_sizes()[0])],
+    "area_pt2": [float(ln.get_markersize() ** 2), float(sc.get_sizes()[0])]
+})
+```
+
+###
+
+In `ax.plot()`, `markersize=10` sets linear width (`10.0` pt), whereas `ax.scatter()` takes `s=100` in square points (`10.0 ** 2 = 100.0` $\text{pt}^2$) so visual area scales proportionally with a numeric variable.
+
+### Exercise 6
+
+Test what happens when you map a `100`-element size array onto points. Replace the code in the working chunk to draw `100` standard-normal `(x, y)` coordinates, `100` uniform `[0, 1)` color values, and `100` uniform `[0, 1000)` marker areas with seed `0`, catch the `TypeError` raised when drawing `ax.plot()` with that size array, and print summary statistics of the `PathCollection` created by `ax.scatter()` at `0.3` opacity. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: marker-shorthand-and-rendering-speed-6
+#| echo: false
+learnr2::question(
+  "Test what happens when you map a 100-element size array onto points. Replace the code in the working chunk to draw 100 standard-normal (x, y) coordinates, 100 uniform [0, 1) color values, and 100 uniform [0, 1000) marker areas with seed 0, catch the TypeError raised when drawing ax.plot() with that size array, and print summary statistics of the PathCollection created by ax.scatter() at 0.3 opacity. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: marker-shorthand-and-rendering-speed-6-answer
+#| echo: true
+rng = np.random.default_rng(0)
+rx = rng.normal(size=100)
+ry = rng.normal(size=100)
+colors = rng.random(100)
+sizes = 1000 * rng.random(100)
+
+fig, ax = plt.subplots()
+try:
+    ax.plot(rx, ry, "o", markersize=sizes)
+    fig.canvas.draw()
+except TypeError as err:
+    print("ax.plot() error:", type(err).__name__, "-", err)
+plt.close(fig)
+
+fig, ax = plt.subplots()
+sc = ax.scatter(rx, ry, c=colors, s=sizes, alpha=0.3)
+plt.close(fig)
+pd.DataFrame({
+    "n_points": [len(sc.get_sizes())],
+    "min_area_pt2": [round(float(sc.get_sizes().min()), 1)],
+    "median_area_pt2": [round(float(np.median(sc.get_sizes())), 1)],
+    "max_area_pt2": [round(float(sc.get_sizes().max()), 1)],
+    "alpha": [sc.get_alpha()]
+})
+```
+
+###
+
+The primary difference of `plt.scatter` from `plt.plot` is that it can be used to create scatter plots where the properties of each individual point (size, face color, edge color, etc.) can be individually controlled or mapped to data. While `ax.plot()` raises a `TypeError` on a `100`-element `markersize` array, `ax.scatter()` stores areas spanning `12.1` to `997.0` $\text{pt}^2$ (median `516.0` $\text{pt}^2$) at `0.3` opacity.
+
+### Exercise 7
+
+Before sweeping sample sizes, isolate what drives rendering time at `10,000` points. Replace the code in the working chunk to time `fig.canvas.draw()` on a warmed-up `50`-DPI canvas (`figsize=(3.2, 2.4)`, fixed `[-4, 4]` axes, seed `42`) across three calls: `ax.plot()` with `markersize=3`, `ax.scatter()` with scalar `s=9`, and `ax.scatter()` with per-point `s` (`6` to `24`) and `c` arrays, removing each artist after timing and printing the three render times in milliseconds. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: marker-shorthand-and-rendering-speed-7
+#| echo: false
+learnr2::question(
+  "Before sweeping sample sizes, isolate what drives rendering time at 10,000 points. Replace the code in the working chunk to time fig.canvas.draw() on a warmed-up 50-DPI canvas (figsize=(3.2, 2.4), fixed [-4, 4] axes, seed 42) across three calls: ax.plot() with markersize=3, ax.scatter() with scalar s=9, and ax.scatter() with per-point s (6 to 24) and c arrays, removing each artist after timing and printing the three render times in milliseconds. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: marker-shorthand-and-rendering-speed-7-answer
+#| echo: true
+rng = np.random.default_rng(42)
+x10 = rng.normal(size=10_000)
+y10 = rng.normal(size=10_000)
+s10 = 6 + 18 * rng.random(10_000)
+c10 = rng.random(10_000)
+
+fig, ax = plt.subplots(figsize=(3.2, 2.4), dpi=50)
+ax.set_xlim(-4, 4)
+ax.set_ylim(-4, 4)
+fig.canvas.draw()
+
+t0 = perf_counter()
+(ln,) = ax.plot(x10, y10, "o", markersize=3)
+fig.canvas.draw()
+ms_plot = (perf_counter() - t0) * 1000
+ln.remove()
+
+t0 = perf_counter()
+sc_const = ax.scatter(x10, y10, s=9)
+fig.canvas.draw()
+ms_const = (perf_counter() - t0) * 1000
+sc_const.remove()
+
+t0 = perf_counter()
+sc_var = ax.scatter(x10, y10, s=s10, c=c10, cmap="viridis")
+fig.canvas.draw()
+ms_var = (perf_counter() - t0) * 1000
+sc_var.remove()
+plt.close(fig)
+
+pd.DataFrame({
+    "method": ["ax.plot(markersize=3)", "ax.scatter(s=9)", "ax.scatter(s=sizes, c=colors)"],
+    "render_ms": [round(ms_plot, 2), round(ms_const, 2), round(ms_var, 2)]
+})
+```
+
+###
+
+The reason is that `plt.scatter` has the capability to render a different size and/or color for each point, so the renderer must do the extra work of constructing each point individually. When `s` and `c` vary across `10,000` points, **Matplotlib** cannot stamp one cached marker bitmap and takes roughly six times longer than `ax.plot()`.
+
+### Exercise 8
+
+Now measure how that rendering gap scales across five dataset sizes. Replace the code in the working chunk to benchmark `ax.plot()` (`markersize=3`) against per-point `ax.scatter()` (`s` and `c` arrays) on a warmed-up `50`-DPI canvas across point counts `100`, `1_000`, `5_000`, `10_000`, and `50_000` (seed `42`), printing a DataFrame with milliseconds for each method and the `scatter / plot` time ratio. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: marker-shorthand-and-rendering-speed-8
+#| echo: false
+learnr2::question(
+  "Now measure how that rendering gap scales across five dataset sizes. Replace the code in the working chunk to benchmark ax.plot() (markersize=3) against per-point ax.scatter() (s and c arrays) on a warmed-up 50-DPI canvas across point counts 100, 1_000, 5_000, 10_000, and 50_000 (seed 42), printing a DataFrame with milliseconds for each method and the scatter / plot time ratio. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: marker-shorthand-and-rendering-speed-8-answer
+#| echo: true
+rng = np.random.default_rng(42)
+counts = [100, 1_000, 5_000, 10_000, 50_000]
+fig, ax = plt.subplots(figsize=(3.2, 2.4), dpi=50)
+ax.set_xlim(-4, 4)
+ax.set_ylim(-4, 4)
+fig.canvas.draw()
+
+rows = []
+for n in counts:
+    xn = rng.normal(size=n)
+    yn = rng.normal(size=n)
+    sn = 6 + 18 * rng.random(n)
+    cn = rng.random(n)
+
+    t0 = perf_counter()
+    (ln,) = ax.plot(xn, yn, "o", markersize=3)
+    fig.canvas.draw()
+    p_ms = (perf_counter() - t0) * 1000
+    ln.remove()
+
+    t0 = perf_counter()
+    sc = ax.scatter(xn, yn, s=sn, c=cn, cmap="viridis")
+    fig.canvas.draw()
+    s_ms = (perf_counter() - t0) * 1000
+    sc.remove()
+
+    rows.append({
+        "points": n,
+        "plot_ms": round(p_ms, 2),
+        "scatter_ms": round(s_ms, 2),
+        "speedup": round(s_ms / p_ms, 1)
+    })
+plt.close(fig)
+pd.DataFrame(rows)
+```
+
+###
+
+With `plt.plot`, on the other hand, the markers for each point are guaranteed to be identical, so the work of determining the appearance of the points is done only once for the entire set of data. Both calls take around `15` ms at `100` points, whereas by `50,000` points per-point `ax.scatter()` climbs into hundreds of milliseconds and runs roughly an order of magnitude slower than `ax.plot()`.
+
+### Exercise 9
+
+Look at the five-row rendering benchmark table on your rendered page. Describe what this table shows.
+
+```{r}
+#| label: marker-shorthand-and-rendering-speed-9
+#| echo: false
+learnr2::question(
+  "Look at the five-row rendering benchmark table on your rendered page. Describe what this table shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This table compares **Matplotlib** canvas render times in milliseconds for uniform `ax.plot()` markers and per-point `ax.scatter()` markers across five sample sizes from `100` to `50,000` points. At `100` points the two functions take nearly the same time, while from `5,000` to `50,000` points `ax.scatter()` grows much steeper and runs roughly an order of magnitude slower than `ax.plot()`.
+
+###
+
+Fixed canvas overhead dominates sub-thousand-point plots, hiding per-glyph rasterization cost until point counts pass several thousand.
+
+### Exercise 10
+
+Replace the code in the working chunk to run that `100`-to-`50,000` point benchmark and draw a rough log-log line plot comparing `plot_ms` and `scatter_ms` against point count. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: marker-shorthand-and-rendering-speed-10
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to run that 100-to-50,000 point benchmark and draw a rough log-log line plot comparing plot_ms and scatter_ms against point count. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: marker-shorthand-and-rendering-speed-10-answer
+#| echo: true
+#| fig-alt: "Rough log-log line plot of canvas render time in milliseconds against point count from 100 to 50,000 points, showing ax.scatter() diverging steeply upward from ax.plot() above 1,000 points."
+rng = np.random.default_rng(42)
+counts = [100, 1_000, 5_000, 10_000, 50_000]
+bench_fig, bench_ax = plt.subplots(figsize=(3.2, 2.4), dpi=50)
+bench_ax.set_xlim(-4, 4)
+bench_ax.set_ylim(-4, 4)
+bench_fig.canvas.draw()
+
+plot_ms, scatter_ms = [], []
+for n in counts:
+    xn = rng.normal(size=n)
+    yn = rng.normal(size=n)
+    sn = 6 + 18 * rng.random(n)
+    cn = rng.random(n)
+
+    t0 = perf_counter()
+    (ln,) = bench_ax.plot(xn, yn, "o", markersize=3)
+    bench_fig.canvas.draw()
+    plot_ms.append((perf_counter() - t0) * 1000)
+    ln.remove()
+
+    t0 = perf_counter()
+    sc = bench_ax.scatter(xn, yn, s=sn, c=cn, cmap="viridis")
+    bench_fig.canvas.draw()
+    scatter_ms.append((perf_counter() - t0) * 1000)
+    sc.remove()
+plt.close(bench_fig)
+
+fig, ax = plt.subplots(figsize=(7, 4.2))
+ax.plot(counts, plot_ms, "-o", label="ax.plot() uniform markers")
+ax.plot(counts, scatter_ms, "-s", label="ax.scatter() per-point size & color")
+ax.set_xscale("log")
+ax.set_yscale("log")
+ax.legend()
+plt.show()
+```
+
+###
+
+Plotting both timing series on logarithmic axes reveals the elbow around `1,000` points where per-point path construction overtakes constant figure-drawing overhead.
+
+### Exercise 11
+
+Polish the runtime comparison in that working chunk into a finished graphic: add a Title-Case title, a subtitle summarizing how the gap widens past `1,000` points, human-readable axis labels with units, a bottom `Source:` caption describing the `50`-DPI canvas benchmark, a light grid, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: marker-shorthand-and-rendering-speed-11
+#| echo: false
+learnr2::question(
+  "Polish the runtime comparison in that working chunk into a finished graphic: add a Title-Case title, a subtitle summarizing how the gap widens past 1,000 points, human-readable axis labels with units, a bottom Source: caption describing the 50-DPI canvas benchmark, a light grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: marker-shorthand-and-rendering-speed-11-answer
+#| echo: true
+#| fig-alt: "Finished log-log line chart comparing Matplotlib canvas render time in milliseconds from 100 to 50,000 points, showing uniform ax.plot() markers staying well under 100 ms while per-point ax.scatter() rises steeply to several hundred milliseconds."
+rng = np.random.default_rng(42)
+counts = [100, 1_000, 5_000, 10_000, 50_000]
+bench_fig, bench_ax = plt.subplots(figsize=(3.2, 2.4), dpi=50)
+bench_ax.set_xlim(-4, 4)
+bench_ax.set_ylim(-4, 4)
+bench_fig.canvas.draw()
+
+plot_ms, scatter_ms = [], []
+for n in counts:
+    xn = rng.normal(size=n)
+    yn = rng.normal(size=n)
+    sn = 6 + 18 * rng.random(n)
+    cn = rng.random(n)
+
+    t0 = perf_counter()
+    (ln,) = bench_ax.plot(xn, yn, "o", markersize=3)
+    bench_fig.canvas.draw()
+    plot_ms.append((perf_counter() - t0) * 1000)
+    ln.remove()
+
+    t0 = perf_counter()
+    sc = bench_ax.scatter(xn, yn, s=sn, c=cn, cmap="viridis")
+    bench_fig.canvas.draw()
+    scatter_ms.append((perf_counter() - t0) * 1000)
+    sc.remove()
+plt.close(bench_fig)
+
+fig, ax = plt.subplots(figsize=(7.2, 4.5))
+ax.plot(counts, scatter_ms, "-s", linewidth=2.2, color="#c0392b", label="ax.scatter() (per-point size & color)")
+ax.plot(counts, plot_ms, "-o", linewidth=2.2, color="#2b5c8f", label="ax.plot() (uniform marker stamp)")
+ax.set_xscale("log")
+ax.set_yscale("log")
+fig.suptitle("Scatter Plot Render Time by Point Count in Matplotlib", fontsize=13, fontweight="bold", y=0.98)
+ax.set_title("Uniform ax.plot() markers render roughly an order of magnitude faster than per-point ax.scatter() at 50,000 points", fontsize=9.5, color="#444444", pad=10)
+ax.set_xlabel("Number of Plotted Points (log scale)")
+ax.set_ylabel("Canvas Render Time (ms, log scale)")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, which="major", alpha=0.3)
+ax.legend(frameon=False, loc="upper left")
+fig.text(0.01, 0.01, "Source: Local Matplotlib Agg canvas draw benchmark (50 DPI, seed 42, 100 to 50,000 points)", fontsize=8.5, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Ordering the slower red curve above the faster blue curve matches top-to-bottom legend order to the vertical layout of the data at `50,000` points.
+
+### Exercise 12
+
+Look at your finished scatter rendering runtime graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: marker-shorthand-and-rendering-speed-12
+#| echo: false
+learnr2::question(
+  "Look at your finished scatter rendering runtime graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This log-log line chart plots **Matplotlib** canvas render time in milliseconds against sample size from `100` to `50,000` points for uniform `ax.plot()` markers and data-mapped `ax.scatter()` points. Both methods start near `15` milliseconds at `100` points, and above `1,000` points `ax.scatter()` climbs steeply until it takes roughly an order of magnitude longer than `ax.plot()` at `50,000` points.
+
+###
+
+Whenever every point shares one size and color in a large cloud, `ax.plot()` delivers the exact same visual scatter plot at a fraction of the rendering cost.
+
+### Exercise 13
+
+Stage `work.qmd`, commit with the message below, and push to GitHub:
+
+```default
+Add Matplotlib scatter rendering benchmark
+```
+
+In the bash Terminal, run `git log --oneline -3`.
+
+CP/CR.
+
+```{r}
+#| label: marker-shorthand-and-rendering-speed-13
+#| echo: false
+learnr2::question(
+  "Stage work.qmd, commit with the message \"Add Matplotlib scatter rendering benchmark\", and push to GitHub. In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+simple-scatter-plots $ git log --oneline -3
+c91f4b2 Add Matplotlib scatter rendering benchmark
+53e8a10 Initial setup with work.qmd and .gitignore
+```
+
+###
+
+Saving a clean commit after Topic 1 protects your finished runtime graphic while you build a second analysis below it.
+
+## Multivariate iris scatter plots
+
+When a dataset contains only a few hundred observations, `ax.scatter()` shines by encoding additional continuous and categorical variables directly into marker area and color. In this way, the color and size of points can be used to convey information in the visualization, in order to visualize multidimensional data.
+
+### Exercise 1
+
+Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that loads `load_iris()`, builds a **pandas** DataFrame of the four measurements plus a Title-Case `species` column (`Setosa`, `Versicolor`, `Virginica`), and prints the DataFrame's shape and first five rows. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: multivariate-iris-scatter-plots-1
+#| echo: false
+learnr2::question(
+  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that loads load_iris(), builds a pandas DataFrame of the four measurements plus a Title-Case species column (Setosa, Versicolor, Virginica), and prints the DataFrame's shape and first five rows. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: multivariate-iris-scatter-plots-1-answer
+#| echo: true
+iris = load_iris()
+iris_df = pd.DataFrame(iris.data, columns=iris.feature_names).assign(
+    species=[iris.target_names[i].title() for i in iris.target]
+)
+print("Shape:", iris_df.shape)
+iris_df.head(5)
+```
+
+###
+
+`load_iris()` bundles `150` flower specimens (`50` per species) measured in centimeters across four floral dimensions: sepal length, sepal width, petal length, and petal width.
+
+### Exercise 2
+
+Check for duplicate records and coordinate overplotting before plotting. Replace the code in this second chunk to print the number of unique five-column rows, the number of unique `(sepal length (cm), sepal width (cm))` coordinate pairs, and the exact duplicated rows in `iris_df`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: multivariate-iris-scatter-plots-2
+#| echo: false
+learnr2::question(
+  "Check for duplicate records and coordinate overplotting before plotting. Replace the code in this second chunk to print the number of unique five-column rows, the number of unique (sepal length (cm), sepal width (cm)) coordinate pairs, and the exact duplicated rows in iris_df. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: multivariate-iris-scatter-plots-2-answer
+#| echo: true
+iris = load_iris()
+iris_df = pd.DataFrame(iris.data, columns=iris.feature_names).assign(
+    species=[iris.target_names[i].title() for i in iris.target]
+)
+n_unique_rows = len(iris_df.drop_duplicates())
+n_unique_xy = len(iris_df[["sepal length (cm)", "sepal width (cm)"]].drop_duplicates())
+print(f"Unique full rows: {n_unique_rows}/150 | Unique sepal (x, y) pairs: {n_unique_xy}/150")
+iris_df[iris_df.duplicated(keep=False)]
+```
+
+###
+
+Rows `101` and `142` are identical `Virginica` specimens (`5.8`, `2.7`, `5.1`, `1.9` cm), and rounding measurements to `0.1` cm leaves only `117` distinct `(sepal length, sepal width)` coordinates, meaning `33` of the `150` flowers (`22%`) stack directly onto occupied `(x, y)` positions!
+
+### Exercise 3
+
+Replace the code in that chunk to group `iris_df` by `species` and display each species' sample count and mean sepal length, sepal width, petal length, and petal width rounded to `2` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: multivariate-iris-scatter-plots-3
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk to group iris_df by species and display each species' sample count and mean sepal length, sepal width, petal length, and petal width rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: multivariate-iris-scatter-plots-3-answer
+#| echo: true
+iris = load_iris()
+iris_df = pd.DataFrame(iris.data, columns=iris.feature_names).assign(
+    species=[iris.target_names[i].title() for i in iris.target]
+)
+(
+    iris_df.groupby("species", as_index=False)
+    .agg(
+        n=("sepal length (cm)", "count"),
+        sepal_len_cm=("sepal length (cm)", lambda s: round(float(s.mean()), 2)),
+        sepal_wid_cm=("sepal width (cm)", lambda s: round(float(s.mean()), 2)),
+        petal_len_cm=("petal length (cm)", lambda s: round(float(s.mean()), 2)),
+        petal_wid_cm=("petal width (cm)", lambda s: round(float(s.mean()), 2))
+    )
+)
+```
+
+###
+
+`Setosa` has the shortest sepals (`5.01` cm) yet the widest sepals (`3.43` cm), whereas `Versicolor` (`5.94` by `2.77` cm) and `Virginica` (`6.59` by `2.97` cm) combine longer sepals with narrower sepals and `5` to `8` times wider petals (`1.33` cm and `2.03` cm vs. `0.25` cm).
+
+### Exercise 4
+
+See what that geometry does to an uncolored two-variable scatter plot! Replace the code in that chunk to compute Pearson correlation `r` between `sepal length (cm)` and `sepal width (cm)` across all `150` flowers pooled together and separately within each of the three species, rounding `r` to `3` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: multivariate-iris-scatter-plots-4
+#| echo: false
+learnr2::question(
+  "See what that geometry does to an uncolored two-variable scatter plot! Replace the code in that chunk to compute Pearson correlation r between sepal length (cm) and sepal width (cm) across all 150 flowers pooled together and separately within each of the three species, rounding r to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: multivariate-iris-scatter-plots-4-answer
+#| echo: true
+iris = load_iris()
+iris_df = pd.DataFrame(iris.data, columns=iris.feature_names).assign(
+    species=[iris.target_names[i].title() for i in iris.target]
+)
+rows = [{
+    "group": "All 150 flowers (pooled)",
+    "n": len(iris_df),
+    "pearson_r": round(float(iris_df["sepal length (cm)"].corr(iris_df["sepal width (cm)"])), 3)
+}]
+for sp, grp in iris_df.groupby("species"):
+    rows.append({
+        "group": sp,
+        "n": len(grp),
+        "pearson_r": round(float(grp["sepal length (cm)"].corr(grp["sepal width (cm)"])), 3)
+    })
+pd.DataFrame(rows)
+```
+
+###
+
+Pooling all `150` flowers yields a slight negative correlation (`r = -0.118`), yet within every single species sepal width rises strongly with sepal length (`r = 0.743` in `Setosa`, `0.526` in `Versicolor`, and `0.457` in `Virginica`) — a classic instance of Simpson's paradox!
+
+### Exercise 5
+
+Look at the four-row correlation table on your rendered page. Explain why the pooled sepal correlation is negative even though all three within-species correlations are positive.
+
+```{r}
+#| label: multivariate-iris-scatter-plots-5
+#| echo: false
+learnr2::question(
+  "Look at the four-row correlation table on your rendered page. Explain why the pooled sepal correlation is negative even though all three within-species correlations are positive.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+Within each species, flowers with longer sepals also tend to have wider sepals, giving positive correlations from `0.457` to `0.743`. Across species, however, `Setosa` sits in the upper-left corner with short (`5.01` cm) but unusually wide (`3.43` cm) sepals while `Versicolor` and `Virginica` sit lower and further right, tilting the combined cloud slightly downward (`r = -0.118`).
+
+###
+
+Coloring points by species immediately uncovers subgroup structure that a single-color `(x, y)` scatter plot masks.
+
+### Exercise 6
+
+Prepare the fourth visual channel by multiplying `petal width (cm)` by `100` to form marker areas in square points (`pt^2`). Replace the code in the working chunk to summarize minimum, median, and maximum marker area for each species alongside a three-band petal-width crosstab (`<= 0.8 cm`, `0.9-1.6 cm`, `>= 1.7 cm`). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: multivariate-iris-scatter-plots-6
+#| echo: false
+learnr2::question(
+  "Prepare the fourth visual channel by multiplying petal width (cm) by 100 to form marker areas in square points (pt^2). Replace the code in the working chunk to summarize minimum, median, and maximum marker area for each species alongside a three-band petal-width crosstab (<= 0.8 cm, 0.9-1.6 cm, >= 1.7 cm). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: multivariate-iris-scatter-plots-6-answer
+#| echo: true
+iris = load_iris()
+iris_df = pd.DataFrame(iris.data, columns=iris.feature_names).assign(
+    species=[iris.target_names[i].title() for i in iris.target],
+    area_pt2=lambda d: 100 * d["petal width (cm)"]
+)
+print(
+    iris_df.groupby("species", as_index=False)["area_pt2"]
+    .agg(min_pt2="min", median_pt2="median", max_pt2="max")
+    .to_string(index=False)
+)
+pd.crosstab(
+    iris_df["species"],
+    pd.cut(iris_df["petal width (cm)"], bins=[0, 0.8, 1.65, 3.0], labels=["<= 0.8 cm", "0.9-1.6 cm", ">= 1.7 cm"])
+)
+```
+
+###
+
+Marker areas jump from a median of `20.0` $\text{pt}^2$ in `Setosa` to `130.0` $\text{pt}^2$ in `Versicolor` and `200.0` $\text{pt}^2$ in `Virginica`, and those three petal-width bands alone separate `144` of the `150` flowers (`96.0%`) with only `6` boundary overlaps!
+
+### Exercise 7
+
+Check whether petal-width sizing and `alpha` transparency also untangle exact cross-species coordinate ties on the sepal plane. Replace the code in that chunk to filter `iris_df` to `(sepal length (cm), sepal width (cm))` coordinates shared by more than one species, printing the count of shared coordinates and comparing each colliding species' flower count and mean, min, and max petal width. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: multivariate-iris-scatter-plots-7
+#| echo: false
+learnr2::question(
+  "Check whether petal-width sizing and alpha transparency also untangle exact cross-species coordinate ties on the sepal plane. Replace the code in that chunk to filter iris_df to (sepal length (cm), sepal width (cm)) coordinates shared by more than one species, printing the count of shared coordinates and comparing each colliding species' flower count and mean, min, and max petal width. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: multivariate-iris-scatter-plots-7-answer
+#| echo: true
+iris = load_iris()
+iris_df = pd.DataFrame(iris.data, columns=iris.feature_names).assign(
+    species=[iris.target_names[i].title() for i in iris.target]
+)
+n_sp_at_xy = iris_df.groupby(["sepal length (cm)", "sepal width (cm)"])["species"].transform("nunique")
+colliding = iris_df[n_sp_at_xy > 1]
+n_shared_xy = len(colliding[["sepal length (cm)", "sepal width (cm)"]].drop_duplicates())
+print(f"Cross-species tied coordinates: {n_shared_xy} | Flowers involved: {len(colliding)}")
+(
+    colliding.groupby("species", as_index=False)["petal width (cm)"]
+    .agg(
+        flowers="count",
+        mean_petal_wid_cm=lambda s: round(float(s.mean()), 2),
+        min_cm="min",
+        max_cm="max"
+    )
+)
+```
+
+###
+
+Across the `10` exact `(sepal length, sepal width)` coordinates shared by `12` `Versicolor` and `12` `Virginica` flowers, `Virginica` averages `2.06` cm in petal width versus `1.40` cm for `Versicolor`, so semi-transparent concentric circles reveal both flowers at every tied coordinate!
+
+### Exercise 8
+
+Our four-variable scatter plot will omit `petal length (cm)` from the axes. Check how much linear variation `petal width (cm)` already captures from `petal length (cm)` by replacing the code in that chunk to print the `4` by `4` correlation matrix across all four numeric floral measurements rounded to `3` decimal places, along with the squared correlation (`R^2`) between petal length and petal width. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: multivariate-iris-scatter-plots-8
+#| echo: false
+learnr2::question(
+  "Our four-variable scatter plot will omit petal length (cm) from the axes. Check how much linear variation petal width (cm) already captures from petal length (cm) by replacing the code in that chunk to print the 4 by 4 correlation matrix across all four numeric floral measurements rounded to 3 decimal places, along with the squared correlation (R^2) between petal length and petal width. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: multivariate-iris-scatter-plots-8-answer
+#| echo: true
+iris = load_iris()
+num_df = pd.DataFrame(iris.data, columns=iris.feature_names)
+r_petal = float(num_df["petal length (cm)"].corr(num_df["petal width (cm)"]))
+print("Petal length vs. petal width R^2:", round(r_petal ** 2, 3))
+num_df.corr().round(3)
+```
+
+###
+
+Petal length and petal width correlate at `r = 0.963` (`R^2 = 0.927`), meaning circle area scaled to petal width already captures `92.7%` of the linear variance in the omitted fifth column!
+
+### Exercise 9
+
+Replace the code in that chunk to draw a rough four-variable scatter plot of `sepal width (cm)` against `sepal length (cm)`, scaling marker area to `100` times `petal width (cm)`, mapping integer species codes to the `"viridis"` colormap at `0.45` opacity, and adding a colorbar. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: multivariate-iris-scatter-plots-9
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk to draw a rough four-variable scatter plot of sepal width (cm) against sepal length (cm), scaling marker area to 100 times petal width (cm), mapping integer species codes to the \"viridis\" colormap at 0.45 opacity, and adding a colorbar. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: multivariate-iris-scatter-plots-9-answer
+#| echo: true
+#| fig-alt: "Rough four-variable scatter plot of sepal width versus sepal length for 150 iris flowers, with point area scaled to petal width and integer target codes 0, 1, and 2 mapped to a continuous viridis colorbar."
+iris = load_iris()
+iris_df = pd.DataFrame(iris.data, columns=iris.feature_names)
+
+fig, ax = plt.subplots(figsize=(7, 4.4))
+sc = ax.scatter(
+    iris_df["sepal length (cm)"],
+    iris_df["sepal width (cm)"],
+    s=100 * iris_df["petal width (cm)"],
+    c=iris.target,
+    cmap="viridis",
+    alpha=0.45
+)
+fig.colorbar(sc, ax=ax, ticks=[0, 1, 2], label="Species target code")
+ax.set_xlabel("Sepal Length (cm)")
+ax.set_ylabel("Sepal Width (cm)")
+plt.show()
+```
+
+###
+
+Notice an immediate presentation flaw in the rough chart: `fig.colorbar()` treats categorical species codes `0`, `1`, and `2` as a continuous gradient and offers no scale showing how circle area maps back to centimeters of petal width.
+
+### Exercise 10
+
+Polish the four-variable iris plot in that chunk into a finished graphic: plot each Title-Case species (`Setosa`, `Versicolor`, `Virginica`) with distinct high-contrast colors, crisp borders, and `0.55` opacity, add both a discrete `Species` legend and a `Petal Width` reference-size legend (`0.3 cm`, `1.3 cm`, `2.3 cm`), include a Title-Case title, a subtitle stating the within-species positive slope and petal-width separation, `(cm)` axis labels, a `Source:` caption citing the iris dataset (`n = 150`), a light grid, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: multivariate-iris-scatter-plots-10
+#| echo: false
+learnr2::question(
+  "Polish the four-variable iris plot in that chunk into a finished graphic: plot each Title-Case species (Setosa, Versicolor, Virginica) with distinct high-contrast colors, crisp borders, and 0.55 opacity, add both a discrete Species legend and a Petal Width reference-size legend (0.3 cm, 1.3 cm, 2.3 cm), include a Title-Case title, a subtitle stating the within-species positive slope and petal-width separation, (cm) axis labels, a Source: caption citing the iris dataset (n = 150), a light grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: multivariate-iris-scatter-plots-10-answer
+#| echo: true
+#| fig-alt: "Polished four-variable scatter plot of sepal width against sepal length in centimeters for 150 iris flowers across Setosa, Versicolor, and Virginica, encoding petal width as circle area with dedicated color and size legends."
+iris = load_iris()
+iris_df = pd.DataFrame(iris.data, columns=iris.feature_names).assign(
+    species=[iris.target_names[i].title() for i in iris.target]
+)
+
+palette = {"Setosa": "#3b528b", "Versicolor": "#21918c", "Virginica": "#d95f02"}
+edges = {"Setosa": "#1f2d4d", "Versicolor": "#12524f", "Virginica": "#8c3b00"}
+
+fig, ax = plt.subplots(figsize=(7.5, 4.7))
+for sp in ["Setosa", "Versicolor", "Virginica"]:
+    sub = iris_df[iris_df["species"] == sp]
+    ax.scatter(
+        sub["sepal length (cm)"],
+        sub["sepal width (cm)"],
+        s=100 * sub["petal width (cm)"],
+        color=palette[sp],
+        edgecolor=edges[sp],
+        linewidth=0.8,
+        alpha=0.55,
+        label=sp
+    )
+
+ax.set_xlim(4.1, 8.6)
+species_legend = ax.legend(title="Species", frameon=False, loc="upper right", markerscale=0.85)
+ax.add_artist(species_legend)
+
+size_handles = [
+    ax.scatter([], [], s=100 * pw, color="#777777", edgecolor="#333333", alpha=0.55, label=f"{pw:.1f} cm")
+    for pw in [0.3, 1.3, 2.3]
+]
+ax.legend(handles=size_handles, title="Petal Width", frameon=False, loc="lower right", labelspacing=0.9)
+
+fig.suptitle("Sepal Dimensions, Petal Width, and Species in Iris Flowers", fontsize=13, fontweight="bold", y=0.98)
+ax.set_title("Sepal width rises with sepal length inside each species (r = 0.46 to 0.74), while petal width separates overlapping species", fontsize=9.2, color="#444444", pad=10)
+ax.set_xlabel("Sepal Length (cm)")
+ax.set_ylabel("Sepal Width (cm)")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, alpha=0.3)
+fig.text(0.01, 0.01, "Source: Scikit-Learn load_iris() dataset (Fisher, 1936; n = 150, 50 flowers per species)", fontsize=8.5, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Multicolor and multifeature scatter plots like this can be useful for both exploration and presentation of data. Replacing the raw integer colorbar with named `Species` and `Petal Width` legends makes all four variables readable without consulting external code.
+
+### Exercise 11
+
+Look at your finished four-variable iris scatter plot in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: multivariate-iris-scatter-plots-11
+#| echo: false
+learnr2::question(
+  "Look at your finished four-variable iris scatter plot in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This scatter plot displays `150` iris flowers with sepal length in centimeters on the horizontal axis, sepal width in centimeters on the vertical axis, species shown by color, and petal width shown by circle area. `Setosa` forms a cluster of tiny circles with short, wide sepals in the upper left, while `Versicolor` and `Virginica` overlap in sepal dimensions further right but separate through `Virginica`'s visibly larger petal-width circles, and within every species sepal width increases with sepal length.
+
+###
+
+Attaching `ax.add_artist(species_legend)` before calling `ax.legend()` a second time prevents **Matplotlib** from overwriting the first legend when a plot encodes both color and size.
+
+## Summary
+
+This tutorial covered [Simple Scatter Plots](https://jakevdp.github.io/PythonDataScienceHandbook/04.02-simple-scatter-plots.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **Matplotlib** draws uniform point markers with `ax.plot()` and data-driven point sizes and colors with `ax.scatter()`, why uniform markers render faster across **NumPy** arrays of tens of thousands of points, and how **pandas** and **Scikit-Learn** support four-variable scatter graphics on botanical measurements.
+
+For further reading, consult the [Matplotlib Marker Reference](https://matplotlib.org/stable/api/markers_api.html) for the complete catalog of filled and stroke-only symbol codes, and the [Scikit-Learn Iris Dataset Guide](https://scikit-learn.org/stable/datasets/toy_dataset.html#iris-plants-dataset) for background on R. A. Fisher's 1936 botanical measurements.
+
+Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
+
+### Exercise 1
+
+Render `work.qmd` one last time and inspect `work.html` in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub.
+
+Open your `simple-scatter-plots` repo on GitHub, click `work.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render work.qmd one last time and inspect work.html in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub. Open your simple-scatter-plots repo on GitHub, click work.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-username/simple-scatter-plots/blob/main/work.qmd
+```
+
+###
+
+Linking directly to `work.qmd` on GitHub preserves the reproducible Python code behind both scatter graphics.
+
+### Exercise 2
+
+Publish `work.qmd` to GitHub Pages by running this command in the bash Terminal:
+
+```bash
+quarto publish gh-pages work.qmd
+```
+
+Paste the published URL of your page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish work.qmd to GitHub Pages by running quarto publish gh-pages work.qmd in the bash Terminal. Paste the published URL of your page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-username.github.io/simple-scatter-plots/work.html
+```
+
+###
+
+Publishing `work.qmd` shares your **Matplotlib** rendering benchmark and four-variable iris visualization as a fast, standalone web page.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "simple-scatter-plots")
+```
