@@ -408,11 +408,11 @@ pd.DataFrame({
 
 ###
 
-Though the grid of values for a surface plot needs to be two-dimensional, it need not be rectilinear. Spanning `306.0` degrees around the origin leaves a clean `54.0`-degree cutaway wedge while anchoring every angular ray right at `r = 0` (`z = 0.000`).
+Though the grid of values for a surface plot needs to be two-dimensional, it need not be rectilinear. Spanning `306.0` degrees around the origin leaves a clean `54.0`-degree cutaway wedge while anchoring every angular ray right at $r = 0$ (`z = 0.000`).
 
 ### Exercise 8
 
-Before plotting the cutaway surface, list the exact wave features exposed along its radial cross-section from `r = 0` to `r = 6`. Replace the code in the working chunk to print a five-row DataFrame for the origin (`0`), inner crest (`pi / 2`), zero node (`pi`), outer trough (`3 * pi / 2`), and outer rim (`6`), showing `radius_r` rounded to `2` decimals and `wave_height_z` rounded to `3` decimals. Render.
+Before plotting the cutaway surface, list the exact wave features exposed along its radial cross-section from $r = 0$ to $r = 6$. Replace the code in the working chunk to print a five-row DataFrame for the origin (`0`), inner crest (`pi / 2`), zero node (`pi`), outer trough (`3 * pi / 2`), and outer rim (`6`), showing `radius_r` rounded to `2` decimals and `wave_height_z` rounded to `3` decimals. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -441,7 +441,7 @@ pd.DataFrame({
 
 ###
 
-Along every radial slice, height rises from `0.000` at the center to a crest of `1.000` at `r = 1.57`, crosses `0.000` at `r = 3.14`, plunges to `-1.000` at `r = 4.71`, and rebounds to `-0.279` at the `r = 6.00` rim.
+Along every radial slice, height rises from `0.000` at the center to a crest of `1.000` at $r = 1.57$, crosses `0.000` at $r = 3.14$, plunges to `-1.000` at $r = 4.71$, and rebounds to `-0.279` at the $r = 6.00$ rim.
 
 ### Exercise 9
 
@@ -486,7 +486,7 @@ Because the missing wedge between `0.8 * pi` and `1.1 * pi` sits on the negative
 
 ### Exercise 10
 
-Polish that partial-polar surface plot in the working chunk into a finished graphic: trace the two cutaway edge profiles in dark ink so the radial cross-section stands out, orient the camera to `36` degrees elevation and `-72` degrees azimuth, attach a labeled colorbar (`Wave Height z = sin(r)`), label all three axes with units, and add a Title-Case title, a takeaway subtitle naming the `r = 1.57` crest and `r = 4.71` trough, and a bottom `Source:` caption. Render.
+Polish that partial-polar surface plot in the working chunk into a finished graphic: trace the two cutaway edge profiles in dark ink so the radial cross-section stands out, orient the camera to `36` degrees elevation and `-72` degrees azimuth, attach a labeled colorbar (`Wave Height z = sin(r)`), label all three axes with units, and add a Title-Case title, a takeaway subtitle naming the $r = 1.57$ crest and $r = 4.71$ trough, and a bottom `Source:` caption. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -556,7 +556,7 @@ learnr2::question(
 
 ###
 
-This three-dimensional surface plot displays the radial wave $z = \sin(r)$ from `r = 0` to `r = 6` on a `45` by `25` polar mesh with a `54`-degree wedge removed in front. Dark edge lines trace the cutaway cross-section from `z = 0.00` at the center up to the yellow crest of `z = 1.00` at `r = 1.57` and down into the purple trough of `z = -1.00` at `r = 4.71`.
+This three-dimensional surface plot displays the radial wave $z = \sin(r)$ from $r = 0$ to $r = 6$ on a `45` by `25` polar mesh with a `54`-degree wedge removed in front. Dark edge lines trace the cutaway cross-section from `z = 0.00` at the center up to the yellow crest of `z = 1.00` at $r = 1.57$ and down into the purple trough of `z = -1.00` at $r = 4.71$.
 
 ###
 
@@ -602,7 +602,7 @@ Irregular point clouds and twisted manifolds cannot be represented as simple rec
 
 ### Exercise 1
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that draws `600` random polar samples using seed `42`, with `theta` uniform on `[0, 2 * pi)` and `r` uniform on `[0, 6)`. Print a two-row DataFrame comparing the inner disk (`r < 3`) against the outer ring (`3 <= r < 6`) on point count, percentage of sampled points (rounded to `1` decimal), and percentage of geometric disk area (`25.0` vs `75.0`). Render.
+Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that draws `600` random polar samples using seed `42`, with `theta` uniform on `[0, 2 * pi)` and `r` uniform on `[0, 6)`. Print a two-row DataFrame comparing the inner disk ($r < 3$) against the outer ring (`3 <= r < 6`) on point count, percentage of sampled points (rounded to `1` decimal), and percentage of geometric disk area (`25.0` vs `75.0`). Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -635,7 +635,7 @@ pd.DataFrame({
 
 ###
 
-Drawing `r` uniformly on `[0, 6)` crowds `50.3%` of the `600` points (`302` points) into the inner half-radius `r < 3`, even though $\pi \cdot 3^2 / (\pi \cdot 6^2)$ is only `25.0%` of the disk's area! That leaves the outer ring three times sparser per unit area.
+Drawing `r` uniformly on `[0, 6)` crowds `50.3%` of the `600` points (`302` points) into the inner half-radius $r < 3$, even though $\pi \cdot 3^2 / (\pi \cdot 6^2)$ is only `25.0%` of the disk's area! That leaves the outer ring three times sparser per unit area.
 
 ### Exercise 2
 
@@ -683,11 +683,11 @@ plt.show()
 
 ###
 
-Connecting adjacent `(x, y)` points into planar triangles turns a hard-to-read point cloud into a recognizable wave surface, while the sparser outer ring produces noticeably larger, rougher boundary facets around `r = 6`.
+Connecting adjacent `(x, y)` points into planar triangles turns a hard-to-read point cloud into a recognizable wave surface, while the sparser outer ring produces noticeably larger, rougher boundary facets around $r = 6$.
 
 ### Exercise 3
 
-Now parameterize a Möbius strip using loop angle `theta` (`0` to `2 * pi`), strip width coordinate `w` (`-0.25` to `0.25`), half-twist angle `phi = 0.5 * theta`, planar radius `r = 1 + w * cos(phi)`, and three-dimensional coordinates `x = r * cos(theta)`, `y = r * sin(theta)`, and `z = w * sin(phi)`. Replace the code in the working chunk to print a four-row DataFrame comparing the two strip edges (`w = -0.25` and `w = 0.25`) at `theta = 0` versus after one full revolution at `theta = 2 * pi`, rounding `phi_rad`, `x`, `y`, and `z` to `2` decimals. Render.
+Now parameterize a Möbius strip using loop angle `theta` (`0` to `2 * pi`), strip width coordinate `w` (`-0.25` to `0.25`), half-twist angle `phi = 0.5 * theta`, planar radius $r = 1 + w \cos(\phi)$, and three-dimensional coordinates `x = r * cos(theta)`, `y = r * sin(theta)`, and `z = w * sin(phi)`. Replace the code in the working chunk to print a four-row DataFrame comparing the two strip edges (`w = -0.25` and `w = 0.25`) at `theta = 0` versus after one full revolution at `theta = 2 * pi`, rounding `phi_rad`, `x`, `y`, and `z` to `2` decimals. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 

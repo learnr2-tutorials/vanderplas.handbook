@@ -374,9 +374,9 @@ learnr2::question(
 #| echo: true
 idx = pd.IndexSlice
 big4 = (
-    pop.loc[idx[["CA", "FL", "NY", "TX"], [1990, 2000, 2010, 2013], "total"]]
-    .unstack("year")
+    pop.loc[idx[["CA", "FL", "NY", "TX"], [1990, 2000, 2010, 2013], ["total"]]]
     .droplevel("ages")
+    .unstack("year")
     .div(1_000_000)
 )
 (
@@ -412,9 +412,9 @@ learnr2::question(
 #| echo: true
 idx = pd.IndexSlice
 tri = (
-    pop.loc[idx[["FL", "NY", "TX"], :, "total"]]
-    .unstack("state/region")
+    pop.loc[idx[["FL", "NY", "TX"], :, ["total"]]]
     .droplevel("ages")
+    .unstack("state/region")
     .div(1_000_000)
 )
 print("2013 NY minus FL (millions):", round(float(tri.loc[2013, "NY"] - tri.loc[2013, "FL"]), 3))
@@ -455,9 +455,9 @@ learnr2::question(
 #| fig-alt: "Line chart of annual total population in millions from 1990 to 2013 for California, Texas, New York, and Florida, showing California highest throughout, Texas crossing above New York in 1994, and Florida nearly reaching New York by 2013."
 idx = pd.IndexSlice
 big4_ts = (
-    pop.loc[idx[["CA", "TX", "NY", "FL"], :, "total"]]
-    .unstack("state/region")
+    pop.loc[idx[["CA", "TX", "NY", "FL"], :, ["total"]]]
     .droplevel("ages")
+    .unstack("state/region")
     .div(1_000_000)
 )
 
@@ -500,9 +500,9 @@ learnr2::question(
 #| fig-alt: "Polished line chart of total population in millions from 1990 to 2013 for California, Texas, New York, and Florida, highlighting Texas overtaking New York in 1994 at 18.56 million and Florida narrowing New York's lead to 0.10 million by 2013."
 idx = pd.IndexSlice
 big4_ts = (
-    pop.loc[idx[["CA", "TX", "NY", "FL"], :, "total"]]
-    .unstack("state/region")
+    pop.loc[idx[["CA", "TX", "NY", "FL"], :, ["total"]]]
     .droplevel("ages")
+    .unstack("state/region")
     .div(1_000_000)
 )
 labels = {"CA": "California", "TX": "Texas", "NY": "New York", "FL": "Florida"}

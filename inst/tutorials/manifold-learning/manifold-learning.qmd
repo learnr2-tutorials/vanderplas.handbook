@@ -1,0 +1,1362 @@
+---
+title: "In-Depth: Manifold Learning"
+subtitle: "Recovering nonlinear geometry with multidimensional scaling, locally linear embeddings, and Isomap on curved point clouds and handwritten digits."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 52
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(out.width = "90%")
+library(reticulate)
+```
+
+```{python}
+#| label: setup-py
+#| include: false
+from threadpoolctl import threadpool_limits
+
+threadpool_limits(limits=1)
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from matplotlib import offsetbox
+from scipy.sparse.csgraph import connected_components
+from sklearn.datasets import load_digits
+from sklearn.decomposition import PCA
+from sklearn.manifold import Isomap, LocallyLinearEmbedding, MDS
+from sklearn.metrics import pairwise_distances, silhouette_score
+from sklearn.model_selection import StratifiedKFold, cross_val_predict, cross_val_score
+from sklearn.neighbors import KNeighborsClassifier, kneighbors_graph
+
+
+def make_hello(n_samples=400, rseed=42):
+    rows = [
+        "##..##.######.##.....##......####.",
+        "##..##.##.....##.....##.....##..##",
+        "##..##.##.....##.....##.....##..##",
+        "######.#####..##.....##.....##..##",
+        "##..##.##.....##.....##.....##..##",
+        "##..##.##.....##.....##.....##..##",
+        "##..##.######.######.######..####.",
+    ]
+    grid = np.array([[c == "#" for c in r] for r in rows[::-1]]).T
+    rng = np.random.RandomState(rseed)
+    pts = rng.rand(6 * n_samples, 2)
+    ix, iy = (pts * grid.shape).astype(int).T
+    pts = pts[grid[ix, iy]][:n_samples].copy()
+    pts[:, 0] *= 4.0
+    return pts[np.argsort(pts[:, 0])]
+
+
+def make_hello_s_curve(pts):
+    t = (pts[:, 0] - 2.0) * 0.75 * np.pi
+    return np.column_stack([np.sin(t), pts[:, 1], np.sign(t) * (np.cos(t) - 1.0)])
+
+
+digits = load_digits()
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [In-Depth: Manifold Learning](https://jakevdp.github.io/PythonDataScienceHandbook/05.10-manifold-learning.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[Scikit-Learn](https://scikit-learn.org/stable/)** recovers low-dimensional structure from **[NumPy](https://numpy.org/doc/stable/)** point clouds and `64`-pixel digit scans using multidimensional scaling (`MDS`), locally linear embedding (`LocallyLinearEmbedding`), and isometric mapping (`Isomap`), how **[SciPy](https://scipy.org/)** graph connectivity diagnoses disconnected or short-circuited neighborhoods, and how **[pandas](https://pandas.pydata.org/docs/)** and **[Matplotlib](https://matplotlib.org/stable/)** compare nonlinear manifolds against linear principal components. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `manifold-learning`. If you are not, create one and then connect to it.
+
+Create a new file, `work.qmd`, with the title `"In-Depth: Manifold Learning"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render work.qmd
+```
+
+Open `work.html` with Live Server (right-click it in the Explorer -> **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `work_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named manifold-learning. If you are not, create one and then connect to it. Create a new file, work.qmd, with the title \"In-Depth: Manifold Learning\" and your name as the author. In a bash Terminal, render it: quarto render work.qmd Open work.html with Live Server (right-click it in the Explorer -> Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with work_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+work_files
+```
+
+###
+
+Manifold learning algorithms seek to learn about the fundamental two-dimensional nature of the paper, even as it is contorted to fill the three-dimensional space. Excluding `work_files` in `.gitignore` keeps Quarto's generated HTML asset directory out of version control while you build `work.qmd`.
+
+### Exercise 2
+
+Add a Python code chunk to `work.qmd` that imports `numpy as np`, `pandas as pd`, `matplotlib.pyplot as plt`, `offsetbox` from `matplotlib`, `connected_components` from `scipy.sparse.csgraph`, `load_digits` from `sklearn.datasets`, `PCA` from `sklearn.decomposition`, `Isomap`, `LocallyLinearEmbedding`, and `MDS` from `sklearn.manifold`, `pairwise_distances` and `silhouette_score` from `sklearn.metrics`, `StratifiedKFold`, `cross_val_predict`, and `cross_val_score` from `sklearn.model_selection`, and `KNeighborsClassifier` and `kneighbors_graph` from `sklearn.neighbors`, and loads `digits = load_digits()`. Add `execute: echo: false` to the YAML header so code stays hidden in `work.html`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a Python code chunk to work.qmd that imports numpy as np, pandas as pd, matplotlib.pyplot as plt, offsetbox from matplotlib, connected_components from scipy.sparse.csgraph, load_digits from sklearn.datasets, PCA from sklearn.decomposition, Isomap, LocallyLinearEmbedding, and MDS from sklearn.manifold, pairwise_distances and silhouette_score from sklearn.metrics, StratifiedKFold, cross_val_predict, and cross_val_score from sklearn.model_selection, and KNeighborsClassifier and kneighbors_graph from sklearn.neighbors, and loads digits = load_digits(). Add execute: echo: false to the YAML header so code stays hidden in work.html. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from matplotlib import offsetbox
+from scipy.sparse.csgraph import connected_components
+from sklearn.datasets import load_digits
+from sklearn.decomposition import PCA
+from sklearn.manifold import Isomap, LocallyLinearEmbedding, MDS
+from sklearn.metrics import pairwise_distances, silhouette_score
+from sklearn.model_selection import StratifiedKFold, cross_val_predict, cross_val_score
+from sklearn.neighbors import KNeighborsClassifier, kneighbors_graph
+
+digits = load_digits()
+```
+
+###
+
+Bundling all **Scikit-Learn**, **SciPy**, **NumPy**, **pandas**, and **Matplotlib** imports into one top chunk lets every analysis chunk below run offline with zero external downloads.
+
+## Multidimensional scaling and locally linear embeddings
+
+If you bend, curl, or crumple the paper, it is still a two-dimensional manifold, but the embedding into the three-dimensional space is no longer linear. This section constructs a deterministic `"HELLO"` point cloud in memory, verifies Euclidean distance invariance under rotation and linear `3D` lifting, diagnoses why global `MDS` collapses curved `3D` S-manifolds, and unrolls the sheet with modified locally linear embeddings (`Modified LLE`).
+
+### Exercise 1
+
+Add a new Python code chunk to `work.qmd` that builds `400` two-dimensional points `X` across `[0, 4] x [0, 1]` from a `7`-row `"HELLO"` block mask using `np.random.RandomState(42)` (sorted by `X[:, 0]`), rotates `X` by `20` degrees and adds `5.0` to form `X_rot`, computes `400` by `400` Euclidean distance matrices `D` and `D_rot`, and displays a one-row DataFrame comparing point count, matrix shape, maximum coordinate shift, mean pairwise distance, and maximum distance-matrix discrepancy. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: multidimensional-scaling-and-locally-linear-embeddings-1
+#| echo: false
+learnr2::question(
+  "Add a new Python code chunk to work.qmd that builds 400 two-dimensional points X across [0, 4] x [0, 1] from a 7-row \"HELLO\" block mask using np.random.RandomState(42) (sorted by X[:, 0]), rotates X by 20 degrees and adds 5.0 to form X_rot, computes 400 by 400 Euclidean distance matrices D and D_rot, and displays a one-row DataFrame comparing point count, matrix shape, maximum coordinate shift, mean pairwise distance, and maximum distance-matrix discrepancy. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: multidimensional-scaling-and-locally-linear-embeddings-1-answer
+#| echo: true
+def make_hello(n_samples=400, rseed=42):
+    rows = [
+        "##..##.######.##.....##......####.",
+        "##..##.##.....##.....##.....##..##",
+        "##..##.##.....##.....##.....##..##",
+        "######.#####..##.....##.....##..##",
+        "##..##.##.....##.....##.....##..##",
+        "##..##.##.....##.....##.....##..##",
+        "##..##.######.######.######..####.",
+    ]
+    grid = np.array([[c == "#" for c in r] for r in rows[::-1]]).T
+    rng = np.random.RandomState(rseed)
+    pts = rng.rand(6 * n_samples, 2)
+    ix, iy = (pts * grid.shape).astype(int).T
+    pts = pts[grid[ix, iy]][:n_samples].copy()
+    pts[:, 0] *= 4.0
+    return pts[np.argsort(pts[:, 0])]
+
+
+X = make_hello(400, rseed=42)
+theta = np.deg2rad(20.0)
+R = np.array([[np.cos(theta), np.sin(theta)], [-np.sin(theta), np.cos(theta)]])
+X_rot = X @ R + 5.0
+D = pairwise_distances(X)
+D_rot = pairwise_distances(X_rot)
+
+pd.DataFrame({
+    "n_points": [len(X)],
+    "matrix_shape": [f"{D.shape[0]}x{D.shape[1]}"],
+    "max_coord_shift": [round(float(np.max(np.abs(X - X_rot))), 4)],
+    "mean_pair_dist": [round(float(D.mean()), 4)],
+    "max_dist_diff": [float(f"{np.max(np.abs(D - D_rot)):.2e}")],
+})
+```
+
+###
+
+What *is* fundamental, in this case, is the *distance* between each point within the dataset. Rotating by `20` degrees and translating by `+5.0` shifts individual `(x, y)` coordinates by up to `6.3506` units while leaving all `160,000` entries of the `400x400` distance matrix identical up to `1.73e-12` floating-point rounding.
+
+### Exercise 2
+
+Recover `2`-dimensional coordinates from pairwise distances alone and from a linear `3`-dimensional embedding. Replace the code in the working chunk (keeping `X` and `D` from `make_hello(400, rseed=42)`) to lift `X` into `3` dimensions via two orthonormal eigenvectors `V[:2]` of `C @ C.T` (`C = rng.randn(3, 3)` with `np.random.RandomState(42)`), fit `MDS` with `n_components=2`, `init="classical_mds"`, and `random_state=42` first on precomputed `D` (`metric="precomputed"`) and then directly on `X3`, and display a two-row DataFrame reporting fitted `stress` and maximum pairwise-distance error relative to `D`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: multidimensional-scaling-and-locally-linear-embeddings-2
+#| echo: false
+learnr2::question(
+  "Recover 2-dimensional coordinates from pairwise distances alone and from a linear 3-dimensional embedding. Replace the code in the working chunk (keeping X and D from make_hello(400, rseed=42)) to lift X into 3 dimensions via two orthonormal eigenvectors V[:2] of C @ C.T (C = rng.randn(3, 3) with np.random.RandomState(42)), fit MDS with n_components=2, init=\"classical_mds\", and random_state=42 first on precomputed D (metric=\"precomputed\") and then directly on X3, and display a two-row DataFrame reporting fitted stress and maximum pairwise-distance error relative to D. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: multidimensional-scaling-and-locally-linear-embeddings-2-answer
+#| echo: true
+X = make_hello(400, rseed=42)
+D = pairwise_distances(X)
+
+rng3 = np.random.RandomState(42)
+C = rng3.randn(3, 3)
+_, V = np.linalg.eigh(C @ C.T)
+X3 = X @ V[:2]
+
+mds_pre = MDS(n_components=2, metric="precomputed", init="classical_mds", random_state=42)
+out_pre = mds_pre.fit_transform(D)
+mds_lin3 = MDS(n_components=2, init="classical_mds", random_state=42)
+out_lin3 = mds_lin3.fit_transform(X3)
+
+pd.DataFrame([
+    {
+        "input_source": "Precomputed 400x400 D",
+        "stress": round(float(mds_pre.stress_), 6),
+        "max_dist_error": float(f"{np.max(np.abs(D - pairwise_distances(out_pre))):.2e}"),
+    },
+    {
+        "input_source": "Linear 3D embedding X3",
+        "stress": round(float(mds_lin3.stress_), 6),
+        "max_dist_error": float(f"{np.max(np.abs(D - pairwise_distances(out_lin3))):.2e}"),
+    },
+])
+```
+
+###
+
+The MDS algorithm recovers one of the possible two-dimensional coordinate representations of our data, using *only* the $N\times N$ distance matrix describing the relationship between the data points. Because multiplying `X` by two orthonormal `3D` rows preserves flat Euclidean geometry, both fits reach `0.0` stress with pairwise-distance errors near `2e-13`.
+
+### Exercise 3
+
+Now bend `"HELLO"` nonlinearly into a `3`-dimensional S-curve (`t = (X[:, 0] - 2.0) * 0.75 * pi`, `x = sin(t)`, `y = X[:, 1]`, `z = sign(t) * (cos(t) - 1.0)`) and quantify how `3D` straight-line distances cut across empty space between folds. Replace the code in the working chunk to compute `XS`, find the pair of points separated by at least `2.0` horizontal units along `"HELLO"` (`|dx| >= 2.0`) with the largest ratio of original `2D` sheet distance to `3D` Euclidean chord distance, and display their indices, original `x` positions, `2D` sheet distance, `3D` chord distance, and shortcut ratio rounded to `4` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: multidimensional-scaling-and-locally-linear-embeddings-3
+#| echo: false
+learnr2::question(
+  "Now bend \"HELLO\" nonlinearly into a 3-dimensional S-curve (t = (X[:, 0] - 2.0) * 0.75 * pi, x = sin(t), y = X[:, 1], z = sign(t) * (cos(t) - 1.0)) and quantify how 3D straight-line distances cut across empty space between folds. Replace the code in the working chunk to compute XS, find the pair of points separated by at least 2.0 horizontal units along \"HELLO\" (|dx| >= 2.0) with the largest ratio of original 2D sheet distance to 3D Euclidean chord distance, and display their indices, original x positions, 2D sheet distance, 3D chord distance, and shortcut ratio rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: multidimensional-scaling-and-locally-linear-embeddings-3-answer
+#| echo: true
+X = make_hello(400, rseed=42)
+XS = make_hello_s_curve(X)
+D_sheet = pairwise_distances(X)
+DS = pairwise_distances(XS)
+
+far_mask = np.abs(X[:, 0:1] - X[:, 0:1].T) >= 2.0
+ratios = np.where(far_mask, D_sheet / np.maximum(DS, 1e-12), 0.0)
+i_max, j_max = np.unravel_index(np.argmax(ratios), ratios.shape)
+
+pd.DataFrame({
+    "pair_indices": [f"({i_max}, {j_max})"],
+    "x_positions": [f"{X[i_max, 0]:.2f} vs {X[j_max, 0]:.2f}"],
+    "sheet_dist_2d": [round(float(D_sheet[i_max, j_max]), 4)],
+    "chord_dist_3d": [round(float(DS[i_max, j_max]), 4)],
+    "shortcut_ratio": [round(float(ratios[i_max, j_max]), 4)],
+})
+```
+
+###
+
+In the case of MDS, the quantity preserved is the distance between every pair of points. Curling the right arch (`O` at `x = 3.99`) back toward the middle (`L` at `x = 1.76`) shrinks a `2.2354`-unit separation along the flat sheet down to a `1.2653`-unit chord through `3D` space (`1.7667x` shorter), giving global `MDS` contradictory distance targets.
+
+### Exercise 4
+
+Test how global `MDS` and two flavors of locally linear embedding respond to that folded S-curve. Replace the code in the working chunk to fit three `2`-component estimators on `XS` (`MDS` with `init="classical_mds"` and `random_state=42`, standard `LocallyLinearEmbedding` with `n_neighbors=28`, `method="standard"`, `eigen_solver="dense"`, and `random_state=42`, and modified `LocallyLinearEmbedding` with `n_neighbors=28`, `method="modified"`, `eigen_solver="dense"`, and `random_state=42`) and display each embedding's strongest absolute Pearson correlation with true horizontal position `X[:, 0]` (`abs_corr_x`) and true vertical letter height `X[:, 1]` (`abs_corr_y`) rounded to `4` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: multidimensional-scaling-and-locally-linear-embeddings-4
+#| echo: false
+learnr2::question(
+  "Test how global MDS and two flavors of locally linear embedding respond to that folded S-curve. Replace the code in the working chunk to fit three 2-component estimators on XS (MDS with init=\"classical_mds\" and random_state=42, standard LocallyLinearEmbedding with n_neighbors=28, method=\"standard\", eigen_solver=\"dense\", and random_state=42, and modified LocallyLinearEmbedding with n_neighbors=28, method=\"modified\", eigen_solver=\"dense\", and random_state=42) and display each embedding's strongest absolute Pearson correlation with true horizontal position X[:, 0] (abs_corr_x) and true vertical letter height X[:, 1] (abs_corr_y) rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: multidimensional-scaling-and-locally-linear-embeddings-4-answer
+#| echo: true
+X = make_hello(400, rseed=42)
+XS = make_hello_s_curve(X)
+
+candidates = [
+    ("MDS (2D)", MDS(n_components=2, init="classical_mds", random_state=42)),
+    (
+        "Standard LLE (k=28)",
+        LocallyLinearEmbedding(
+            n_neighbors=28, n_components=2, method="standard", eigen_solver="dense", random_state=42
+        ),
+    ),
+    (
+        "Modified LLE (k=28)",
+        LocallyLinearEmbedding(
+            n_neighbors=28, n_components=2, method="modified", eigen_solver="dense", random_state=42
+        ),
+    ),
+]
+rows = []
+for label, mod in candidates:
+    emb = mod.fit_transform(XS)
+    rx = max(abs(np.corrcoef(emb[:, 0], X[:, 0])[0, 1]), abs(np.corrcoef(emb[:, 1], X[:, 0])[0, 1]))
+    ry = max(abs(np.corrcoef(emb[:, 0], X[:, 1])[0, 1]), abs(np.corrcoef(emb[:, 1], X[:, 1])[0, 1]))
+    rows.append({
+        "estimator": label,
+        "abs_corr_x": round(float(rx), 4),
+        "abs_corr_y": round(float(ry), 4),
+    })
+pd.DataFrame(rows)
+```
+
+###
+
+The best two-dimensional *linear* embedding does not unwrap the S-curve, but instead discards the original y-axis. Global `MDS` (`abs_corr_y = 0.1523`) projects the side `x`-`z` profile and standard `LLE` (`abs_corr_y = 0.0697`) suffers weight-matrix degeneracy, whereas `Modified LLE` stabilizes each local tangent subspace with multiple weight vectors to recover both axes (`0.9980` and `0.9975`).
+
+### Exercise 5
+
+Sweep neighborhood size `n_neighbors` across `[6, 12, 28, 55]` for `Modified LLE` on `XS` in the working chunk: count undirected connected components in the `k`-nearest-neighbor graph first, fit `Modified LLE` whenever the graph forms `1` connected component, and display `n_neighbors`, `components`, `abs_corr_x`, and `abs_corr_y`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: multidimensional-scaling-and-locally-linear-embeddings-5
+#| echo: false
+learnr2::question(
+  "Sweep neighborhood size n_neighbors across [6, 12, 28, 55] for Modified LLE on XS in the working chunk: count undirected connected components in the k-nearest-neighbor graph first, fit Modified LLE whenever the graph forms 1 connected component, and display n_neighbors, components, abs_corr_x, and abs_corr_y. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: multidimensional-scaling-and-locally-linear-embeddings-5-answer
+#| echo: true
+X = make_hello(400, rseed=42)
+XS = make_hello_s_curve(X)
+
+sweep_rows = []
+for k in [6, 12, 28, 55]:
+    nc = connected_components(kneighbors_graph(XS, k, mode="connectivity"), directed=False)[0]
+    if nc == 1:
+        emb = LocallyLinearEmbedding(
+            n_neighbors=k, n_components=2, method="modified", eigen_solver="dense", random_state=42
+        ).fit_transform(XS)
+        rx = round(float(max(abs(np.corrcoef(emb[:, 0], X[:, 0])[0, 1]), abs(np.corrcoef(emb[:, 1], X[:, 0])[0, 1]))), 4)
+        ry = round(float(max(abs(np.corrcoef(emb[:, 0], X[:, 1])[0, 1]), abs(np.corrcoef(emb[:, 1], X[:, 1])[0, 1]))), 4)
+    else:
+        rx, ry = np.nan, np.nan
+    sweep_rows.append({
+        "n_neighbors": k,
+        "components": int(nc),
+        "abs_corr_x": rx,
+        "abs_corr_y": ry,
+    })
+pd.DataFrame(sweep_rows)
+```
+
+###
+
+At `k = 6`, gaps between letters split the `400`-point cloud into `3` disconnected islands, and at `k = 12` thin inter-letter bridges still twist vertical stroke height (`0.3953`). Unrolling peaks at `k = 28` (`0.9980` and `0.9975`) before degrading to `0.2178` at `k = 55` when wide neighborhoods bridge across S-curve folds.
+
+### Exercise 6
+
+Look at the four-row `Modified LLE` neighborhood sweep table on your rendered page. Describe what this table shows.
+
+```{r}
+#| label: multidimensional-scaling-and-locally-linear-embeddings-6
+#| echo: false
+learnr2::question(
+  "Look at the four-row Modified LLE neighborhood sweep table on your rendered page. Describe what this table shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This table tracks graph connectivity and coordinate recovery across four neighborhood sizes for `Modified LLE` on the `400`-point `3D` `"HELLO"` S-curve. Choosing `6` neighbors shatters the manifold into `3` disconnected components and `55` neighbors collapses vertical stroke correlation to `0.2178`, whereas `28` neighbors connects the sheet into `1` component and recovers both `x` and `y` coordinates above `0.997`.
+
+###
+
+Unlike principal component analysis, local manifold methods require a neighborhood wide enough to span gaps between letters yet narrow enough to avoid jumping across folds.
+
+### Exercise 7
+
+Check *where* along `"HELLO"` global `MDS` loses vertical stroke structure compared with `Modified LLE (k = 28)`. Replace the code in the working chunk to partition `X[:, 0]` into the five equal `0.8`-unit letter bands (`H`, `E`, `L1`, `L2`, `O` across `[0, 4]`) and display each letter's point count alongside vertical stroke correlation (`X[:, 1]`) under `MDS` and `Modified LLE` rounded to `4` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: multidimensional-scaling-and-locally-linear-embeddings-7
+#| echo: false
+learnr2::question(
+  "Check where along \"HELLO\" global MDS loses vertical stroke structure compared with Modified LLE (k = 28). Replace the code in the working chunk to partition X[:, 0] into the five equal 0.8-unit letter bands (H, E, L1, L2, O across [0, 4]) and display each letter's point count alongside vertical stroke correlation (X[:, 1]) under MDS and Modified LLE rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: multidimensional-scaling-and-locally-linear-embeddings-7-answer
+#| echo: true
+X = make_hello(400, rseed=42)
+XS = make_hello_s_curve(X)
+
+emb_mds = MDS(n_components=2, init="classical_mds", random_state=42).fit_transform(XS)
+emb_mlle = LocallyLinearEmbedding(
+    n_neighbors=28, n_components=2, method="modified", eigen_solver="dense", random_state=42
+).fit_transform(XS)
+if np.corrcoef(emb_mlle[:, 1], X[:, 1])[0, 1] < 0:
+    emb_mlle[:, 1] *= -1
+
+bands = [(0.0, 0.8, "H"), (0.8, 1.6, "E"), (1.6, 2.4, "L1"), (2.4, 3.2, "L2"), (3.2, 4.01, "O")]
+letter_rows = []
+for lo, hi, ltr in bands:
+    m = (X[:, 0] >= lo) & (X[:, 0] < hi)
+    r_mds = max(abs(np.corrcoef(emb_mds[m, 0], X[m, 1])[0, 1]), abs(np.corrcoef(emb_mds[m, 1], X[m, 1])[0, 1]))
+    r_mlle = abs(np.corrcoef(emb_mlle[m, 1], X[m, 1])[0, 1])
+    letter_rows.append({
+        "letter": ltr,
+        "n_pts": int(m.sum()),
+        "mds_height_corr": round(float(r_mds), 4),
+        "mlle_height_corr": round(float(r_mlle), 4),
+    })
+pd.DataFrame(letter_rows)
+```
+
+###
+
+Near the inflection point at `x = 2.0`, `MDS` retains partial height correlation (`0.5876` on `L1`), whereas on the curled outer arches (`H` at `0.1024` and `O` at `0.1823`) `MDS` crushes vertical strokes almost flat while `Modified LLE` holds `0.9985` to `1.0000` on every letter.
+
+### Exercise 8
+
+Replace the code in the working chunk to draw a rough three-panel horizontal figure (`1` row by `3` columns) colored by `X[:, 0]`: plot the folded S-curve side profile (`XS[:, 0]` vs `XS[:, 2]`) in Panel 1, the `2D MDS` projection of `XS` in Panel 2, and the `2D Modified LLE (k = 28)` unrolling of `XS` (flipping sign if needed so `"HELLO"` reads left-to-right and upright) in Panel 3. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: multidimensional-scaling-and-locally-linear-embeddings-8
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to draw a rough three-panel horizontal figure (1 row by 3 columns) colored by X[:, 0]: plot the folded S-curve side profile (XS[:, 0] vs XS[:, 2]) in Panel 1, the 2D MDS projection of XS in Panel 2, and the 2D Modified LLE (k = 28) unrolling of XS (flipping sign if needed so \"HELLO\" reads left-to-right and upright) in Panel 3. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: multidimensional-scaling-and-locally-linear-embeddings-8-answer
+#| echo: true
+#| fig-alt: "Rough three-panel scatter plot showing the folded 3D S-curve x-z side profile on the left, the collapsed S-shaped 2D MDS projection in the middle, and the legible upright HELLO word recovered by Modified LLE with 28 neighbors on the right."
+X = make_hello(400, rseed=42)
+XS = make_hello_s_curve(X)
+
+emb_mds = MDS(n_components=2, init="classical_mds", random_state=42).fit_transform(XS)
+emb_mlle = LocallyLinearEmbedding(
+    n_neighbors=28, n_components=2, method="modified", eigen_solver="dense", random_state=42
+).fit_transform(XS)
+if np.corrcoef(emb_mlle[:, 0], X[:, 0])[0, 1] < 0:
+    emb_mlle[:, 0] *= -1
+if np.corrcoef(emb_mlle[:, 1], X[:, 1])[0, 1] < 0:
+    emb_mlle[:, 1] *= -1
+
+fig, ax = plt.subplots(1, 3, figsize=(9.2, 3.2))
+ax[0].scatter(XS[:, 0], XS[:, 2], c=X[:, 0], s=12, cmap="viridis")
+ax[0].set_title("S-curve profile (x vs z)")
+ax[1].scatter(emb_mds[:, 0], emb_mds[:, 1], c=X[:, 0], s=12, cmap="viridis")
+ax[1].set_title("MDS (2D)")
+ax[2].scatter(emb_mlle[:, 0], emb_mlle[:, 1], c=X[:, 0], s=12, cmap="viridis")
+ax[2].set_title("Modified LLE (k = 28)")
+plt.tight_layout()
+plt.show()
+```
+
+###
+
+Side-by-side panels make the failure mode immediate: `MDS` reproduces the S-shaped `x`-`z` silhouette from Panel 1 rather than the letters, whereas `Modified LLE` unrolls all five characters cleanly in Panel 3.
+
+### Exercise 9
+
+Polish that three-panel S-curve comparison graphic in the working chunk for publication: draw the `(212, 399)` `1.27`-unit Euclidean shortcut chord as a dashed crimson line on Panel 1, use a five-band discrete colormap so each letter (`H`, `E`, `L`, `L`, `O`) has a distinct color, add clear panel subtitles, human-readable axis labels, a Title-Case `fig.suptitle()`, a `Source:` caption citing `n = 400` deterministic `"HELLO"` S-curve points (`RandomState(42)`), subtle grids, and hidden top and right spines on all three panels. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: multidimensional-scaling-and-locally-linear-embeddings-9
+#| echo: false
+learnr2::question(
+  "Polish that three-panel S-curve comparison graphic in the working chunk for publication: draw the (212, 399) 1.27-unit Euclidean shortcut chord as a dashed crimson line on Panel 1, use a five-band discrete colormap so each letter (H, E, L, L, O) has a distinct color, add clear panel subtitles, human-readable axis labels, a Title-Case fig.suptitle(), a Source: caption citing n = 400 deterministic \"HELLO\" S-curve points (RandomState(42)), subtle grids, and hidden top and right spines on all three panels. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: multidimensional-scaling-and-locally-linear-embeddings-9-answer
+#| echo: true
+#| fig-alt: "Polished three-panel Matplotlib graphic comparing 3D S-curve manifold recovery on 400 HELLO points: Panel 1 shows the folded x-z S-curve with a dashed red 1.27-unit Euclidean shortcut chord between L and O, Panel 2 shows global 2D MDS collapsing vertical letter height (|r_y| = 0.152) into an unreadable S-ribbon, and Panel 3 shows 28-neighbor Modified LLE cleanly unrolling all five color-coded letters H-E-L-L-O (|r_x| = 0.998, |r_y| = 0.998)."
+X = make_hello(400, rseed=42)
+XS = make_hello_s_curve(X)
+
+emb_mds = MDS(n_components=2, init="classical_mds", random_state=42).fit_transform(XS)
+emb_mlle = LocallyLinearEmbedding(
+    n_neighbors=28, n_components=2, method="modified", eigen_solver="dense", random_state=42
+).fit_transform(XS)
+if np.corrcoef(emb_mlle[:, 0], X[:, 0])[0, 1] < 0:
+    emb_mlle[:, 0] *= -1
+if np.corrcoef(emb_mlle[:, 1], X[:, 1])[0, 1] < 0:
+    emb_mlle[:, 1] *= -1
+
+cmap5 = plt.get_cmap("turbo", 5)
+fig, ax = plt.subplots(1, 3, figsize=(9.6, 3.8))
+
+ax[0].scatter(XS[:, 0], XS[:, 2], c=X[:, 0], cmap=cmap5, s=15, alpha=0.88)
+ax[0].plot(
+    [XS[212, 0], XS[399, 0]],
+    [XS[212, 2], XS[399, 2]],
+    color="#c0392b",
+    linestyle="--",
+    linewidth=1.8,
+    label="1.27u 3D chord (2.24u sheet)",
+)
+ax[0].set_ylim(-2.65, 2.25)
+ax[0].set_title("1. Folded 3D S-Curve Side View\nChord shortcuts across empty fold", fontsize=8.8, color="#444444")
+ax[0].set_xlabel("Ambient Coordinate x")
+ax[0].set_ylabel("Ambient Coordinate z")
+ax[0].legend(frameon=False, loc="lower left", fontsize=7.6)
+
+ax[1].scatter(emb_mds[:, 0], emb_mds[:, 1], c=X[:, 0], cmap=cmap5, s=15, alpha=0.88)
+ax[1].set_title("2. Global 2D MDS\nDiscards letter height (|r_y| = 0.152)", fontsize=8.8, color="#444444")
+ax[1].set_xlabel("MDS Coordinate 1")
+ax[1].set_ylabel("MDS Coordinate 2")
+
+ax[2].scatter(emb_mlle[:, 0], emb_mlle[:, 1], c=X[:, 0], cmap=cmap5, s=15, alpha=0.88)
+ax[2].set_title("3. Modified LLE (k = 28)\nUnrolls sheet (|r_x|, |r_y| = 0.998)", fontsize=8.8, color="#444444")
+ax[2].set_xlabel("Unrolled Manifold Coordinate 1")
+ax[2].set_ylabel("Unrolled Manifold Coordinate 2")
+
+for panel in ax:
+    panel.spines[["top", "right"]].set_visible(False)
+    panel.grid(True, alpha=0.3)
+
+fig.suptitle(
+    "Local Neighborhood Weights Unroll a 3D S-Curve Where Global MDS Collapses",
+    fontsize=12.4,
+    fontweight="bold",
+    y=0.99,
+)
+fig.text(
+    0.01,
+    0.01,
+    "Source: Synthetic 3D S-curve manifold on deterministic HELLO point cloud (n = 400, RandomState(42))",
+    fontsize=8.2,
+    color="#555555",
+)
+fig.tight_layout(rect=[0, 0.05, 1, 0.92])
+plt.show()
+```
+
+###
+
+Color-coding the five `0.8`-unit bands (`H` through `O`) while highlighting the `1.27`-unit `3D` chord shows why global distance preservation fails: `MDS` locks onto cross-fold Euclidean chords and flattens the letters sideways, whereas `28`-neighbor `Modified LLE` ignores long-range chords and reconstructs all five upright characters at `0.998` correlation.
+
+### Exercise 10
+
+Look at your finished three-panel S-curve manifold graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: multidimensional-scaling-and-locally-linear-embeddings-10
+#| echo: false
+learnr2::question(
+  "Look at your finished three-panel S-curve manifold graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This three-panel chart compares global `2D MDS` against `28`-neighbor `Modified LLE` on `400` points spelling `"HELLO"` wrapped around a `3D` S-curve. Because straight-line `3D` chords cut across the curve's folds (`1.27` units in `3D` versus `2.24` units along the sheet), `MDS` discards vertical letter height ($|r_y| = 0.152$) and reproduces only the side S-ribbon, while `Modified LLE` preserves local `28`-neighbor geometry to unroll all five letters cleanly ($|r_x| = 0.998$ and $|r_y| = 0.998$).
+
+###
+
+Local tangent-space alignment turns curved `3D` sheets back into flat `2D` coordinates so long as neighborhoods stay local to a single fold.
+
+### Exercise 11
+
+Stage `work.qmd`, commit with the message below, and push to GitHub:
+
+```default
+Add S-curve MDS and Modified LLE comparison
+```
+
+In the bash Terminal, run `git log --oneline -3`.
+
+CP/CR.
+
+```{r}
+#| label: multidimensional-scaling-and-locally-linear-embeddings-11
+#| echo: false
+learnr2::question(
+  "Stage work.qmd, commit with the message \"Add S-curve MDS and Modified LLE comparison\", and push to GitHub. In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+manifold-learning $ git log --oneline -3
+8c4d19a Add S-curve MDS and Modified LLE comparison
+2f71b04 Initial setup with work.qmd and .gitignore
+```
+
+###
+
+Checkpointing `work.qmd` after Topic 1 preserves your synthetic S-curve benchmark before you move to `64`-dimensional handwritten digit scans.
+
+## Nonlinear Isomap embeddings on handwritten digits
+
+Images of `8` by `8` grayscale digits live in a `64`-dimensional pixel space whose linear variance spreads across dozens of principal axes. When this is the case, nonlinear manifold embeddings like LLE and Isomap may be helpful. This section compares `2D PCA` against shortest-path geodesic `Isomap` across `10` digit classes, tests neighborhood fragility and additive noise short-circuiting, and overlays image thumbnails onto a single-digit `Isomap` manifold to reveal serif and slant axes.
+
+### Exercise 1
+
+Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that takes every third scan from `digits` (`X_sub = digits.data[::3]`, `y_sub = digits.target[::3]`) for fast exploration, fits unrestricted `PCA()` on `X_sub`, and displays a one-row DataFrame reporting full dataset size, subsample size, zero-variance pixel count in `X_sub`, cumulative variance percentage in the top `2` principal components, and components needed to reach `90%` variance. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: nonlinear-isomap-embeddings-on-handwritten-digits-1
+#| echo: false
+learnr2::question(
+  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that takes every third scan from digits (X_sub = digits.data[::3], y_sub = digits.target[::3]) for fast exploration, fits unrestricted PCA() on X_sub, and displays a one-row DataFrame reporting full dataset size, subsample size, zero-variance pixel count in X_sub, cumulative variance percentage in the top 2 principal components, and components needed to reach 90% variance. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: nonlinear-isomap-embeddings-on-handwritten-digits-1-answer
+#| echo: true
+X_sub = digits.data[::3]
+y_sub = digits.target[::3]
+pca_all = PCA().fit(X_sub)
+cum_var = np.cumsum(pca_all.explained_variance_ratio_)
+
+pd.DataFrame({
+    "full_n": [len(digits.data)],
+    "sub_n": [len(X_sub)],
+    "zero_var_px": [int((X_sub.std(axis=0) == 0).sum())],
+    "pca2_var_pct": [round(float(100 * cum_var[1]), 2)],
+    "n_for_90pct": [int(np.searchsorted(cum_var, 0.90) + 1)],
+})
+```
+
+###
+
+Because manifold solvers scale quadratically or cubically with sample count, striding `1,797` scans down to `599` keeps iteration sub-second while revealing that `2` linear axes capture just `29.85%` of pixel variance and `21` linear components are required for `90%`.
+
+### Exercise 2
+
+Compare class separation in raw `64D` pixel space, linear `2D PCA` (`random_state=42`), and nonlinear `2D Isomap` (`n_neighbors=5`, which applies `MDS` to shortest-path graph distances rather than straight-line chords) on `X_sub` (`599` scans across digits `0`–`9`): evaluate `5`-nearest-neighbor accuracy via `5`-fold `StratifiedKFold(n_splits=5, shuffle=True, random_state=42)` alongside `silhouette_score` rounded to `4` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: nonlinear-isomap-embeddings-on-handwritten-digits-2
+#| echo: false
+learnr2::question(
+  "Compare class separation in raw 64D pixel space, linear 2D PCA (random_state=42), and nonlinear 2D Isomap (n_neighbors=5, which applies MDS to shortest-path graph distances rather than straight-line chords) on X_sub (599 scans across digits 0-9): evaluate 5-nearest-neighbor accuracy via 5-fold StratifiedKFold(n_splits=5, shuffle=True, random_state=42) alongside silhouette_score rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: nonlinear-isomap-embeddings-on-handwritten-digits-2-answer
+#| echo: true
+X_sub = digits.data[::3]
+y_sub = digits.target[::3]
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+
+Z_pca = PCA(n_components=2, random_state=42).fit_transform(X_sub)
+Z_iso = Isomap(n_components=2, n_neighbors=5).fit_transform(X_sub)
+
+pd.DataFrame([
+    {
+        "representation": "Raw 64D pixels",
+        "dims": 64,
+        "knn5_cv_acc": round(float(cross_val_score(KNeighborsClassifier(5), X_sub, y_sub, cv=cv).mean()), 4),
+        "silhouette": round(float(silhouette_score(X_sub, y_sub)), 4),
+    },
+    {
+        "representation": "Linear PCA (2D)",
+        "dims": 2,
+        "knn5_cv_acc": round(float(cross_val_score(KNeighborsClassifier(5), Z_pca, y_sub, cv=cv).mean()), 4),
+        "silhouette": round(float(silhouette_score(Z_pca, y_sub)), 4),
+    },
+    {
+        "representation": "Nonlinear Isomap (2D, k=5)",
+        "dims": 2,
+        "knn5_cv_acc": round(float(cross_val_score(KNeighborsClassifier(5), Z_iso, y_sub, cv=cv).mean()), 4),
+        "silhouette": round(float(silhouette_score(Z_iso, y_sub)), 4),
+    },
+])
+```
+
+###
+
+Compressing `64` pixels into `2` linear principal axes cuts `5-NN` accuracy from `96.83%` to `63.77%` (`silhouette = 0.1114`), whereas `2D Isomap` recovers `+11.85` percentage points (`75.62%` accuracy) and more than doubles `2D` cluster separation (`silhouette = 0.2387`).
+
+### Exercise 3
+
+Pinpoint *which* numerals nonlinear geodesic distances untangle most strongly over `2D PCA`. Replace the code in this second working chunk to generate out-of-fold `5-NN` predictions (`cross_val_predict` with the same `5`-fold `cv`) on `Z_pca` and `Z_iso` (`k = 5`), compute recall per digit `0` through `9`, and display the `5` digits with the largest recall gain sorted from highest to lowest (`3` decimal places). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: nonlinear-isomap-embeddings-on-handwritten-digits-3
+#| echo: false
+learnr2::question(
+  "Pinpoint which numerals nonlinear geodesic distances untangle most strongly over 2D PCA. Replace the code in this second working chunk to generate out-of-fold 5-NN predictions (cross_val_predict with the same 5-fold cv) on Z_pca and Z_iso (k = 5), compute recall per digit 0 through 9, and display the 5 digits with the largest recall gain sorted from highest to lowest (3 decimal places). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: nonlinear-isomap-embeddings-on-handwritten-digits-3-answer
+#| echo: true
+X_sub = digits.data[::3]
+y_sub = digits.target[::3]
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+
+Z_pca = PCA(n_components=2, random_state=42).fit_transform(X_sub)
+Z_iso = Isomap(n_components=2, n_neighbors=5).fit_transform(X_sub)
+pred_pca = cross_val_predict(KNeighborsClassifier(5), Z_pca, y_sub, cv=cv)
+pred_iso = cross_val_predict(KNeighborsClassifier(5), Z_iso, y_sub, cv=cv)
+
+gain_rows = []
+for d in range(10):
+    m = y_sub == d
+    rp = (pred_pca[m] == d).mean()
+    ri = (pred_iso[m] == d).mean()
+    gain_rows.append({
+        "digit": d,
+        "pca_recall": round(float(rp), 3),
+        "isomap_recall": round(float(ri), 3),
+        "gain": round(float(ri - rp), 3),
+    })
+pd.DataFrame(gain_rows).sort_values("gain", ascending=False).head(5).reset_index(drop=True)
+```
+
+###
+
+Linear `2D PCA` stacks numerals `8` (`0.268` recall), `5` (`0.328`), and `2` (`0.588`) atop central ink-heavy clusters, whereas shortest-path `Isomap` lifts digit `8` recall by `+0.339` (`0.607`) and digit `2` recall by `+0.314` (`0.902`).
+
+### Exercise 4
+
+Sweep `Isomap` neighborhood size `n_neighbors` across `[2, 4, 8, 20, 60]` on `X_sub` in the working chunk: check connected components of `kneighbors_graph` first, and whenever `components == 1` compute `5`-fold `5-NN` cross-validated accuracy and `silhouette_score` rounded to `4` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: nonlinear-isomap-embeddings-on-handwritten-digits-4
+#| echo: false
+learnr2::question(
+  "Sweep Isomap neighborhood size n_neighbors across [2, 4, 8, 20, 60] on X_sub in the working chunk: check connected components of kneighbors_graph first, and whenever components == 1 compute 5-fold 5-NN cross-validated accuracy and silhouette_score rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: nonlinear-isomap-embeddings-on-handwritten-digits-4-answer
+#| echo: true
+X_sub = digits.data[::3]
+y_sub = digits.target[::3]
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+
+iso_sweep = []
+for k in [2, 4, 8, 20, 60]:
+    nc = connected_components(kneighbors_graph(X_sub, k, mode="connectivity"), directed=False)[0]
+    if nc == 1:
+        Zk = Isomap(n_components=2, n_neighbors=k).fit_transform(X_sub)
+        acc = round(float(cross_val_score(KNeighborsClassifier(5), Zk, y_sub, cv=cv).mean()), 4)
+        sil = round(float(silhouette_score(Zk, y_sub)), 4)
+    else:
+        acc, sil = np.nan, np.nan
+    iso_sweep.append({
+        "n_neighbors": k,
+        "components": int(nc),
+        "knn5_cv_acc": acc,
+        "silhouette": sil,
+    })
+pd.DataFrame(iso_sweep)
+```
+
+###
+
+At `k = 2`, the digit graph shatters into `10` disconnected pieces. Accuracy and cluster separation peak right after connection at `k = 4` (`78.80%` accuracy, `0.2847` silhouette) before sliding steadily down to `69.10%` and `0.1348` at `k = 60` as broad neighborhoods approximate straight-line Euclidean `MDS`.
+
+### Exercise 5
+
+Test how additive pixel noise "short-circuits" shortest-path manifolds compared with linear `PCA`. Replace the code in this second working chunk to add zero-mean Gaussian noise with standard deviation `4.0` (`np.random.RandomState(42)`) to `X_sub`, fit `PCA (2D)`, `Isomap (2D, k=4)`, and `Isomap (2D, k=8)` separately on clean `X_sub` and noisy `X_noisy`, and display clean `5-NN` CV accuracy, noisy accuracy, and percentage-point drop (`drop_pct_pts` rounded to `2` decimals). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: nonlinear-isomap-embeddings-on-handwritten-digits-5
+#| echo: false
+learnr2::question(
+  "Test how additive pixel noise \"short-circuits\" shortest-path manifolds compared with linear PCA. Replace the code in this second working chunk to add zero-mean Gaussian noise with standard deviation 4.0 (np.random.RandomState(42)) to X_sub, fit PCA (2D), Isomap (2D, k=4), and Isomap (2D, k=8) separately on clean X_sub and noisy X_noisy, and display clean 5-NN CV accuracy, noisy accuracy, and percentage-point drop (drop_pct_pts rounded to 2 decimals). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: nonlinear-isomap-embeddings-on-handwritten-digits-5-answer
+#| echo: true
+X_sub = digits.data[::3]
+y_sub = digits.target[::3]
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+rng_noise = np.random.RandomState(42)
+X_noisy = X_sub + rng_noise.normal(0.0, 4.0, X_sub.shape)
+
+noise_rows = []
+for name, mod in [
+    ("PCA (2D)", PCA(n_components=2, random_state=42)),
+    ("Isomap (2D, k=4)", Isomap(n_components=2, n_neighbors=4)),
+    ("Isomap (2D, k=8)", Isomap(n_components=2, n_neighbors=8)),
+]:
+    Zc = mod.fit_transform(X_sub)
+    Zn = mod.fit_transform(X_noisy)
+    ac = cross_val_score(KNeighborsClassifier(5), Zc, y_sub, cv=cv).mean()
+    an = cross_val_score(KNeighborsClassifier(5), Zn, y_sub, cv=cv).mean()
+    noise_rows.append({
+        "model": name,
+        "clean_acc": round(float(ac), 4),
+        "noisy_acc": round(float(an), 4),
+        "drop_pct_pts": round(float(100 * (ac - an)), 2),
+    })
+pd.DataFrame(noise_rows)
+```
+
+###
+
+Compelling as these examples may be, in practice manifold learning techniques tend to be finicky enough that they are rarely used for anything more than simple qualitative visualization of high-dimensional data. Random pixel perturbations create spurious neighbor links between distinct digits, dropping `Isomap` accuracy by `19.04` to `20.87` percentage points — nearly twice `PCA`'s `10.52`-point decline (`53.92%` vs `53.25%` at `k = 8`).
+
+### Exercise 6
+
+Look at the clean-versus-noisy `2D` accuracy table on your rendered page. Describe what this table shows.
+
+```{r}
+#| label: nonlinear-isomap-embeddings-on-handwritten-digits-6
+#| echo: false
+learnr2::question(
+  "Look at the clean-versus-noisy 2D accuracy table on your rendered page. Describe what this table shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This table compares `5`-fold `5-NN` classification accuracy for `2D PCA` and `2D Isomap` (`k = 4` and `k = 8`) before and after adding standard-deviation-`4.0` Gaussian pixel noise to `599` digit scans. Although `Isomap` beats `PCA` by `11` to `15` percentage points on clean scans (`78.80%` vs `63.77%`), noise short-circuits the neighbor graph and cuts `Isomap` accuracy by roughly `20` percentage points, nearly erasing its advantage over `PCA` (`53.92%` vs `53.25%` at `k = 8`).
+
+###
+
+Orthogonal `PCA` axes average independent noise across all `64` pixels, whereas a handful of corrupted shortest-path edges can warp an entire geodesic graph.
+
+### Exercise 7
+
+Now zoom into a single digit class — all `182` handwritten `'1'` scans in the full dataset (`ones = digits.data[digits.target == 1]`) — to explore handwriting style variations. Replace the code in this second working chunk to audit undirected connected components and sorted cluster sizes of `ones` across `n_neighbors` values `[5, 8, 11, 12, 15]`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: nonlinear-isomap-embeddings-on-handwritten-digits-7
+#| echo: false
+learnr2::question(
+  "Now zoom into a single digit class — all 182 handwritten '1' scans in the full dataset (ones = digits.data[digits.target == 1]) — to explore handwriting style variations. Replace the code in this second working chunk to audit undirected connected components and sorted cluster sizes of ones across n_neighbors values [5, 8, 11, 12, 15]. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: nonlinear-isomap-embeddings-on-handwritten-digits-7-answer
+#| echo: true
+ones = digits.data[digits.target == 1]
+
+conn_rows = []
+for k1 in [5, 8, 11, 12, 15]:
+    nc1, lbl1 = connected_components(kneighbors_graph(ones, k1, mode="connectivity"), directed=False)
+    sizes = sorted(np.bincount(lbl1).tolist(), reverse=True)
+    conn_rows.append({
+        "n_neighbors": k1,
+        "components": int(nc1),
+        "cluster_sizes": str(sizes),
+    })
+pd.DataFrame(conn_rows)
+```
+
+###
+
+Default `n_neighbors = 5` — and every setting up through `k = 11` — splits the `182` scans of numeral `'1'` into two disconnected subgraphs of `155` and `27` images, requiring at least `n_neighbors = 12` before a single connected manifold forms!
+
+### Exercise 8
+
+Find out *what* makes those `27` scans of numeral `'1'` so distinct from the other `155`. Replace the code in the working chunk to extract the `k = 8` component labels (`lbl8`) on `ones` (`ones_img = digits.images[digits.target == 1]`) and compare the two clusters on outer bottom-row pixel ink (`ones_img[:, 6:, [1, 2, 5, 6]].sum(axis=(1, 2))`), stroke slant (top-half minus bottom-half horizontal center of mass across columns `0..7`), and total pixel ink. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: nonlinear-isomap-embeddings-on-handwritten-digits-8
+#| echo: false
+learnr2::question(
+  "Find out what makes those 27 scans of numeral '1' so distinct from the other 155. Replace the code in the working chunk to extract the k = 8 component labels (lbl8) on ones (ones_img = digits.images[digits.target == 1]) and compare the two clusters on outer bottom-row pixel ink (ones_img[:, 6:, [1, 2, 5, 6]].sum(axis=(1, 2))), stroke slant (top-half minus bottom-half horizontal center of mass across columns 0..7), and total pixel ink. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: nonlinear-isomap-embeddings-on-handwritten-digits-8-answer
+#| echo: true
+ones = digits.data[digits.target == 1]
+ones_img = digits.images[digits.target == 1]
+_, lbl8 = connected_components(kneighbors_graph(ones, 8, mode="connectivity"), directed=False)
+
+cols = np.arange(8)
+top_x = (ones_img[:, :4, :].sum(axis=1) * cols).sum(axis=1) / (ones_img[:, :4, :].sum(axis=(1, 2)) + 1e-8)
+bot_x = (ones_img[:, 4:, :].sum(axis=1) * cols).sum(axis=1) / (ones_img[:, 4:, :].sum(axis=(1, 2)) + 1e-8)
+slant = top_x - bot_x
+base_ink = ones_img[:, 6:, [1, 2, 5, 6]].sum(axis=(1, 2))
+total_ink = ones.sum(axis=1)
+
+pd.DataFrame([
+    {
+        "group": "Plain stroke (cluster 0)",
+        "n_img": int((lbl8 == 0).sum()),
+        "base_ink": round(float(base_ink[lbl8 == 0].mean()), 2),
+        "slant": round(float(slant[lbl8 == 0].mean()), 3),
+        "total_ink": round(float(total_ink[lbl8 == 0].mean()), 1),
+    },
+    {
+        "group": "Wide-base serif (cluster 1)",
+        "n_img": int((lbl8 == 1).sum()),
+        "base_ink": round(float(base_ink[lbl8 == 1].mean()), 2),
+        "slant": round(float(slant[lbl8 == 1].mean()), 3),
+        "total_ink": round(float(total_ink[lbl8 == 1].mean()), 1),
+    },
+])
+```
+
+###
+
+Both groups use nearly identical total ink (`314.8` vs `304.0`), yet the `27` isolated scans carry nearly `3.0x` as much outer bottom-row ink (`65.07` vs `22.10`) and a strong negative top-minus-bottom shift (`-1.315` vs `-0.036`) because writers drew a left-jutting top flag above a wide horizontal base bar!
+
+### Exercise 9
+
+Fit `Isomap(n_components=2, n_neighbors=12, eigen_solver="dense")` on all `182` connected digit-`1` scans in the working chunk and display a four-row correlation table relating `Isomap 1` and `Isomap 2` to the wide-base serif indicator (`lbl8`), outer bottom-base ink, top-minus-bottom slant, and total pixel ink (`4` decimal places). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: nonlinear-isomap-embeddings-on-handwritten-digits-9
+#| echo: false
+learnr2::question(
+  "Fit Isomap(n_components=2, n_neighbors=12, eigen_solver=\"dense\") on all 182 connected digit-1 scans in the working chunk and display a four-row correlation table relating Isomap 1 and Isomap 2 to the wide-base serif indicator (lbl8), outer bottom-base ink, top-minus-bottom slant, and total pixel ink (4 decimal places). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: nonlinear-isomap-embeddings-on-handwritten-digits-9-answer
+#| echo: true
+ones = digits.data[digits.target == 1]
+ones_img = digits.images[digits.target == 1]
+_, lbl8 = connected_components(kneighbors_graph(ones, 8, mode="connectivity"), directed=False)
+
+cols = np.arange(8)
+top_x = (ones_img[:, :4, :].sum(axis=1) * cols).sum(axis=1) / (ones_img[:, :4, :].sum(axis=(1, 2)) + 1e-8)
+bot_x = (ones_img[:, 4:, :].sum(axis=1) * cols).sum(axis=1) / (ones_img[:, 4:, :].sum(axis=(1, 2)) + 1e-8)
+slant = top_x - bot_x
+base_ink = ones_img[:, 6:, [1, 2, 5, 6]].sum(axis=(1, 2))
+total_ink = ones.sum(axis=1)
+
+iso12 = Isomap(n_components=2, n_neighbors=12, eigen_solver="dense").fit_transform(ones)
+pd.DataFrame({
+    "feature": ["Serif cluster indicator", "Outer bottom-base ink", "Top-minus-bottom slant", "Total pixel ink"],
+    "corr_isomap_1": [
+        round(float(np.corrcoef(iso12[:, 0], lbl8)[0, 1]), 4),
+        round(float(np.corrcoef(iso12[:, 0], base_ink)[0, 1]), 4),
+        round(float(np.corrcoef(iso12[:, 0], slant)[0, 1]), 4),
+        round(float(np.corrcoef(iso12[:, 0], total_ink)[0, 1]), 4),
+    ],
+    "corr_isomap_2": [
+        round(float(np.corrcoef(iso12[:, 1], lbl8)[0, 1]), 4),
+        round(float(np.corrcoef(iso12[:, 1], base_ink)[0, 1]), 4),
+        round(float(np.corrcoef(iso12[:, 1], slant)[0, 1]), 4),
+        round(float(np.corrcoef(iso12[:, 1], total_ink)[0, 1]), 4),
+    ],
+})
+```
+
+###
+
+Without any geometric labels, `12`-neighbor `Isomap` organizes the `64`-pixel scans along interpretable handwriting coordinates: `Isomap 1` separates plain strokes from wide-base serif `'1'`s ($r = 0.7544$), while `Isomap 2` tracks continuous stroke tilt ($r = 0.8785$) and base-bar width ($r = -0.6772$) almost independently of total ink ($|r| < 0.05$).
+
+### Exercise 10
+
+Replace the code in this second working chunk to draw a rough `2D Isomap (k = 12)` scatter plot of all `182` numeral `'1'` scans with greedy distance-filtered `8` by `8` grayscale `OffsetImage` thumbnails (`AnnotationBbox`, minimum spacing `thumb_frac = 0.13` of the wider coordinate span, `cmap="gray_r"`) overlaid directly on the projected plane. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: nonlinear-isomap-embeddings-on-handwritten-digits-10
+#| echo: false
+learnr2::question(
+  "Replace the code in this second working chunk to draw a rough 2D Isomap (k = 12) scatter plot of all 182 numeral '1' scans with greedy distance-filtered 8 by 8 grayscale OffsetImage thumbnails (AnnotationBbox, minimum spacing thumb_frac = 0.13 of the wider coordinate span, cmap=\"gray_r\") overlaid directly on the projected plane. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: nonlinear-isomap-embeddings-on-handwritten-digits-10-answer
+#| echo: true
+#| fig-alt: "Rough 2D Isomap scatter plot of 182 handwritten digit 1 images with overlaid 8x8 grayscale thumbnails showing upright and right-slanted plain strokes across the upper-left curve and wide-base hatted serif 1s in the lower-right wing."
+ones = digits.data[digits.target == 1]
+ones_img = digits.images[digits.target == 1]
+proj = Isomap(n_components=2, n_neighbors=12, eigen_solver="dense").fit_transform(ones)
+
+fig, ax = plt.subplots(figsize=(7.0, 5.0))
+ax.scatter(proj[:, 0], proj[:, 1], s=18, color="#444444", alpha=0.7)
+
+min_dist_sq = (0.13 * max(proj.max(0) - proj.min(0))) ** 2
+shown = np.array([2.0 * proj.max(0)])
+for i in range(len(ones)):
+    if np.min(np.sum((proj[i] - shown) ** 2, axis=1)) < min_dist_sq:
+        continue
+    shown = np.vstack([shown, proj[i]])
+    box = offsetbox.AnnotationBbox(
+        offsetbox.OffsetImage(ones_img[i], cmap="gray_r", zoom=1.8),
+        proj[i],
+    )
+    ax.add_artist(box)
+plt.show()
+```
+
+###
+
+Placing distance-filtered `8` by `8` thumbnails directly at their embedded coordinates turns abstract geodesic axes into a readable handwriting map: plain strokes curve smoothly from backward-leaning at the bottom to forward-leaning at the top, while underlined serif `'1'`s branch out to the lower right.
+
+### Exercise 11
+
+Polish that digit-`1` `Isomap` thumbnail graphic in the working chunk for publication: color scatter points differently for the `155` plain-stroke `'1'`s versus the `27` wide-base serif `'1'`s (`k = 8` subgraph split), style `AnnotationBbox` frames cleanly with subtle borders matching each cluster's color, expand axis margins slightly so edge thumbnails never clip, and supply a Title-Case `fig.suptitle()`, a takeaway `ax.set_title()` citing serif separation ($r = 0.754$) and slant ordering ($r = 0.878$) across `n = 182` scans, human-readable axis labels, a `Source:` caption, a light grid, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: nonlinear-isomap-embeddings-on-handwritten-digits-11
+#| echo: false
+learnr2::question(
+  "Polish that digit-1 Isomap thumbnail graphic in the working chunk for publication: color scatter points differently for the 155 plain-stroke '1's versus the 27 wide-base serif '1's (k = 8 subgraph split), style AnnotationBbox frames cleanly with subtle borders matching each cluster's color, expand axis margins slightly so edge thumbnails never clip, and supply a Title-Case fig.suptitle(), a takeaway ax.set_title() citing serif separation (r = 0.754) and slant ordering (r = 0.878) across n = 182 scans, human-readable axis labels, a Source: caption, a light grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: nonlinear-isomap-embeddings-on-handwritten-digits-11-answer
+#| echo: true
+#| fig-alt: "Polished 2D Isomap manifold graphic of all 182 NIST handwritten digit 1 scans with color-coded points and 8x8 thumbnail callouts: 155 blue plain-stroke 1s sweep vertically by stroke slant (r = 0.878 with Isomap 2), while 27 orange wide-base serif 1s separate cleanly to the right along Isomap 1 (r = 0.754)."
+ones = digits.data[digits.target == 1]
+ones_img = digits.images[digits.target == 1]
+_, lbl8 = connected_components(kneighbors_graph(ones, 8, mode="connectivity"), directed=False)
+proj = Isomap(n_components=2, n_neighbors=12, eigen_solver="dense").fit_transform(ones)
+
+fig, ax = plt.subplots(figsize=(7.8, 5.4))
+
+plain_m = lbl8 == 0
+serif_m = lbl8 == 1
+ax.scatter(
+    proj[plain_m, 0],
+    proj[plain_m, 1],
+    color="#1f618d",
+    s=26,
+    alpha=0.72,
+    label="Plain single-stroke '1' (n = 155)",
+)
+ax.scatter(
+    proj[serif_m, 0],
+    proj[serif_m, 1],
+    color="#d35400",
+    marker="s",
+    s=30,
+    alpha=0.82,
+    label="Wide-base serif '1' (n = 27)",
+)
+
+min_dist_sq = (0.14 * max(proj.max(0) - proj.min(0))) ** 2
+shown = np.array([2.0 * proj.max(0)])
+for i in range(len(ones)):
+    if np.min(np.sum((proj[i] - shown) ** 2, axis=1)) < min_dist_sq:
+        continue
+    shown = np.vstack([shown, proj[i]])
+    edge_col = "#d35400" if lbl8[i] == 1 else "#1f618d"
+    box = offsetbox.AnnotationBbox(
+        offsetbox.OffsetImage(ones_img[i], cmap="gray_r", zoom=1.9),
+        proj[i],
+        bboxprops=dict(edgecolor=edge_col, facecolor="white", linewidth=1.1, boxstyle="round,pad=0.15"),
+    )
+    ax.add_artist(box)
+
+pad_x = 0.11 * (proj[:, 0].max() - proj[:, 0].min())
+pad_y = 0.13 * (proj[:, 1].max() - proj[:, 1].min())
+ax.set_xlim(proj[:, 0].min() - pad_x, proj[:, 0].max() + pad_x)
+ax.set_ylim(proj[:, 1].min() - pad_y, proj[:, 1].max() + pad_y)
+ax.set_xlabel("Isomap Geodesic Coordinate 1 (Plain Stroke -> Wide-Base Serif)")
+ax.set_ylabel("Isomap Geodesic Coordinate 2 (Backward -> Forward Slant)")
+fig.suptitle(
+    "Isomap Uncovers Serif Style and Stroke Slant Across 64-Pixel Digit '1' Scans",
+    fontsize=12.4,
+    fontweight="bold",
+    y=0.98,
+)
+ax.set_title(
+    "12-neighbor geodesics separate 27 wide-base serif '1's on Axis 1 (r = 0.754) and order slant on Axis 2 (r = 0.878)",
+    fontsize=9.0,
+    color="#444444",
+    pad=10,
+)
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, alpha=0.3)
+ax.legend(frameon=False, loc="upper right", fontsize=8.5)
+fig.text(
+    0.01,
+    0.01,
+    "Source: Scikit-Learn / NIST Optical Recognition of Handwritten Digits dataset (digit '1', n = 182 8x8 scans)",
+    fontsize=8.2,
+    color="#555555",
+)
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Combining subgraph color-coding with `8` by `8` `AnnotationBbox` callouts explains both why sparse graphs (`k <= 11`) broke apart and what the connected `12`-neighbor manifold learned: the `27` orange-bordered thumbnails on the right all sport crisp horizontal base bars and top flags, while the `155` blue-bordered plain strokes tilt progressively forward from bottom to top.
+
+### Exercise 12
+
+Look at your finished digit-`1` `Isomap` thumbnail graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: nonlinear-isomap-embeddings-on-handwritten-digits-12
+#| echo: false
+learnr2::question(
+  "Look at your finished digit-1 Isomap thumbnail graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This `2D Isomap` scatter plot embeds all `182` `8` by `8` handwritten `'1'` scans using `12`-neighbor shortest-path distances and overlays sample digit thumbnails across the plane. Moving left to right along Coordinate `1` separates `155` plain single-stroke `'1'`s from `27` underlined wide-base serif `'1'`s ($r = 0.754$), while moving bottom to top along Coordinate `2` traces continuous stroke slant ($r = 0.878$).
+
+###
+
+Visualizing image thumbnails directly on nonlinear manifold coordinates surfaces handwriting subpopulations — such as serifed `'1'`s that disconnect sparse neighbor graphs — before you design a downstream classifier.
+
+## Summary
+
+This tutorial covered [In-Depth: Manifold Learning](https://jakevdp.github.io/PythonDataScienceHandbook/05.10-manifold-learning.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **Scikit-Learn** recovered low-dimensional structure from **NumPy** point clouds and `64`-pixel digit scans using multidimensional scaling (`MDS`), locally linear embedding (`LocallyLinearEmbedding`), and isometric mapping (`Isomap`), how **SciPy** graph connectivity diagnosed disconnected or short-circuited neighborhoods, and how **pandas** and **Matplotlib** compared nonlinear manifolds against linear principal components.
+
+For further reading, consult the [Scikit-Learn Manifold Learning User Guide](https://scikit-learn.org/stable/modules/manifold.html) for algorithmic complexity and estimator trade-offs across `MDS`, `LocallyLinearEmbedding`, `Isomap`, spectral embedding, and `TSNE`, and the [SciPy Compressed Sparse Graph Reference](https://docs.scipy.org/doc/scipy/reference/sparse.csgraph.html) for inspecting nearest-neighbor graph connectivity and shortest paths.
+
+Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
+
+### Exercise 1
+
+Render `work.qmd` one last time and inspect `work.html` in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub.
+
+Open your `manifold-learning` repo on GitHub, click `work.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render work.qmd one last time and inspect work.html in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub. Open your manifold-learning repo on GitHub, click work.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-username/manifold-learning/blob/main/work.qmd
+```
+
+###
+
+Sharing `work.qmd` on GitHub documents the exact random seeds, neighbor counts, and thumbnail overlays behind both manifold visualizations.
+
+### Exercise 2
+
+Publish `work.qmd` to GitHub Pages by running this command in the bash Terminal:
+
+```bash
+quarto publish gh-pages work.qmd
+```
+
+Paste the published URL of your page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish work.qmd to GitHub Pages by running quarto publish gh-pages work.qmd in the bash Terminal. Paste the published URL of your page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-username.github.io/manifold-learning/work.html
+```
+
+###
+
+Publishing `work.qmd` turns your S-curve unrolling benchmark and digit-`1` `Isomap` thumbnail map into a shareable web report.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "manifold-learning")
+```

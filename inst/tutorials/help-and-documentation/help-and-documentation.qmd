@@ -930,7 +930,7 @@ pd.DataFrame(rows)
 
 ###
 
-Flipper length and bill length correlate positively both overall (`r = 0.656`) and within every species (`0.326` in Adelie, `0.472` in Chinstrap, and `0.661` in Gentoo), meaning larger individuals within each species grow longer bills and longer flippers together.
+Flipper length and bill length correlate positively both overall ($r = 0.656$) and within every species (`0.326` in Adelie, `0.472` in Chinstrap, and `0.661` in Gentoo), meaning larger individuals within each species grow longer bills and longer flippers together.
 
 ### Exercise 9
 

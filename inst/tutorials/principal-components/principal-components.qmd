@@ -1,0 +1,1187 @@
+---
+title: "In Depth: Principal Component Analysis"
+subtitle: "Finding principal axes, compressing 64-dimensional digit images, choosing component counts, and filtering additive noise."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 51
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(out.width = "90%")
+library(reticulate)
+```
+
+```{python}
+#| label: setup-py
+#| include: false
+from threadpoolctl import threadpool_limits
+_tp = threadpool_limits(limits=1)
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.decomposition import PCA
+from sklearn.datasets import load_digits
+
+digits = load_digits()
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [In Depth: Principal Component Analysis](https://jakevdp.github.io/PythonDataScienceHandbook/05.09-principal-component-analysis.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[Scikit-Learn](https://scikit-learn.org/stable/)** finds orthogonal axes of maximum variance in **[NumPy](https://numpy.org/doc/stable/)** arrays, projects `64`-dimensional handwritten digit images into compact coordinates summarized with **[pandas](https://pandas.pydata.org/docs/)** and **[Matplotlib](https://matplotlib.org/stable/)**, chooses component counts from cumulative explained variance, and filters random pixel noise via inverse reconstruction. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `principal-components`. If you are not, create one and then connect to it.
+
+Create a new file, `work.qmd`, with the title `"In Depth: Principal Component Analysis"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render work.qmd
+```
+
+Open `work.html` with Live Server (right-click it in the Explorer -> **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `work_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named principal-components. If you are not, create one and then connect to it. Create a new file, work.qmd, with the title \"In Depth: Principal Component Analysis\" and your name as the author. In a bash Terminal, render it: quarto render work.qmd Open work.html with Live Server (right-click it in the Explorer -> Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with work_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+work_files
+```
+
+###
+
+PCA is fundamentally a dimensionality reduction algorithm, but it can also be useful as a tool for visualization, noise filtering, feature extraction and engineering, and much more. Keeping `work_files` in `.gitignore` prevents Quarto's generated HTML asset directory from cluttering your repository while you iterate on `work.qmd`.
+
+### Exercise 2
+
+Add a Python code chunk to `work.qmd` that imports `numpy as np`, `pandas as pd`, `matplotlib.pyplot as plt`, `PCA` from `sklearn.decomposition`, and `load_digits` from `sklearn.datasets`, and loads `digits = load_digits()`. Add `execute: echo: false` to the YAML header so code stays hidden in `work.html`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a Python code chunk to work.qmd that imports numpy as np, pandas as pd, matplotlib.pyplot as plt, PCA from sklearn.decomposition, and load_digits from sklearn.datasets, and loads digits = load_digits(). Add execute: echo: false to the YAML header so code stays hidden in work.html. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.decomposition import PCA
+from sklearn.datasets import load_digits
+
+digits = load_digits()
+```
+
+###
+
+Bundled inside **Scikit-Learn**, `digits` stores `1,797` grayscale `8` by `8` scans of handwritten numerals (`0` through `9`) collected for optical character recognition benchmarks at NIST. Loading `digits` once in the setup chunk makes all `64` pixel columns available to every working chunk below.
+
+## Principal axes and dimensionality reduction
+
+Unsupervised coordinate rotation aligns centered data with orthogonal directions ordered from largest to smallest spread. This section computes two-dimensional principal axes and one-dimensional reconstructions on synthetic correlated points, uncovers constant border pixels in `64`-dimensional digit images, and plots how cumulative explained variance rises with component count.
+
+### Exercise 1
+
+Add a new Python code chunk to `work.qmd` that initializes a reproducible random generator with seed `1`, multiplies a `2` by `2` uniform `[0, 1)` matrix by a `2` by `200` standard normal matrix, transposes the product into a `200` by `2` array `X`, and prints a summary DataFrame reporting `X`'s row count, column means, column standard deviations, and Pearson correlation rounded to `3` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: principal-axes-and-dimensionality-reduction-1
+#| echo: false
+learnr2::question(
+  "Add a new Python code chunk to work.qmd that initializes a reproducible random generator with seed 1, multiplies a 2 by 2 uniform [0, 1) matrix by a 2 by 200 standard normal matrix, transposes the product into a 200 by 2 array X, and prints a summary DataFrame reporting X's row count, column means, column standard deviations, and Pearson correlation rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: principal-axes-and-dimensionality-reduction-1-answer
+#| echo: true
+rng = np.random.default_rng(1)
+X = (rng.random((2, 2)) @ rng.standard_normal((2, 200))).T
+pd.DataFrame({
+    "metric": ["Row count", "Column 0 mean / SD", "Column 1 mean / SD", "Pearson r"],
+    "value": [
+        str(X.shape[0]),
+        f"{X[:, 0].mean():.3f} / {X[:, 0].std():.3f}",
+        f"{X[:, 1].mean():.3f} / {X[:, 1].std():.3f}",
+        f"{np.corrcoef(X[:, 0], X[:, 1])[0, 1]:.3f}"
+    ]
+})
+```
+
+###
+
+Linearly mixing two independent Gaussian draws produces a tight diagonal cloud with Pearson correlation `0.937`. Rather than predicting column `1` from column `0` as in supervised regression, unsupervised rotation treats both coordinates symmetrically to summarize their joint geometry.
+
+### Exercise 2
+
+Replace the code in that working chunk to fit a `2`-component principal component model to the same `200` by `2` array `X` (seed `1`) and display a two-row DataFrame showing each component's unit direction coordinates (`x_dir`, `y_dir`), explained variance, and percentage of total variance rounded to `2` decimal places (`4` places for coordinates and variances). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: principal-axes-and-dimensionality-reduction-2
+#| echo: false
+learnr2::question(
+  "Replace the code in that working chunk to fit a 2-component principal component model to the same 200 by 2 array X (seed 1) and display a two-row DataFrame showing each component's unit direction coordinates (x_dir, y_dir), explained variance, and percentage of total variance rounded to 2 decimal places (4 places for coordinates and variances). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: principal-axes-and-dimensionality-reduction-2-answer
+#| echo: true
+rng = np.random.default_rng(1)
+X = (rng.random((2, 2)) @ rng.standard_normal((2, 200))).T
+pca2 = PCA(n_components=2).fit(X)
+pd.DataFrame({
+    "axis": ["PC1", "PC2"],
+    "x_dir": np.round(pca2.components_[:, 0], 4),
+    "y_dir": np.round(pca2.components_[:, 1], 4),
+    "var_pct": np.round(pca2.explained_variance_ratio_ * 100, 2)
+}).assign(explained_var=np.round(pca2.explained_variance_, 4))
+```
+
+###
+
+The projection of each data point onto the principal axes are the principal components of the data. Here `PC1` points along `(0.7561, 0.6544)` and accounts for `96.93%` (`1.6444`) of total spread, while perpendicular `PC2` (`-0.6544, 0.7561`) holds the remaining `3.07%` (`0.0520`).
+
+### Exercise 3
+
+Replace the code in the working chunk to reduce `X` (`200` by `2`, seed `1`) to `1` principal component, map those one-dimensional scores back into two-dimensional space, and display a summary DataFrame reporting the original shape, reduced shape, reconstructed shape, retained variance percentage, and mean squared Euclidean reconstruction error per point. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: principal-axes-and-dimensionality-reduction-3
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to reduce X (200 by 2, seed 1) to 1 principal component, map those one-dimensional scores back into two-dimensional space, and display a summary DataFrame reporting the original shape, reduced shape, reconstructed shape, retained variance percentage, and mean squared Euclidean reconstruction error per point. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: principal-axes-and-dimensionality-reduction-3-answer
+#| echo: true
+rng = np.random.default_rng(1)
+X = (rng.random((2, 2)) @ rng.standard_normal((2, 200))).T
+pca1 = PCA(n_components=1).fit(X)
+X_pca = pca1.transform(X)
+X_new = pca1.inverse_transform(X_pca)
+mse_2d = float(np.mean(np.sum((X - X_new) ** 2, axis=1)))
+pd.DataFrame({
+    "metric": ["Shapes (orig -> 1D -> recon)", "Retained variance (%)", "Mean squared error"],
+    "value": [
+        f"{X.shape} -> {X_pca.shape} -> {X_new.shape}",
+        f"{pca1.explained_variance_ratio_[0] * 100:.2f}",
+        f"{mse_2d:.4f}"
+    ]
+})
+```
+
+###
+
+Using PCA for dimensionality reduction involves zeroing out one or more of the smallest principal components, resulting in a lower-dimensional projection of the data that preserves the maximal data variance. Halving the coordinate count leaves `96.93%` of variance intact and incurs a mean squared Euclidean error of `0.0518`, equal to `PC2`'s sample variance (`0.0520`) scaled by `199 / 200`.
+
+### Exercise 4
+
+Test how sensitive principal axes are to a single extreme point. Replace the code in the working chunk to copy `X` (seed `1`), overwrite row `0` with `[12.0, -12.0]` off the diagonal, fit `2`-component models on both clean and corrupted arrays, and print a two-row DataFrame comparing `PC1`'s unit vector and variance share alongside the rotation angle in degrees. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: principal-axes-and-dimensionality-reduction-4
+#| echo: false
+learnr2::question(
+  "Test how sensitive principal axes are to a single extreme point. Replace the code in the working chunk to copy X (seed 1), overwrite row 0 with [12.0, -12.0] off the diagonal, fit 2-component models on both clean and corrupted arrays, and print a two-row DataFrame comparing PC1's unit vector and variance share alongside the rotation angle in degrees. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: principal-axes-and-dimensionality-reduction-4-answer
+#| echo: true
+rng = np.random.default_rng(1)
+X = (rng.random((2, 2)) @ rng.standard_normal((2, 200))).T
+X_out = X.copy()
+X_out[0] = [12.0, -12.0]
+p_clean = PCA(n_components=2).fit(X)
+p_out = PCA(n_components=2).fit(X_out)
+deg = float(np.degrees(np.arccos(abs(p_clean.components_[0] @ p_out.components_[0]))))
+print(f"PC1 rotation from 1 outlier: {deg:.1f} degrees")
+pd.DataFrame({
+    "dataset": ["Clean (200 pts)", "With 1 outlier"],
+    "pc1_x": [round(float(p_clean.components_[0, 0]), 3), round(float(p_out.components_[0, 0]), 3)],
+    "pc1_y": [round(float(p_clean.components_[0, 1]), 3), round(float(p_out.components_[0, 1]), 3)],
+    "pc1_var_pct": [
+        round(float(p_clean.explained_variance_ratio_[0] * 100), 2),
+        round(float(p_out.explained_variance_ratio_[0] * 100), 2)
+    ]
+})
+```
+
+###
+
+PCA's main weakness is that it tends to be highly affected by outliers in the data. Altering just `1` of `200` observations (`0.5%` of rows) swings `PC1` by `27.3` degrees because squared distances weight extreme deviations quadratically.
+
+### Exercise 5
+
+Now turn to `64`-dimensional handwritten digit images in `digits.data`. Replace the code in the working chunk to inspect `digits.data` and display a summary DataFrame listing the image count, pixel count per image, intensity range, number of pixels with zero variance across all images, and the exact column indices of those zero-variance pixels. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: principal-axes-and-dimensionality-reduction-5
+#| echo: false
+learnr2::question(
+  "Now turn to 64-dimensional handwritten digit images in digits.data. Replace the code in the working chunk to inspect digits.data and display a summary DataFrame listing the image count, pixel count per image, intensity range, number of pixels with zero variance across all images, and the exact column indices of those zero-variance pixels. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: principal-axes-and-dimensionality-reduction-5-answer
+#| echo: true
+zero_idx = np.where(digits.data.var(axis=0) == 0)[0].tolist()
+pd.DataFrame({
+    "metric": ["Images x pixels", "Intensity min / max", "Zero-variance pixels", "Zero-variance indices"],
+    "value": [
+        f"{digits.data.shape[0]} x {digits.data.shape[1]}",
+        f"{digits.data.min():.1f} to {digits.data.max():.1f}",
+        str(len(zero_idx)),
+        str(zero_idx)
+    ]
+})
+```
+
+###
+
+Three border pixels at flat indices `0` (top-left corner), `32` (row `4` left edge), and `39` (row `4` right edge) equal `0.0` in every single one of the `1,797` scans. Because three columns never change, all `1,797` digit vectors actually live inside a subspace of at most `61` active dimensions.
+
+### Exercise 6
+
+Project `digits.data` from `64` pixel columns onto `2` principal components without supplying `digits.target`. Print the combined percentage of variance explained by those `2` components, followed by a `10`-row DataFrame grouping the projected coordinates by `digits.target` (`0` through `9`) to report image count and mean `PC1` and `PC2` scores rounded to `2` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: principal-axes-and-dimensionality-reduction-6
+#| echo: false
+learnr2::question(
+  "Project digits.data from 64 pixel columns onto 2 principal components without supplying digits.target. Print the combined percentage of variance explained by those 2 components, followed by a 10-row DataFrame grouping the projected coordinates by digits.target (0 through 9) to report image count and mean PC1 and PC2 scores rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: principal-axes-and-dimensionality-reduction-6-answer
+#| echo: true
+pca_d2 = PCA(n_components=2).fit(digits.data)
+proj2 = pca_d2.transform(digits.data)
+print(f"Two-component variance share: {pca_d2.explained_variance_ratio_.sum() * 100:.2f}%")
+(
+    pd.DataFrame({"digit": digits.target, "pc1": proj2[:, 0], "pc2": proj2[:, 1]})
+    .groupby("digit", as_index=False)
+    .agg(
+        images=("pc1", "count"),
+        mean_pc1=("pc1", lambda s: round(float(np.mean(s)), 2)),
+        mean_pc2=("pc2", lambda s: round(float(np.mean(s)), 2))
+    )
+)
+```
+
+###
+
+This transformation from data axes to principal axes is an *affine transformation*, which means it is composed of a translation, rotation, and uniform scaling. Without ever seeing class labels, the top two directions (`28.51%` of total variance) separate closed loops like `0` (`1.96`, `-21.13`) from open strokes like `4` (`22.25`, `0.58`) and `3` (`-18.66`, `-0.09`).
+
+### Exercise 7
+
+Replace the code in the working chunk to draw a scatter plot of all `1,797` digit images on `PC1` (horizontal axis) and `PC2` (vertical axis), coloring points by `digits.target` (`0` through `9`) with a discrete `10`-color colorbar and clear axis labels. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: principal-axes-and-dimensionality-reduction-7
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to draw a scatter plot of all 1,797 digit images on PC1 (horizontal axis) and PC2 (vertical axis), coloring points by digits.target (0 through 9) with a discrete 10-color colorbar and clear axis labels. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: principal-axes-and-dimensionality-reduction-7-answer
+#| echo: true
+#| fig-alt: "Scatter plot of 1,797 handwritten digit images projected from 64 pixels onto PC1 and PC2 and colored by digit class 0 through 9, showing distinct clusters for digits 0, 4, and 6 alongside partial overlap among central digits."
+pca_d2 = PCA(n_components=2).fit(digits.data)
+proj2 = pca_d2.transform(digits.data)
+
+fig, ax = plt.subplots(figsize=(7, 4.4))
+sc = ax.scatter(
+    proj2[:, 0], proj2[:, 1],
+    c=digits.target, cmap=plt.get_cmap("tab10", 10),
+    s=14, alpha=0.65, vmin=-0.5, vmax=9.5
+)
+cbar = fig.colorbar(sc, ax=ax, ticks=range(10))
+cbar.set_label("Digit Label")
+ax.set_xlabel("Principal Component 1 (14.89% of variance)")
+ax.set_ylabel("Principal Component 2 (13.62% of variance)")
+plt.show()
+```
+
+###
+
+Clusters for `0`, `4`, and `6` pull cleanly toward opposite edges of the plane, whereas `5`, `8`, and `1` overlap near the center because `71.49%` of the `64`-pixel variance sits orthogonal to this two-dimensional slice. Nonlinear embedding libraries such as **[umap-learn](https://umap-learn.readthedocs.io/)** unfold curved manifolds further, though linear projections preserve exact Euclidean interpretability.
+
+### Exercise 8
+
+Find out how many components are required to capture the bulk of `digits.data`. Replace the code in the working chunk to fit all `64` components on `digits.data` and display a six-row DataFrame for cumulative variance targets `50%`, `75%`, `90%`, `95%`, `99%`, and `100%`, reporting the minimum component count, exact cumulative percentage reached, and number of discarded dimensions out of `64`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: principal-axes-and-dimensionality-reduction-8
+#| echo: false
+learnr2::question(
+  "Find out how many components are required to capture the bulk of digits.data. Replace the code in the working chunk to fit all 64 components on digits.data and display a six-row DataFrame for cumulative variance targets 50%, 75%, 90%, 95%, 99%, and 100%, reporting the minimum component count, exact cumulative percentage reached, and number of discarded dimensions out of 64. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: principal-axes-and-dimensionality-reduction-8-answer
+#| echo: true
+pca_full = PCA().fit(digits.data)
+cumvar = np.cumsum(pca_full.explained_variance_ratio_)
+rows = []
+for target in [0.50, 0.75, 0.90, 0.95, 0.99, 1.00]:
+    k = int(np.searchsorted(cumvar, target - 1e-12) + 1)
+    rows.append({
+        "target_pct": int(round(target * 100)),
+        "min_components": k,
+        "actual_pct": round(float(cumvar[k - 1] * 100), 2),
+        "dims_dropped": 64 - k
+    })
+pd.DataFrame(rows)
+```
+
+###
+
+A vital part of using PCA in practice is the ability to estimate how many components are needed to describe the data. Just `21` components (`43` fewer than `64`) capture `90.32%` of total variance, and `61` components hit `100.00%` because the `3` zero-variance border pixels add nothing.
+
+### Exercise 9
+
+Look at the six-row variance-threshold table on your rendered page. Describe what this table shows.
+
+```{r}
+#| label: principal-axes-and-dimensionality-reduction-9
+#| echo: false
+learnr2::question(
+  "Look at the six-row variance-threshold table on your rendered page. Describe what this table shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This table lists the minimum number of principal components needed to reach cumulative explained variance thresholds from `50%` to `100%` across the `64`-pixel digits dataset. Five components capture `54.50%` of variance, `21` components reach `90.32%` while dropping `43` dimensions, and `61` components account for `100.00%` of the variance.
+
+###
+
+Summarizing cumulative variance at milestone thresholds gives a concrete compression budget before training a downstream classifier or regressor.
+
+### Exercise 10
+
+Replace the code in the working chunk to draw a rough line plot of cumulative explained variance against the number of components from `1` to `64` for `digits.data`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: principal-axes-and-dimensionality-reduction-10
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to draw a rough line plot of cumulative explained variance against the number of components from 1 to 64 for digits.data. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: principal-axes-and-dimensionality-reduction-10-answer
+#| echo: true
+#| fig-alt: "Line plot of cumulative explained variance proportion from 0.15 to 1.00 across 1 to 64 principal components of the digits dataset, rising steeply over the first 20 components and flattening near 1.00 above 50 components."
+pca_full = PCA().fit(digits.data)
+cumvar = np.cumsum(pca_full.explained_variance_ratio_)
+
+fig, ax = plt.subplots(figsize=(7, 4.2))
+ax.plot(np.arange(1, 65), cumvar, linewidth=2)
+ax.set_xlabel("Number of Components")
+ax.set_ylabel("Cumulative Explained Variance")
+plt.show()
+```
+
+###
+
+The steep initial climb and long flat tail reveal substantial pixel-to-pixel redundancy across neighboring strokes in `8` by `8` handwriting scans.
+
+### Exercise 11
+
+Polish that cumulative variance curve into a finished graphic: display cumulative variance as percentages (`0%` to `100%`), mark the `2`-component visualization point (`28.5%`) and the `90%` threshold at `21` components (`90.3%`) with dashed guide lines or callout markers, and include a Title-Case title, a takeaway subtitle, human-readable axis labels with units, a `Source:` caption noting `n = 1,797`, a light grid, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: principal-axes-and-dimensionality-reduction-11
+#| echo: false
+learnr2::question(
+  "Polish that cumulative variance curve into a finished graphic: display cumulative variance as percentages (0% to 100%), mark the 2-component visualization point (28.5%) and the 90% threshold at 21 components (90.3%) with dashed guide lines or callout markers, and include a Title-Case title, a takeaway subtitle, human-readable axis labels with units, a Source: caption noting n = 1,797, a light grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: principal-axes-and-dimensionality-reduction-11-answer
+#| echo: true
+#| fig-alt: "Finished line chart of cumulative explained variance in percent across 1 to 64 principal components for 1,797 handwritten digit images, highlighting 28.5% variance at 2 components and 90.3% variance at just 21 components."
+pca_full = PCA().fit(digits.data)
+comps = np.arange(1, 65)
+cum_pct = np.cumsum(pca_full.explained_variance_ratio_) * 100
+
+fig, ax = plt.subplots(figsize=(7.2, 4.5))
+ax.plot(comps, cum_pct, color="#2b5c8f", linewidth=2.3, label="Cumulative variance")
+ax.axhline(90, color="#c0392b", linestyle="--", linewidth=1.3, label="90% threshold (21 components = 90.3%)")
+ax.axvline(21, color="#c0392b", linestyle="--", linewidth=1.3)
+ax.scatter([2, 21], [cum_pct[1], cum_pct[20]], color=["#555555", "#c0392b"], zorder=5, s=42)
+ax.annotate(f"2 components ({cum_pct[1]:.1f}%)", xy=(2, cum_pct[1]), xytext=(6, 22),
+            fontsize=8.8, color="#333333", arrowprops=dict(arrowstyle="->", color="#666666", lw=1))
+fig.suptitle("Cumulative Explained Variance Across Handwritten Digit Components", fontsize=12.8, fontweight="bold", y=0.98)
+ax.set_title("Just 21 of 64 principal components capture 90.3% of total pixel variance (vs. 28.5% in 2D)", fontsize=9.6, color="#444444", pad=10)
+ax.set_xlabel("Number of Principal Components")
+ax.set_ylabel("Cumulative Explained Variance (%)")
+ax.set_xlim(1, 64)
+ax.set_ylim(0, 105)
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, alpha=0.3)
+ax.legend(frameon=False, loc="lower right")
+fig.text(0.01, 0.01, "Source: Scikit-Learn load_digits() optical recognition dataset (n = 1,797 grayscale 8x8 images)", fontsize=8.5, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Compressing `64` pixel features down to `21` orthogonal scores trims two-thirds of the columns while preserving `90.3%` of variation across all `1,797` handwritten numerals.
+
+### Exercise 12
+
+Look at your finished cumulative variance graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: principal-axes-and-dimensionality-reduction-12
+#| echo: false
+learnr2::question(
+  "Look at your finished cumulative variance graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This line chart plots cumulative explained variance in percent on the vertical axis against the number of principal components from `1` to `64` on the horizontal axis for `1,797` handwritten digit images. Two components capture `28.5%` of total variance, `21` components reach `90.3%`, and the curve levels off at `100%` by component `61`.
+
+###
+
+Singular value decomposition routines inside **[SciPy](https://docs.scipy.org/doc/scipy/)** power these variance spectra in **Scikit-Learn**, enabling exact rank diagnostics in milliseconds on medium-sized matrices.
+
+### Exercise 13
+
+Stage `work.qmd`, commit with the message below, and push to GitHub:
+
+```default
+Add PCA dimensionality reduction and variance curve
+```
+
+In the bash Terminal, run `git log --oneline -3`.
+
+CP/CR.
+
+```{r}
+#| label: principal-axes-and-dimensionality-reduction-13
+#| echo: false
+learnr2::question(
+  "Stage work.qmd, commit with the message \"Add PCA dimensionality reduction and variance curve\", and push to GitHub. In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+principal-components $ git log --oneline -3
+e3a91c4 Add PCA dimensionality reduction and variance curve
+5d08b21 Initial setup with work.qmd and .gitignore
+```
+
+###
+
+Saving a clean Git checkpoint locks in your Topic 1 variance graphic before you add a second working chunk for noise filtering.
+
+## Filtering noise from handwritten digits
+
+PCA can also be used as a filtering approach for noisy data. Because coherent digit strokes concentrate along high-variance directions while independent pixel noise spreads evenly across all `64` dimensions, truncating small components strips away random static and this section measures how reconstruction error varies across component counts.
+
+### Exercise 1
+
+Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that creates a reproducible random generator with seed `42`, draws Gaussian-corrupted digit scans centered at `digits.data` with standard deviation `4.0`, and prints a two-row DataFrame comparing clean and noisy minimum, maximum, mean pixel intensity, and root-mean-square pixel error (`RMSE`) against clean `digits.data` rounded to `2` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: filtering-noise-from-handwritten-digits-1
+#| echo: false
+learnr2::question(
+  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that creates a reproducible random generator with seed 42, draws Gaussian-corrupted digit scans centered at digits.data with standard deviation 4.0, and prints a two-row DataFrame comparing clean and noisy minimum, maximum, mean pixel intensity, and root-mean-square pixel error (RMSE) against clean digits.data rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: filtering-noise-from-handwritten-digits-1-answer
+#| echo: true
+rng = np.random.default_rng(42)
+noisy = rng.normal(digits.data, 4.0)
+pd.DataFrame({
+    "dataset": ["Clean digits", "Noisy (SD = 4.0)"],
+    "min_val": [round(float(digits.data.min()), 2), round(float(noisy.min()), 2)],
+    "max_val": [round(float(digits.data.max()), 2), round(float(noisy.max()), 2)],
+    "rmse": [0.00, round(float(np.sqrt(np.mean((noisy - digits.data) ** 2))), 2)]
+})
+```
+
+###
+
+Clean grayscale pixels lie strictly inside `[0.00, 16.00]`, whereas additive Gaussian static (`SD = 4.0`) pushes intensities out to `[-15.63, 32.74]` and introduces a baseline pixel `RMSE` of `4.01` across all `115,008` pixel cells.
+
+### Exercise 2
+
+Check how additive noise alters variance on the `3` dead border pixels from Topic 1 versus the `61` active pixels. Replace the code in this second chunk to compute mean per-pixel variance on clean `digits.data` and `noisy` (seed `42`, `SD = 4.0`) separately for the `3` zero-variance border pixels and the `61` active pixels, rounded to `2` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: filtering-noise-from-handwritten-digits-2
+#| echo: false
+learnr2::question(
+  "Check how additive noise alters variance on the 3 dead border pixels from Topic 1 versus the 61 active pixels. Replace the code in this second chunk to compute mean per-pixel variance on clean digits.data and noisy (seed 42, SD = 4.0) separately for the 3 zero-variance border pixels and the 61 active pixels, rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: filtering-noise-from-handwritten-digits-2-answer
+#| echo: true
+rng = np.random.default_rng(42)
+noisy = rng.normal(digits.data, 4.0)
+zero_mask = digits.data.var(axis=0) == 0
+pd.DataFrame({
+    "pixel_group": ["3 constant border pixels", "61 active pixels"],
+    "clean_mean_var": [
+        round(float(digits.data[:, zero_mask].var(axis=0).mean()), 2),
+        round(float(digits.data[:, ~zero_mask].var(axis=0).mean()), 2)
+    ],
+    "noisy_mean_var": [
+        round(float(noisy[:, zero_mask].var(axis=0).mean()), 2),
+        round(float(noisy[:, ~zero_mask].var(axis=0).mean()), 2)
+    ]
+})
+```
+
+###
+
+Independent noise of standard deviation `4.0` adds roughly `4.0^2 = 16.0` units of variance to every single pixel, inflating the `3` blank border pixels from `0.00` to `16.31` and lifting the `61` active pixels from `19.70` to `35.74`.
+
+### Exercise 3
+
+Fit two variance-threshold models requesting `50%` retained variance (`0.50`) — one on clean `digits.data` and one on `noisy` (seed `42`, `SD = 4.0`) — and display a two-row DataFrame comparing the number of components selected and the exact percentage of variance retained. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: filtering-noise-from-handwritten-digits-3
+#| echo: false
+learnr2::question(
+  "Fit two variance-threshold models requesting 50% retained variance (0.50) — one on clean digits.data and one on noisy (seed 42, SD = 4.0) — and display a two-row DataFrame comparing the number of components selected and the exact percentage of variance retained. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: filtering-noise-from-handwritten-digits-3-answer
+#| echo: true
+rng = np.random.default_rng(42)
+noisy = rng.normal(digits.data, 4.0)
+pca_clean = PCA(0.50).fit(digits.data)
+pca_noisy = PCA(0.50).fit(noisy)
+pd.DataFrame({
+    "fit_data": ["Clean digits", "Noisy digits (SD = 4.0)"],
+    "n_components": [int(pca_clean.n_components_), int(pca_noisy.n_components_)],
+    "retained_pct": [
+        round(float(pca_clean.explained_variance_ratio_.sum() * 100), 2),
+        round(float(pca_noisy.explained_variance_ratio_.sum() * 100), 2)
+    ]
+})
+```
+
+###
+
+Reaching `50%` of variance requires `12` components (`51.21%`) on `noisy` compared with only `5` components (`54.50%`) on clean `digits.data`. Because isotropic noise spreads variance evenly across all `64` directions, it dilutes the fractional share captured by each leading eigenvector.
+
+### Exercise 4
+
+Transform `noisy` onto those `12` principal components (`50%` variance threshold) and map them back to `64`-pixel space to reconstruct denoised digits. Print a two-row DataFrame comparing mean squared error (`MSE`) and `RMSE` against clean `digits.data` for the raw `noisy` input versus the `12`-component reconstruction, rounded to `2` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: filtering-noise-from-handwritten-digits-4
+#| echo: false
+learnr2::question(
+  "Transform noisy onto those 12 principal components (50% variance threshold) and map them back to 64-pixel space to reconstruct denoised digits. Print a two-row DataFrame comparing mean squared error (MSE) and RMSE against clean digits.data for the raw noisy input versus the 12-component reconstruction, rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: filtering-noise-from-handwritten-digits-4-answer
+#| echo: true
+rng = np.random.default_rng(42)
+noisy = rng.normal(digits.data, 4.0)
+pca50 = PCA(0.50).fit(noisy)
+filtered = pca50.inverse_transform(pca50.transform(noisy))
+raw_mse = float(np.mean((noisy - digits.data) ** 2))
+filt_mse = float(np.mean((filtered - digits.data) ** 2))
+pd.DataFrame({
+    "array": ["Noisy input", "PCA denoised (12 comp.)"],
+    "mse_vs_clean": [round(raw_mse, 2), round(filt_mse, 2)],
+    "rmse_vs_clean": [round(float(np.sqrt(raw_mse)), 2), round(float(np.sqrt(filt_mse)), 2)]
+})
+```
+
+###
+
+Without ever consulting the clean reference scans during training, discarding the `52` lowest-variance noisy axes slashes mean squared pixel error by more than half from `16.11` to `7.27` (`RMSE` drops from `4.01` to `2.70`).
+
+### Exercise 5
+
+Check whether linear reconstruction still produces out-of-range grayscale values outside `[0, 16]`. Replace the code in the working chunk to compare four versions — raw `noisy`, `noisy` clamped to `[0, 16]`, `12`-component PCA denoised, and `12`-component PCA denoised clamped to `[0, 16]` — reporting `RMSE` against clean `digits.data` (`3` decimal places) and the percentage of pixels outside `[0, 16]`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: filtering-noise-from-handwritten-digits-5
+#| echo: false
+learnr2::question(
+  "Check whether linear reconstruction still produces out-of-range grayscale values outside [0, 16]. Replace the code in the working chunk to compare four versions — raw noisy, noisy clamped to [0, 16], 12-component PCA denoised, and 12-component PCA denoised clamped to [0, 16] — reporting RMSE against clean digits.data (3 decimal places) and the percentage of pixels outside [0, 16]. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: filtering-noise-from-handwritten-digits-5-answer
+#| echo: true
+rng = np.random.default_rng(42)
+noisy = rng.normal(digits.data, 4.0)
+pca50 = PCA(0.50).fit(noisy)
+filtered = pca50.inverse_transform(pca50.transform(noisy))
+candidates = [
+    ("Raw noisy", noisy),
+    ("Clamped noisy [0, 16]", np.clip(noisy, 0.0, 16.0)),
+    ("PCA denoised (12 comp.)", filtered),
+    ("PCA + clamp [0, 16]", np.clip(filtered, 0.0, 16.0))
+]
+pd.DataFrame([
+    {
+        "version": name,
+        "rmse": round(float(np.sqrt(np.mean((arr - digits.data) ** 2))), 3),
+        "out_of_bounds_pct": round(float(np.mean((arr < 0) | (arr > 16)) * 100), 1)
+    }
+    for name, arr in candidates
+])
+```
+
+###
+
+Because linear subspace projection imposes no positivity ceiling or floor, `27.7%` of `filtered` pixels still overshoot `[0, 16]` (mostly slight negative ringing on white backgrounds), and enforcing physical `[0, 16]` bounds trims `RMSE` further from `2.696` to `2.484`.
+
+### Exercise 6
+
+Inspect the visual cleanup directly before analyzing error across classes. Replace the code in the working chunk to draw a `3`-row by `8`-column grid of `8` by `8` grayscale images for the first `8` scans (`0` through `7`), showing clean `digits.data` in row `1`, `noisy` (`SD = 4.0`) in row `2`, and `12`-component PCA denoised reconstructions in row `3` on a common `[0, 16]` intensity scale. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: filtering-noise-from-handwritten-digits-6
+#| echo: false
+learnr2::question(
+  "Inspect the visual cleanup directly before analyzing error across classes. Replace the code in the working chunk to draw a 3-row by 8-column grid of 8 by 8 grayscale images for the first 8 scans (0 through 7), showing clean digits.data in row 1, noisy (SD = 4.0) in row 2, and 12-component PCA denoised reconstructions in row 3 on a common [0, 16] intensity scale. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: filtering-noise-from-handwritten-digits-6-answer
+#| echo: true
+#| fig-alt: "Three-by-eight grid of 8x8 grayscale digit images for numerals 0 through 7 comparing clean scans in the top row, speckled Gaussian noisy scans in the middle row, and smoothed 12-component PCA reconstructions in the bottom row."
+rng = np.random.default_rng(42)
+noisy = rng.normal(digits.data, 4.0)
+pca50 = PCA(0.50).fit(noisy)
+filtered = pca50.inverse_transform(pca50.transform(noisy))
+
+fig, axes = plt.subplots(3, 8, figsize=(7.4, 3.1), subplot_kw={"xticks": [], "yticks": []})
+row_labels = ["Clean", "Noisy\n(SD=4)", "PCA\n(k=12)"]
+for r, (arr, lbl) in enumerate(zip([digits.data, noisy, filtered], row_labels)):
+    axes[r, 0].set_ylabel(lbl, fontsize=9, rotation=0, labelpad=28, va="center")
+    for c in range(8):
+        axes[r, c].imshow(arr[c].reshape(8, 8), cmap="binary", vmin=0, vmax=16)
+fig.suptitle("Handwritten Digits Before Noise, With Gaussian Noise, and After 12-Component PCA", fontsize=10.5, fontweight="bold")
+fig.tight_layout()
+plt.show()
+```
+
+###
+
+Speckled background static across row `2` largely vanishes in row `3` while primary loops and stems remain legible, though thin crossbars soften slightly where `12` basis images smooth fine edges.
+
+### Exercise 7
+
+Check whether `12`-component denoising improves every numeral equally. Replace the code in the working chunk to group by `digits.target` (`0` through `9`) and display a `10`-row DataFrame comparing raw noisy `RMSE`, `12`-component PCA denoised `RMSE`, and percentage `RMSE` reduction (`rounded to 1 decimal place`). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: filtering-noise-from-handwritten-digits-7
+#| echo: false
+learnr2::question(
+  "Check whether 12-component denoising improves every numeral equally. Replace the code in the working chunk to group by digits.target (0 through 9) and display a 10-row DataFrame comparing raw noisy RMSE, 12-component PCA denoised RMSE, and percentage RMSE reduction (rounded to 1 decimal place). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: filtering-noise-from-handwritten-digits-7-answer
+#| echo: true
+rng = np.random.default_rng(42)
+noisy = rng.normal(digits.data, 4.0)
+pca50 = PCA(0.50).fit(noisy)
+filtered = pca50.inverse_transform(pca50.transform(noisy))
+rows = []
+for d in range(10):
+    m = digits.target == d
+    nr = float(np.sqrt(np.mean((noisy[m] - digits.data[m]) ** 2)))
+    fr = float(np.sqrt(np.mean((filtered[m] - digits.data[m]) ** 2)))
+    rows.append({
+        "digit": d,
+        "noisy_rmse": round(nr, 2),
+        "denoised_rmse": round(fr, 2),
+        "rmse_drop_pct": round((1 - fr / nr) * 100, 1)
+    })
+pd.DataFrame(rows)
+```
+
+###
+
+Stereotyped shapes like `0` (`37.8%` `RMSE` drop to `2.49`) and `6` (`37.2%` drop to `2.52`) compress tightly onto the top `12` components, whereas intricate strokes in `2` (`29.7%` drop) and `8` (`30.3%` drop) lose slightly more fine detail when `52` axes are zeroed out.
+
+### Exercise 8
+
+Now sweep component counts across the full spectrum on `noisy` (seed `42`, `SD = 4.0`) to find the exact sweet spot between underfitting strokes and retaining noise. Replace the code in the working chunk to evaluate component counts `[1, 2, 5, 10, 12, 14, 20, 30, 50, 64]`, printing a `10`-row DataFrame with `n_components`, cumulative noisy variance share (`%`, `2` decimal places), and reconstruction `RMSE` against clean `digits.data` (`3` decimal places). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: filtering-noise-from-handwritten-digits-8
+#| echo: false
+learnr2::question(
+  "Now sweep component counts across the full spectrum on noisy (seed 42, SD = 4.0) to find the exact sweet spot between underfitting strokes and retaining noise. Replace the code in the working chunk to evaluate component counts [1, 2, 5, 10, 12, 14, 20, 30, 50, 64], printing a 10-row DataFrame with n_components, cumulative noisy variance share (%, 2 decimal places), and reconstruction RMSE against clean digits.data (3 decimal places). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: filtering-noise-from-handwritten-digits-8-answer
+#| echo: true
+rng = np.random.default_rng(42)
+noisy = rng.normal(digits.data, 4.0)
+pca_nf = PCA().fit(noisy)
+scores = pca_nf.transform(noisy)
+cum_nf = np.cumsum(pca_nf.explained_variance_ratio_) * 100
+rows = []
+for k in [1, 2, 5, 10, 12, 14, 20, 30, 50, 64]:
+    rec = scores[:, :k] @ pca_nf.components_[:k] + pca_nf.mean_
+    rows.append({
+        "n_components": k,
+        "noisy_var_pct": round(float(cum_nf[k - 1]), 2),
+        "rmse_vs_clean": round(float(np.sqrt(np.mean((rec - digits.data) ** 2))), 3)
+    })
+pd.DataFrame(rows)
+```
+
+###
+
+Notice the U-shaped trajectory: `1` component (`4.031`) blurs distinct numerals so severely that it performs worse than raw `noisy` (`4.014`), error bottoms out at `k = 14` (`2.669`, just past the `50%` heuristic `k = 12` at `2.696`), and keeping all `64` components (`4.014`) reconstructs every bit of noise untouched.
+
+### Exercise 9
+
+Look at the `10`-row component-sweep denoising table on your rendered page. Describe what this table shows.
+
+```{r}
+#| label: filtering-noise-from-handwritten-digits-9
+#| echo: false
+learnr2::question(
+  "Look at the 10-row component-sweep denoising table on your rendered page. Describe what this table shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This table reports the percentage of noisy variance retained and the pixel `RMSE` against clean digits across `10` component counts from `1` to `64`. Reconstruction `RMSE` drops sharply from `4.031` at `1` component down to a minimum of `2.669` at `14` components (`2.696` at `12` components), then rises steadily back to `4.014` when all `64` components are kept.
+
+###
+
+Unsupervised truncation faces the same bias-variance tension as supervised complexity tuning: too few basis vectors blur signal, whereas too many memorize random noise.
+
+### Exercise 10
+
+Replace the code in this second working chunk to draw a rough plot comparing PCA-denoised pixel `RMSE` across all component counts `1` through `64` against a horizontal line marking the raw noisy `RMSE` (`4.014`). Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: filtering-noise-from-handwritten-digits-10
+#| echo: false
+learnr2::question(
+  "Replace the code in this second working chunk to draw a rough plot comparing PCA-denoised pixel RMSE across all component counts 1 through 64 against a horizontal line marking the raw noisy RMSE (4.014). Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: filtering-noise-from-handwritten-digits-10-answer
+#| echo: true
+#| fig-alt: "Line plot of pixel root-mean-square reconstruction error across 1 to 64 principal components compared with a horizontal dashed line for raw noisy digits at 4.014, showing a deep valley near 12 to 16 components around 2.67 before climbing steadily back to 4.014 at 64 components."
+rng = np.random.default_rng(42)
+noisy = rng.normal(digits.data, 4.0)
+pca_nf = PCA().fit(noisy)
+scores = pca_nf.transform(noisy)
+rec = pca_nf.mean_[None, :].repeat(len(noisy), axis=0)
+rmses = []
+for k in range(64):
+    rec = rec + np.outer(scores[:, k], pca_nf.components_[k])
+    rmses.append(float(np.sqrt(np.mean((rec - digits.data) ** 2))))
+
+ks = np.arange(1, 65)
+raw_rmse = float(np.sqrt(np.mean((noisy - digits.data) ** 2)))
+fig, ax = plt.subplots(figsize=(7, 4.2))
+ax.plot(ks, rmses, linewidth=2, label="PCA-denoised RMSE")
+ax.axhline(raw_rmse, color="gray", linestyle="--", label="Noisy input RMSE")
+ax.set_xlabel("Number of Components Retained")
+ax.set_ylabel("Pixel RMSE vs. Clean Digits")
+ax.legend()
+plt.show()
+```
+
+###
+
+Plotting all `64` integer ranks reveals a broad, forgiving basin between `10` and `18` components where reconstruction error stays near `2.7` intensity units — well below `4.01` — before climbing almost linearly as noise-dominated axes re-enter.
+
+### Exercise 11
+
+Polish that error curve into a publication-ready graphic: plot PCA-denoised `RMSE` across `1` to `64` components alongside the dashed raw noisy `RMSE` baseline (`4.01`), mark both the `50%` noisy-variance choice (`k = 12`, `RMSE = 2.70`) and the optimal rank (`k = 14`, `RMSE = 2.67`), and add a Title-Case title, a takeaway subtitle, human-readable axis labels with intensity units, a `Source:` caption stating the noise setup (`SD = 4.0`, seed `42`, `n = 1,797`), a subtle grid, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: filtering-noise-from-handwritten-digits-11
+#| echo: false
+learnr2::question(
+  "Polish that error curve into a publication-ready graphic: plot PCA-denoised RMSE across 1 to 64 components alongside the dashed raw noisy RMSE baseline (4.01), mark both the 50% noisy-variance choice (k = 12, RMSE = 2.70) and the optimal rank (k = 14, RMSE = 2.67), and add a Title-Case title, a takeaway subtitle, human-readable axis labels with intensity units, a Source: caption stating the noise setup (SD = 4.0, seed 42, n = 1,797), a subtle grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: filtering-noise-from-handwritten-digits-11-answer
+#| echo: true
+#| fig-alt: "Polished line chart comparing PCA-denoised pixel RMSE across 1 to 64 components against the raw noisy baseline of 4.01 grayscale units, showing error dropping by one-third to 2.70 at the 50%-variance rule (12 components) and 2.67 at the 14-component optimum before returning to 4.01 at 64 components."
+rng = np.random.default_rng(42)
+noisy = rng.normal(digits.data, 4.0)
+raw_rmse = float(np.sqrt(np.mean((noisy - digits.data) ** 2)))
+pca_nf = PCA().fit(noisy)
+scores = pca_nf.transform(noisy)
+rec = pca_nf.mean_[None, :].repeat(len(noisy), axis=0)
+rmses_list = []
+for k in range(64):
+    rec = rec + np.outer(scores[:, k], pca_nf.components_[k])
+    rmses_list.append(np.sqrt(np.mean((rec - digits.data) ** 2)))
+ks = np.arange(1, 65)
+rmses = np.array(rmses_list)
+
+fig, ax = plt.subplots(figsize=(7.2, 4.5))
+ax.axhline(raw_rmse, color="#666666", linestyle="--", linewidth=1.5, label=f"Noisy input baseline ({raw_rmse:.2f})")
+ax.plot(ks, rmses, color="#1f6f5b", linewidth=2.3, label="PCA-denoised reconstruction")
+ax.scatter([12, 14], [rmses[11], rmses[13]], color=["#d95f02", "#c0392b"], zorder=5, s=46)
+ax.annotate(f"50% var rule: k=12 ({rmses[11]:.2f})", xy=(12, rmses[11]), xytext=(16, 2.48),
+            fontsize=8.6, color="#9c4100", arrowprops=dict(arrowstyle="->", color="#d95f02", lw=1))
+ax.annotate(f"Minimum: k=14 ({rmses[13]:.2f})", xy=(14, rmses[13]), xytext=(23, 2.72),
+            fontsize=8.6, color="#962216", arrowprops=dict(arrowstyle="->", color="#c0392b", lw=1))
+fig.suptitle("Pixel Reconstruction Error of Noisy vs. PCA-Denoised Handwritten Digits", fontsize=12.4, fontweight="bold", y=0.98)
+ax.set_title("Retaining 12 to 14 of 64 components cuts pixel RMSE by a third (from 4.01 to 2.67)", fontsize=9.6, color="#444444", pad=10)
+ax.set_xlabel("Number of Principal Components Retained")
+ax.set_ylabel("Pixel Error vs. Clean Digits (RMSE, 0-16 grayscale units)")
+ax.set_xlim(1, 64)
+ax.set_ylim(2.3, 4.25)
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, alpha=0.3)
+ax.legend(frameon=False, loc="lower right")
+fig.text(0.01, 0.01, "Source: Scikit-Learn load_digits() with additive Gaussian noise (SD = 4.0, seed 42, n = 1,797)", fontsize=8.5, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Notice how closely the unsupervised `50%` noisy-variance heuristic (`k = 12`, `RMSE = 2.70`) lands next to the oracle optimum (`k = 14`, `RMSE = 2.67`) without ever peeking at the uncorrupted target images.
+
+### Exercise 12
+
+Look at your finished denoising error graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: filtering-noise-from-handwritten-digits-12
+#| echo: false
+learnr2::question(
+  "Look at your finished denoising error graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This line chart compares pixel reconstruction `RMSE` in `0` to `16` grayscale units on the vertical axis against the number of retained principal components from `1` to `64` on the horizontal axis, alongside a dashed baseline at `4.01` for the noisy input images. Reconstruction error falls sharply to `2.70` at the `12`-component `50%` variance rule and reaches its minimum of `2.67` at `14` components before climbing back to `4.01` at `64` components.
+
+###
+
+Feeding compact, denoised principal component scores into downstream classifiers or clustering models cuts both input dimensionality and high-frequency measurement noise in one linear step.
+
+## Summary
+
+This tutorial covered [In Depth: Principal Component Analysis](https://jakevdp.github.io/PythonDataScienceHandbook/05.09-principal-component-analysis.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **Scikit-Learn** finds orthogonal axes of maximum variance in **NumPy** arrays, projects `64`-dimensional handwritten digit images into compact coordinates summarized with **pandas** and **Matplotlib**, chooses component counts from cumulative explained variance, and filters random pixel noise via inverse reconstruction.
+
+For further reading, consult the [Scikit-Learn Matrix Decomposition User Guide](https://scikit-learn.org/stable/modules/decomposition.html#pca) for randomized, incremental, sparse, and kernel variants, and the [`sklearn.decomposition.PCA` API Reference](https://scikit-learn.org/stable/modules/generated/sklearn.decomposition.PCA.html) for solver options and automatic dimensionality selection.
+
+Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
+
+### Exercise 1
+
+Render `work.qmd` one last time and inspect `work.html` in Live Server to make sure your finished graphics look clean. Commit and push all changes to GitHub.
+
+Open your `principal-components` repo on GitHub, click `work.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render work.qmd one last time and inspect work.html in Live Server to make sure your finished graphics look clean. Commit and push all changes to GitHub. Open your principal-components repo on GitHub, click work.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-username/principal-components/blob/main/work.qmd
+```
+
+###
+
+Linking directly to `work.qmd` on GitHub preserves the complete reproducible source code behind both your variance spectrum and denoising analyses.
+
+### Exercise 2
+
+Publish `work.qmd` to GitHub Pages by running this command in the bash Terminal:
+
+```bash
+quarto publish gh-pages work.qmd
+```
+
+Paste the published URL of your page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish work.qmd to GitHub Pages by running quarto publish gh-pages work.qmd in the bash Terminal. Paste the published URL of your page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-username.github.io/principal-components/work.html
+```
+
+###
+
+Publishing `work.qmd` shares your **Scikit-Learn** dimensionality-reduction and noise-filtering graphics as a standalone web report anyone can read in a browser.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "principal-components")
+```

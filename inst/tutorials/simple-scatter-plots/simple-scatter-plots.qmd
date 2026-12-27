@@ -860,7 +860,7 @@ pd.DataFrame(rows)
 
 ###
 
-Pooling all `150` flowers yields a slight negative correlation (`r = -0.118`), yet within every single species sepal width rises strongly with sepal length (`r = 0.743` in `Setosa`, `0.526` in `Versicolor`, and `0.457` in `Virginica`) — a classic instance of Simpson's paradox!
+Pooling all `150` flowers yields a slight negative correlation ($r = -0.118$), yet within every single species sepal width rises strongly with sepal length ($r = 0.743$ in `Setosa`, `0.526` in `Versicolor`, and `0.457` in `Virginica`) — a classic instance of Simpson's paradox!
 
 ### Exercise 5
 
@@ -881,7 +881,7 @@ learnr2::question(
 
 ###
 
-Within each species, flowers with longer sepals also tend to have wider sepals, giving positive correlations from `0.457` to `0.743`. Across species, however, `Setosa` sits in the upper-left corner with short (`5.01` cm) but unusually wide (`3.43` cm) sepals while `Versicolor` and `Virginica` sit lower and further right, tilting the combined cloud slightly downward (`r = -0.118`).
+Within each species, flowers with longer sepals also tend to have wider sepals, giving positive correlations from `0.457` to `0.743`. Across species, however, `Setosa` sits in the upper-left corner with short (`5.01` cm) but unusually wide (`3.43` cm) sepals while `Versicolor` and `Virginica` sit lower and further right, tilting the combined cloud slightly downward ($r = -0.118$).
 
 ###
 
@@ -1002,7 +1002,7 @@ num_df.corr().round(3)
 
 ###
 
-Petal length and petal width correlate at `r = 0.963` (`R^2 = 0.927`), meaning circle area scaled to petal width already captures `92.7%` of the linear variance in the omitted fifth column!
+Petal length and petal width correlate at $r = 0.963$ (`R^2 = 0.927`), meaning circle area scaled to petal width already captures `92.7%` of the linear variance in the omitted fifth column!
 
 ### Exercise 9
 

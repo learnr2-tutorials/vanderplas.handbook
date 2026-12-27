@@ -812,7 +812,7 @@ print("Pearson r (tmax_c vs awnd_ms):", round(float(seattle["tmax_c"].corr(seatt
 
 ###
 
-Despite Seattle's rainy reputation, `215` of the `365` days (`58.9%`) recorded zero precipitation, averaging `19.03 °C` and `3.03 m/s` wind compared with `14.08 °C` and `3.90 m/s` across the `150` rainy days (`r = -0.2469`).
+Despite Seattle's rainy reputation, `215` of the `365` days (`58.9%`) recorded zero precipitation, averaging `19.03 °C` and `3.03 m/s` wind compared with `14.08 °C` and `3.90 m/s` across the `150` rainy days ($r = -0.2469$).
 
 ### Exercise 5
 

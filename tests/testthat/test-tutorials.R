@@ -130,7 +130,7 @@ test_that("tutorial data files exist, are used, and are documented", {
     dir <- system.file("tutorials", name, package = "vanderplas.handbook")
     lines <- tutorial_lines(name)
     refs <- unique(unlist(regmatches(
-      lines, gregexpr("data/[A-Za-z0-9_.-]+\\.[A-Za-z0-9]+(\\.gz)?", lines)
+      lines, gregexpr("(?<![A-Za-z0-9_-])data/[A-Za-z0-9_.-]+\\.[A-Za-z0-9]+(\\.gz)?", lines, perl = TRUE)
     )))
     refs <- setdiff(refs, "data/README.txt")
     files <- setdiff(list.files(file.path(dir, "data")), "README.txt")

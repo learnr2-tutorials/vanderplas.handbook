@@ -377,7 +377,7 @@ plt.show()
 
 ###
 
-One figure-level call pairs marginal histograms and smooth curves with an ordinary least-squares trend (`$0.92` intercept plus `$0.105` per dollar of bill, `r = 0.68`), while the fan-shaped scatter reveals widening dollar dispersion above `$30`.
+One figure-level call pairs marginal histograms and smooth curves with an ordinary least-squares trend (`$0.92` intercept plus `$0.105` per dollar of bill, $r = 0.68$), while the fan-shaped scatter reveals widening dollar dispersion above `$30`.
 
 ### Exercise 8
 

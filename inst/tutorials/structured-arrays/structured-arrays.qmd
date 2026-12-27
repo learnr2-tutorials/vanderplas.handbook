@@ -1000,7 +1000,7 @@ pd.DataFrame({
 
 ###
 
-Half of California's `473` clean municipalities lie at or below `62.0` m (`90`% below `421.6` m, peaking at `MammothLakes` at `2402.0` m), and `log10` population correlates negatively with elevation (`r = -0.211`).
+Half of California's `473` clean municipalities lie at or below `62.0` m (`90`% below `421.6` m, peaking at `MammothLakes` at `2402.0` m), and `log10` population correlates negatively with elevation ($r = -0.211$).
 
 ### Exercise 7
 

@@ -40,8 +40,12 @@ text = open(qmd_path, encoding="utf-8").read()
 lines = text.splitlines()
 
 # 2. Check required strings and forbidden strings
-if "analysis.qmd" in text or "analysis_files" in text or "analysis.html" in text:
+if re.search(r"(?<![A-Za-z0-9_-])(analysis\.qmd|analysis_files|analysis\.html)\b", text):
     errors.append("Mentions analysis.qmd/analysis_files/analysis.html instead of work.qmd/work_files/work.html")
+_no_fence = re.sub(r"^(`{3,}).*?^\1[ \t]*$", "", text, flags=re.S | re.M)
+_bad_inline_r = re.findall(r"`r\s+[^`]+`", _no_fence)
+if _bad_inline_r:
+    errors.append(f"Contains inline `r ...` backticks that knitr parses as R code: {_bad_inline_r}")
 if "work.qmd" not in text:
     errors.append("Missing work.qmd")
 if "Chrome or Edge" not in text:
