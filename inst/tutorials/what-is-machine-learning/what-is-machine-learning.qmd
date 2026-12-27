@@ -1,0 +1,1145 @@
+---
+title: "What Is Machine Learning?"
+subtitle: "Supervised classification and regression, unsupervised clustering and dimensionality reduction, and geometric structure in Iris measurements."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 43
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(out.width = "90%")
+library(reticulate)
+```
+
+```{python}
+#| label: setup-py
+#| include: false
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from matplotlib.colors import ListedColormap
+from sklearn.datasets import load_iris
+from sklearn.linear_model import LogisticRegression, LinearRegression
+from sklearn.cluster import KMeans
+from sklearn.decomposition import PCA
+
+iris = load_iris()
+feat_cols = ["sepal_len", "sepal_wid", "petal_len", "petal_wid"]
+iris_df = pd.DataFrame(iris.data, columns=feat_cols).assign(
+    species=[iris.target_names[i].title() for i in iris.target]
+)
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [What Is Machine Learning?](https://jakevdp.github.io/PythonDataScienceHandbook/05.01-what-is-machine-learning.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[Scikit-Learn](https://scikit-learn.org/stable/)** distinguishes supervised classification and regression from unsupervised clustering and dimensionality reduction, and how **[NumPy](https://numpy.org/doc/stable/)**, **[pandas](https://pandas.pydata.org/docs/)**, and **[Matplotlib](https://matplotlib.org/stable/)** fit and visualize decision boundaries, continuous planes, and principal-component projections on botanical measurements. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `what-is-machine-learning`. If you are not, create one and then connect to it.
+
+Create a new file, `work.qmd`, with the title `"What Is Machine Learning?"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render work.qmd
+```
+
+Open `work.html` with Live Server (right-click it in the Explorer -> **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `work_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named what-is-machine-learning. If you are not, create one and then connect to it. Create a new file, work.qmd, with the title \"What Is Machine Learning?\" and your name as the author. In a bash Terminal, render it: quarto render work.qmd Open work.html with Live Server (right-click it in the Explorer -> Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with work_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+work_files
+```
+
+###
+
+Machine learning can be categorized into two main types: supervised learning and unsupervised learning. Keeping `work_files` out of Git ensures your commits record only reproducible source files while you explore both branches of **Scikit-Learn**.
+
+### Exercise 2
+
+Add a Python code chunk to `work.qmd` that imports `numpy as np`, `pandas as pd`, `matplotlib.pyplot as plt`, `ListedColormap` from `matplotlib.colors`, `load_iris` from `sklearn.datasets`, `LogisticRegression` and `LinearRegression` from `sklearn.linear_model`, `KMeans` from `sklearn.cluster`, and `PCA` from `sklearn.decomposition`. Add `execute: echo: false` to the YAML header so code stays hidden in `work.html`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a Python code chunk to work.qmd that imports numpy as np, pandas as pd, matplotlib.pyplot as plt, ListedColormap from matplotlib.colors, load_iris from sklearn.datasets, LogisticRegression and LinearRegression from sklearn.linear_model, KMeans from sklearn.cluster, and PCA from sklearn.decomposition. Add execute: echo: false to the YAML header so code stays hidden in work.html. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from matplotlib.colors import ListedColormap
+from sklearn.datasets import load_iris
+from sklearn.linear_model import LogisticRegression, LinearRegression
+from sklearn.cluster import KMeans
+from sklearn.decomposition import PCA
+```
+
+###
+
+Every estimator in **Scikit-Learn** shares one uniform Python interface regardless of whether it fits a line, separates classes, groups unlabeled points, or rotates high-dimensional axes.
+
+## Supervised learning on labeled features
+
+Supervised models adapt tunable numerical parameters to link measured input columns (features) with a known target column (label). This section inspects the classic `150`-specimen Iris botanical dataset, contrasts discrete species classification with continuous petal-width regression, uncovers where flower measurements collide across species, and builds a finished linear decision-boundary graphic.
+
+### Exercise 1
+
+Add a new Python code chunk to `work.qmd` that loads `load_iris()`, builds a DataFrame `iris_df` with short centimeter column names `sepal_len`, `sepal_wid`, `petal_len`, and `petal_wid` plus a Title-Case `species` column, and prints its `(rows, columns)` shape alongside its first `5` rows. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: supervised-learning-on-labeled-features-1
+#| echo: false
+learnr2::question(
+  "Add a new Python code chunk to work.qmd that loads load_iris(), builds a DataFrame iris_df with short centimeter column names sepal_len, sepal_wid, petal_len, and petal_wid plus a Title-Case species column, and prints its (rows, columns) shape alongside its first 5 rows. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: supervised-learning-on-labeled-features-1-answer
+#| echo: true
+iris = load_iris()
+feat_cols = ["sepal_len", "sepal_wid", "petal_len", "petal_wid"]
+iris_df = pd.DataFrame(iris.data, columns=feat_cols).assign(
+    species=[iris.target_names[i].title() for i in iris.target]
+)
+print("Shape:", iris_df.shape)
+iris_df.head(5)
+```
+
+###
+
+Collected in Gaspé Peninsula pastures by Edgar Anderson and analyzed by Ronald Fisher in 1936, `iris_df` pairs four floral measurements in centimeters with a botanical `species` label across `150` flowers.
+
+### Exercise 2
+
+Replace the code in that working chunk to group `iris_df` by `species` and display a three-row summary table showing each species' flower count `n` and mean across all four centimeter columns rounded to `2` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: supervised-learning-on-labeled-features-2
+#| echo: false
+learnr2::question(
+  "Replace the code in that working chunk to group iris_df by species and display a three-row summary table showing each species' flower count n and mean across all four centimeter columns rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: supervised-learning-on-labeled-features-2-answer
+#| echo: true
+(
+    iris_df.groupby("species", as_index=False)
+    .agg(
+        n=("sepal_len", "count"),
+        sepal_len=("sepal_len", lambda s: round(float(s.mean()), 2)),
+        sepal_wid=("sepal_wid", lambda s: round(float(s.mean()), 2)),
+        petal_len=("petal_len", lambda s: round(float(s.mean()), 2)),
+        petal_wid=("petal_wid", lambda s: round(float(s.mean()), 2)),
+    )
+)
+```
+
+###
+
+Each species contributes exactly `50` specimens, and mean `petal_len` nearly quadruples from `1.46` cm in `Setosa` to `4.26` cm in `Versicolor` and `5.55` cm in `Virginica`.
+
+### Exercise 3
+
+Before fitting a two-dimensional petal classifier, check whether any flowers from different species occupy the exact same `(petal_len, petal_wid)` coordinate. Replace the code in the working chunk to filter `iris_df` to rows whose `(petal_len, petal_wid)` pair appears in more than one `species`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: supervised-learning-on-labeled-features-3
+#| echo: false
+learnr2::question(
+  "Before fitting a two-dimensional petal classifier, check whether any flowers from different species occupy the exact same (petal_len, petal_wid) coordinate. Replace the code in the working chunk to filter iris_df to rows whose (petal_len, petal_wid) pair appears in more than one species. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: supervised-learning-on-labeled-features-3-answer
+#| echo: true
+shared_petals = (
+    iris_df.groupby(["petal_len", "petal_wid"])["species"]
+    .transform("nunique") > 1
+)
+iris_df[shared_petals]
+```
+
+###
+
+Row `70` (`Versicolor`) and rows `126` and `138` (`Virginica`) share identical petal dimensions (`4.8` cm long by `1.8` cm wide), proving that no deterministic rule on those two features alone can reach `100%` accuracy across all `150` flowers.
+
+### Exercise 4
+
+Replace the code in the working chunk to fit a linear multi-class classifier (`random_state=42`) predicting `species` from `petal_len` and `petal_wid`, printing the overall accuracy alongside a DataFrame of all misclassified flowers (`petal_len`, `petal_wid`, actual `species`, and `predicted` species). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: supervised-learning-on-labeled-features-4
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to fit a linear multi-class classifier (random_state=42) predicting species from petal_len and petal_wid, printing the overall accuracy alongside a DataFrame of all misclassified flowers (petal_len, petal_wid, actual species, and predicted species). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: supervised-learning-on-labeled-features-4-answer
+#| echo: true
+X_petal = iris_df[["petal_len", "petal_wid"]].to_numpy()
+y_species = iris.target
+clf_petal = LogisticRegression(random_state=42).fit(X_petal, y_species)
+preds_petal = clf_petal.predict(X_petal)
+print(f"Accuracy: {(preds_petal == y_species).mean():.4f} ({int((preds_petal == y_species).sum())}/150)")
+iris_df.loc[preds_petal != y_species, ["petal_len", "petal_wid", "species"]].assign(
+    predicted=[iris.target_names[i].title() for i in preds_petal[preds_petal != y_species]]
+)
+```
+
+###
+
+The optimal values for these model parameters are learned from the data (this is the "learning" in machine learning), which is often called *training the model*. Linear boundaries classify `145` of `150` flowers (`96.67%`) accurately, missing only `5` specimens along the `Versicolor` and `Virginica` border (including row `70` at `4.8` cm by `1.8` cm).
+
+### Exercise 5
+
+Apply that trained petal classifier to three newly measured, unlabeled flowers with `(petal_len, petal_wid)` pairs `(1.5, 0.3)`, `(4.2, 1.3)`, and `(5.6, 2.1)`. Replace the code in the working chunk to display a three-row DataFrame showing each flower's input coordinates, predicted `species`, and class probabilities rounded to `3` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: supervised-learning-on-labeled-features-5
+#| echo: false
+learnr2::question(
+  "Apply that trained petal classifier to three newly measured, unlabeled flowers with (petal_len, petal_wid) pairs (1.5, 0.3), (4.2, 1.3), and (5.6, 2.1). Replace the code in the working chunk to display a three-row DataFrame showing each flower's input coordinates, predicted species, and class probabilities rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: supervised-learning-on-labeled-features-5-answer
+#| echo: true
+X_petal = iris_df[["petal_len", "petal_wid"]].to_numpy()
+clf_petal = LogisticRegression(random_state=42).fit(X_petal, iris.target)
+new_pts = np.array([[1.5, 0.3], [4.2, 1.3], [5.6, 2.1]])
+probs = clf_petal.predict_proba(new_pts)
+pd.DataFrame({
+    "petal_len": new_pts[:, 0],
+    "petal_wid": new_pts[:, 1],
+    "predicted": [iris.target_names[i].title() for i in clf_petal.predict(new_pts)],
+    "p_setosa": probs[:, 0].round(3),
+    "p_versicolor": probs[:, 1].round(3),
+    "p_virginica": probs[:, 2].round(3),
+})
+```
+
+###
+
+Once these models have been fit to previously seen data, they can be used to predict and understand aspects of newly observed data. The fitted model assigns `Setosa` (`0.973`), `Versicolor` (`0.934`), and `Virginica` (`0.959`) with high probability to the three unlabeled specimens.
+
+### Exercise 6
+
+Now switch from discrete classification to continuous **regression**, where the target label is a real number rather than a category. Replace the code in the working chunk to fit a linear regression plane predicting continuous `petal_wid` from `petal_len` and `sepal_len`, printing a one-row DataFrame with the intercept, both slopes, `r_squared`, and mean absolute error (`mae_cm`) rounded to `4` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: supervised-learning-on-labeled-features-6
+#| echo: false
+learnr2::question(
+  "Now switch from discrete classification to continuous regression, where the target label is a real number rather than a category. Replace the code in the working chunk to fit a linear regression plane predicting continuous petal_wid from petal_len and sepal_len, printing a one-row DataFrame with the intercept, both slopes, r_squared, and mean absolute error (mae_cm) rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: supervised-learning-on-labeled-features-6-answer
+#| echo: true
+X_reg = iris_df[["petal_len", "sepal_len"]].to_numpy()
+y_wid = iris_df["petal_wid"].to_numpy()
+reg = LinearRegression().fit(X_reg, y_wid)
+pred_wid = reg.predict(X_reg)
+pd.DataFrame({
+    "intercept": [round(float(reg.intercept_), 4)],
+    "petal_len_slope": [round(float(reg.coef_[0]), 4)],
+    "sepal_len_slope": [round(float(reg.coef_[1]), 4)],
+    "r_squared": [round(float(reg.score(X_reg, y_wid)), 4)],
+    "mae_cm": [round(float(np.abs(y_wid - pred_wid).mean()), 4)],
+})
+```
+
+###
+
+This simple model assumes that if we treat the label as a third spatial dimension, we can fit a plane to the data. Holding `sepal_len` constant, each additional centimeter of `petal_len` raises predicted `petal_wid` by `0.4494` cm and explains `92.90%` of variance (`mae_cm = 0.1556` cm).
+
+### Exercise 7
+
+Audit whether that single regression plane predicts equally well across all three Iris species. Replace the code in the working chunk to compute each species' mean actual `petal_wid`, mean predicted width, and mean residual (`actual - predicted`) rounded to `3` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: supervised-learning-on-labeled-features-7
+#| echo: false
+learnr2::question(
+  "Audit whether that single regression plane predicts equally well across all three Iris species. Replace the code in the working chunk to compute each species' mean actual petal_wid, mean predicted width, and mean residual (actual - predicted) rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: supervised-learning-on-labeled-features-7-answer
+#| echo: true
+X_reg = iris_df[["petal_len", "sepal_len"]].to_numpy()
+y_wid = iris_df["petal_wid"].to_numpy()
+pred_wid = LinearRegression().fit(X_reg, y_wid).predict(X_reg)
+(
+    iris_df.assign(pred_wid=pred_wid, residual=y_wid - pred_wid)
+    .groupby("species", as_index=False)
+    .agg(
+        mean_actual_cm=("petal_wid", lambda s: round(float(s.mean()), 3)),
+        mean_pred_cm=("pred_wid", lambda s: round(float(s.mean()), 3)),
+        mean_residual_cm=("residual", lambda s: round(float(s.mean()), 3)),
+    )
+)
+```
+
+###
+
+Even with an overall $R^2$ of `0.929`, one pooled plane systematically overpredicts `Versicolor` petal width by `0.091` cm (`-0.091` cm mean residual) and underpredicts broader-petaled `Virginica` by `0.082` cm.
+
+### Exercise 8
+
+In your own words, explain the difference between classification and regression in supervised learning, giving one Iris example of each from the last few exercises.
+
+```{r}
+#| label: supervised-learning-on-labeled-features-8
+#| echo: false
+learnr2::question(
+  "In your own words, explain the difference between classification and regression in supervised learning, giving one Iris example of each from the last few exercises.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+Supervised learning fits a model relating measured input features to known labels, splitting into classification and regression according to the label's type. Classification predicts discrete categories such as the three Iris species, whereas regression predicts continuous quantities such as petal width in centimeters.
+
+###
+
+Tabular production workflows often pair linear models from **Scikit-Learn** with gradient-boosted tree libraries such as **[XGBoost](https://xgboost.readthedocs.io/)**, which expose both classifier and regressor classes for discrete versus continuous targets.
+
+### Exercise 9
+
+Compare how strongly feature selection affects supervised classification before drawing decision boundaries. Replace the code in the working chunk to fit linear multi-class classifiers (`random_state=42`) separately on the two sepal columns (`sepal_len`, `sepal_wid`) and on the two petal columns (`petal_len`, `petal_wid`), displaying each feature pair's count of `correct` predictions, `misclassified` flowers, and `accuracy_pct`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: supervised-learning-on-labeled-features-9
+#| echo: false
+learnr2::question(
+  "Compare how strongly feature selection affects supervised classification before drawing decision boundaries. Replace the code in the working chunk to fit linear multi-class classifiers (random_state=42) separately on the two sepal columns (sepal_len, sepal_wid) and on the two petal columns (petal_len, petal_wid), displaying each feature pair's count of correct predictions, misclassified flowers, and accuracy_pct. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: supervised-learning-on-labeled-features-9-answer
+#| echo: true
+rows = []
+for pair_name, cols in [
+    ("Sepal pair (length, width)", ["sepal_len", "sepal_wid"]),
+    ("Petal pair (length, width)", ["petal_len", "petal_wid"]),
+]:
+    preds = LogisticRegression(random_state=42).fit(iris_df[cols].to_numpy(), iris.target).predict(iris_df[cols].to_numpy())
+    correct = int((preds == iris.target).sum())
+    rows.append({
+        "feature_pair": pair_name,
+        "correct": correct,
+        "misclassified": 150 - correct,
+        "accuracy_pct": round(correct / 150 * 100, 2),
+    })
+pd.DataFrame(rows)
+```
+
+###
+
+Sepal dimensions leave `27` flowers misclassified (`82.00%` accuracy) because `Versicolor` and `Virginica` overlap heavily in calyx size, whereas petal dimensions cut errors more than fivefold to `5` (`96.67%`).
+
+### Exercise 10
+
+Replace the code in the working chunk to draw a rough scatter plot of `petal_wid` against `petal_len` colored by `species`, shading the background across a fine two-dimensional grid according to the trained petal classifier's predicted class. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: supervised-learning-on-labeled-features-10
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to draw a rough scatter plot of petal_wid against petal_len colored by species, shading the background across a fine two-dimensional grid according to the trained petal classifier's predicted class. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: supervised-learning-on-labeled-features-10-answer
+#| echo: true
+#| fig-alt: "Scatter and decision-region plot of petal width against petal length in centimeters for 150 Iris flowers across Setosa, Versicolor, and Virginica, showing three shaded regions separated by straight boundary lines."
+X_petal = iris_df[["petal_len", "petal_wid"]].to_numpy()
+clf_petal = LogisticRegression(random_state=42).fit(X_petal, iris.target)
+xx, yy = np.meshgrid(np.linspace(0.5, 7.3, 250), np.linspace(-0.1, 2.8, 250))
+grid_preds = clf_petal.predict(np.c_[xx.ravel(), yy.ravel()]).reshape(xx.shape)
+
+fig, ax = plt.subplots(figsize=(7, 4.2))
+ax.contourf(xx, yy, grid_preds, levels=[-0.5, 0.5, 1.5, 2.5], alpha=0.22, cmap="viridis")
+for species_name in ["Setosa", "Versicolor", "Virginica"]:
+    sub = iris_df[iris_df["species"] == species_name]
+    ax.scatter(sub["petal_len"], sub["petal_wid"], label=species_name, s=28)
+ax.set_xlabel("Petal Length (cm)")
+ax.set_ylabel("Petal Width (cm)")
+ax.legend()
+plt.show()
+```
+
+###
+
+Evaluating the fitted classifier across a `250` by `250` grid turns abstract parameter weights into visible straight-line decision boundaries separating the three predicted species regions.
+
+### Exercise 11
+
+Polish that classification boundary plot in the working chunk into a finished graphic: draw crisp dashed boundary lines between predicted species regions, circle the `5` misclassified flowers with red rings, and add a Title-Case title, a subtitle stating the `96.7%` (`145` of `150`) classification accuracy, human-readable centimeter axis labels, a `Source:` caption citing Fisher (1936), a light grid, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: supervised-learning-on-labeled-features-11
+#| echo: false
+learnr2::question(
+  "Polish that classification boundary plot in the working chunk into a finished graphic: draw crisp dashed boundary lines between predicted species regions, circle the 5 misclassified flowers with red rings, and add a Title-Case title, a subtitle stating the 96.7% (145 of 150) classification accuracy, human-readable centimeter axis labels, a Source: caption citing Fisher (1936), a light grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: supervised-learning-on-labeled-features-11-answer
+#| echo: true
+#| fig-alt: "Polished scatter and linear decision-boundary chart of Iris petal width versus petal length in centimeters across 150 specimens, showing Setosa completely isolated in the lower left and logistic regression classifying 145 of 150 flowers (96.7%) with 5 red-ringed borderline Versicolor and Virginica errors."
+X_petal = iris_df[["petal_len", "petal_wid"]].to_numpy()
+clf_petal = LogisticRegression(random_state=42).fit(X_petal, iris.target)
+preds_petal = clf_petal.predict(X_petal)
+xx, yy = np.meshgrid(np.linspace(0.5, 7.3, 250), np.linspace(-0.1, 2.8, 250))
+grid_preds = clf_petal.predict(np.c_[xx.ravel(), yy.ravel()]).reshape(xx.shape)
+
+bg_cmap = ListedColormap(["#dceaf7", "#fdebd0", "#d5f5e3"])
+palette = {"Setosa": "#2b6cb0", "Versicolor": "#d97706", "Virginica": "#15803d"}
+
+fig, ax = plt.subplots(figsize=(7.2, 4.5))
+ax.contourf(xx, yy, grid_preds, levels=[-0.5, 0.5, 1.5, 2.5], cmap=bg_cmap, alpha=0.65)
+ax.contour(xx, yy, grid_preds, levels=[0.5, 1.5], colors="#444444", linewidths=1.1, linestyles="--")
+for species_name, color in palette.items():
+    sub = iris_df[iris_df["species"] == species_name]
+    ax.scatter(
+        sub["petal_len"], sub["petal_wid"],
+        color=color, label=species_name, s=34, alpha=0.9, edgecolors="white", linewidth=0.4
+    )
+mis = iris_df[preds_petal != iris.target]
+ax.scatter(
+    mis["petal_len"], mis["petal_wid"],
+    facecolors="none", edgecolors="#b91c1c", s=110, linewidths=1.6, label="Misclassified (n = 5)"
+)
+fig.suptitle("Linear Classification Boundaries on Iris Petal Measurements", fontsize=13, fontweight="bold", y=0.98)
+ax.set_title("Logistic regression classifies 145 of 150 flowers (96.7%), missing 5 borderline specimens", fontsize=9.8, color="#444444", pad=10)
+ax.set_xlabel("Petal Length (cm)")
+ax.set_ylabel("Petal Width (cm)")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, alpha=0.3)
+ax.legend(frameon=False, loc="upper left")
+fig.text(0.01, 0.01, "Source: Scikit-Learn load_iris() dataset (Fisher, 1936; n = 150 specimens)", fontsize=8.5, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+All `5` red-ringed errors sit inside the narrow `4.5` to `5.1` cm petal-length transition zone where large `Versicolor` petals physically overlap small `Virginica` petals.
+
+### Exercise 12
+
+Look at your finished Iris classification boundary graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: supervised-learning-on-labeled-features-12
+#| echo: false
+learnr2::question(
+  "Look at your finished Iris classification boundary graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This scatter and decision-boundary chart plots petal width against petal length in centimeters for `150` Iris flowers across `Setosa`, `Versicolor`, and `Virginica`. Straight dashed boundaries isolate all `50` `Setosa` specimens in the lower left and separate `Versicolor` from `Virginica` with `96.7%` overall accuracy (`145` of `150`), leaving `5` red-circled borderline flowers misclassified.
+
+###
+
+Even when a classifier scales up to hundreds of features where a 2D plot is impossible, decision boundaries remain hyperplanes or surfaces cutting feature space into discrete prediction regions.
+
+### Exercise 13
+
+Stage `work.qmd`, commit with the message below, and push to GitHub:
+
+```default
+Add supervised Iris classification boundary
+```
+
+In the bash Terminal, run `git log --oneline -3`.
+
+CP/CR.
+
+```{r}
+#| label: supervised-learning-on-labeled-features-13
+#| echo: false
+learnr2::question(
+  "Stage work.qmd, commit with the message \"Add supervised Iris classification boundary\", and push to GitHub. In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+what-is-machine-learning $ git log --oneline -3
+9d2b4f1 Add supervised Iris classification boundary
+3c81a07 Initial setup with work.qmd and .gitignore
+```
+
+###
+
+Saving a clean commit after finishing the supervised graphic gives you a stable checkpoint before analyzing the unlabeled four-dimensional geometry of the dataset.
+
+## Unsupervised structure in unlabeled features
+
+*Unsupervised learning* involves modeling the features of a dataset without reference to any label. This section hides the `species` column completely, runs four-dimensional *k*-means clustering and principal component analysis (`PCA`) on the `150` by `4` feature matrix alone, tests a feature-scaling pitfall, and builds a finished `2`D projection graphic showing how much botanical structure unlabeled geometry recovers.
+
+### Exercise 1
+
+Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that extracts only the four unlabeled feature columns (`iris.data`) into a `150` by `4` matrix `X` and displays a four-row DataFrame with each feature's mean, standard deviation, variance in $\text{cm}^2$, and percentage share of total variance across `X`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: unsupervised-structure-in-unlabeled-features-1
+#| echo: false
+learnr2::question(
+  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that extracts only the four unlabeled feature columns (iris.data) into a 150 by 4 matrix X and displays a four-row DataFrame with each feature's mean, standard deviation, variance in cm^2, and percentage share of total variance across X. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: unsupervised-structure-in-unlabeled-features-1-answer
+#| echo: true
+X = iris.data
+variances = X.var(axis=0)
+pd.DataFrame({
+    "feature": feat_cols,
+    "mean_cm": X.mean(axis=0).round(2),
+    "sd_cm": X.std(axis=0).round(2),
+    "variance_cm2": variances.round(3),
+    "var_share_pct": (variances / variances.sum() * 100).round(1),
+})
+```
+
+###
+
+Across the unlabeled four-dimensional cloud, `petal_len` alone accounts for `68.1%` (`3.096` $\text{cm}^2$) of total Euclidean variance, whereas `sepal_wid` accounts for only `4.2%` (`0.189` $\text{cm}^2$).
+
+### Exercise 2
+
+Check whether all `150` rows of `X` represent distinct points in four-dimensional space before clustering. Replace the code in this second working chunk to print the number of unique four-dimensional rows in `X` alongside any exact four-feature duplicate rows in `iris_df`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: unsupervised-structure-in-unlabeled-features-2
+#| echo: false
+learnr2::question(
+  "Check whether all 150 rows of X represent distinct points in four-dimensional space before clustering. Replace the code in this second working chunk to print the number of unique four-dimensional rows in X alongside any exact four-feature duplicate rows in iris_df. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: unsupervised-structure-in-unlabeled-features-2-answer
+#| echo: true
+X = iris.data
+print(f"Unique 4D coordinate rows: {len(np.unique(X, axis=0))} of {len(X)}")
+iris_df[iris_df.duplicated(subset=feat_cols, keep=False)]
+```
+
+###
+
+Specimens `101` and `142` (`Virginica`) share identical four-dimensional coordinates (`5.8`, `2.7`, `5.1`, `1.9` cm), leaving `149` distinct points in $\mathbb{R}^4$ and guaranteeing that any distance-based method places both rows together.
+
+### Exercise 3
+
+Evaluate how within-cluster squared distance shrinks as you add cluster centers to unlabeled `X`. Replace the code in the working chunk to fit *k*-means (`n_init=10`, `random_state=42`) for `k` from `1` through `6` on `X`, displaying a six-row DataFrame with `k`, `inertia_cm2`, and percentage reduction relative to `k = 1`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: unsupervised-structure-in-unlabeled-features-3
+#| echo: false
+learnr2::question(
+  "Evaluate how within-cluster squared distance shrinks as you add cluster centers to unlabeled X. Replace the code in the working chunk to fit k-means (n_init=10, random_state=42) for k from 1 through 6 on X, displaying a six-row DataFrame with k, inertia_cm2, and percentage reduction relative to k = 1. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: unsupervised-structure-in-unlabeled-features-3-answer
+#| echo: true
+X = iris.data
+inertias = [
+    (k, float(KMeans(n_clusters=k, n_init=10, random_state=42).fit(X).inertia_))
+    for k in range(1, 7)
+]
+base_inertia = inertias[0][1]
+pd.DataFrame([
+    {
+        "k": k,
+        "inertia_cm2": round(val, 2),
+        "reduction_pct": round((1 - val / base_inertia) * 100, 1),
+    }
+    for k, val in inertias
+])
+```
+
+###
+
+One common case of unsupervised learning is "clustering," in which data is automatically assigned to some number of discrete groups. Inertia drops sharply by `77.6%` at `k = 2` (`152.35` $\text{cm}^2$) and reaches an `88.4%` reduction at `k = 3` (`78.85` $\text{cm}^2$) before increments diminish above `k = 3`.
+
+### Exercise 4
+
+Inspect the three cluster centers learned from unlabeled `X`. Replace the code in the working chunk to fit `3`-cluster *k*-means (`n_init=10`, `random_state=42`) on `X` and display a three-row DataFrame with `cluster`, assigned flower count `n`, and the four centroid coordinates rounded to `2` decimal places, sorted from smallest to largest `petal_len`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: unsupervised-structure-in-unlabeled-features-4
+#| echo: false
+learnr2::question(
+  "Inspect the three cluster centers learned from unlabeled X. Replace the code in the working chunk to fit 3-cluster k-means (n_init=10, random_state=42) on X and display a three-row DataFrame with cluster, assigned flower count n, and the four centroid coordinates rounded to 2 decimal places, sorted from smallest to largest petal_len. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: unsupervised-structure-in-unlabeled-features-4-answer
+#| echo: true
+X = iris.data
+km3 = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X)
+counts = pd.Series(km3.labels_).value_counts()
+(
+    pd.DataFrame(km3.cluster_centers_.round(2), columns=feat_cols)
+    .assign(cluster=[0, 1, 2], n=[int(counts[i]) for i in [0, 1, 2]])[["cluster", "n"] + feat_cols]
+    .sort_values("petal_len")
+    .reset_index(drop=True)
+)
+```
+
+###
+
+Compare the first row (`n = 50`, centroid `5.01`, `3.43`, `1.46`, `0.25` cm) with Topic 1's species means: unlabeled *k*-means recovered the exact four-dimensional mean of `Setosa` down to `0.01` cm!
+
+### Exercise 5
+
+Check how well all three unlabeled *k*-means clusters align with the hidden botanical `species` labels. Replace the code in the working chunk to print the overall majority-vote match count and percentage alongside a `3` by `3` cross-tabulation of `species` against *k*-means `cluster_id`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: unsupervised-structure-in-unlabeled-features-5
+#| echo: false
+learnr2::question(
+  "Check how well all three unlabeled k-means clusters align with the hidden botanical species labels. Replace the code in the working chunk to print the overall majority-vote match count and percentage alongside a 3 by 3 cross-tabulation of species against k-means cluster_id. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: unsupervised-structure-in-unlabeled-features-5-answer
+#| echo: true
+X = iris.data
+km3 = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X)
+ct = pd.crosstab(iris_df["species"], km3.labels_, rownames=["species"], colnames=["cluster_id"])
+matched = int(ct.max(axis=0).sum())
+print(f"Unsupervised species match: {matched}/150 ({matched / 150 * 100:.2f}%)")
+ct
+```
+
+###
+
+Without ever seeing `iris.target`, four-dimensional Euclidean *k*-means matches `134` of `150` flowers (`89.33%`), isolating `50` of `50` `Setosa`, `48` of `50` `Versicolor`, and `36` of `50` `Virginica` while grouping `14` smaller `Virginica` specimens into cluster `0`.
+
+### Exercise 6
+
+Look at the `3` by `3` cross-tabulation of true Iris species against unsupervised *k*-means clusters on your rendered page. Describe what this table shows.
+
+```{r}
+#| label: unsupervised-structure-in-unlabeled-features-6
+#| echo: false
+learnr2::question(
+  "Look at the 3 by 3 cross-tabulation of true Iris species against unsupervised k-means clusters on your rendered page. Describe what this table shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This cross-tabulation compares the three botanical Iris species against the three unlabeled clusters discovered by *k*-means on four centimeter measurements. All `50` `Setosa` specimens fall into cluster `1`, `48` of `50` `Versicolor` specimens fall into cluster `0`, and `36` of `50` `Virginica` specimens fall into cluster `2` while `14` overlap into cluster `0`, matching `134` of `150` flowers (`89.33%`).
+
+###
+
+Notice that cluster numbers (`0`, `1`, `2`) are arbitrary integer tags chosen by random centroid initialization rather than ordered species ranks.
+
+### Exercise 7
+
+Now turn to **dimensionality reduction**, the second major branch of unsupervised learning. Replace the code in the working chunk to fit a four-component principal component analysis across unlabeled `X` and display a four-row DataFrame showing each component (`PC1` to `PC4`), its variance in $\text{cm}^2$, its `explained_pct`, and `cumulative_pct` rounded to `2` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: unsupervised-structure-in-unlabeled-features-7
+#| echo: false
+learnr2::question(
+  "Now turn to dimensionality reduction, the second major branch of unsupervised learning. Replace the code in the working chunk to fit a four-component principal component analysis across unlabeled X and display a four-row DataFrame showing each component (PC1 to PC4), its variance in cm^2, its explained_pct, and cumulative_pct rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: unsupervised-structure-in-unlabeled-features-7-answer
+#| echo: true
+X = iris.data
+pca4 = PCA(n_components=4, random_state=42).fit(X)
+pct = pca4.explained_variance_ratio_ * 100
+pd.DataFrame({
+    "component": ["PC1", "PC2", "PC3", "PC4"],
+    "variance_cm2": pca4.explained_variance_.round(3),
+    "explained_pct": pct.round(2),
+    "cumulative_pct": np.cumsum(pct).round(2),
+})
+```
+
+###
+
+Projecting `X` onto just two orthogonal axes (`PC1` at `92.46%` and `PC2` at `5.31%`) preserves `97.77%` of all four-dimensional sample variance (`4.471` of `4.573` $\text{cm}^2$), leaving barely `2.23%` across `PC3` and `PC4`.
+
+### Exercise 8
+
+Inspect how `PC1` and `PC2` combine the four anatomical measurements. Replace the code in the working chunk to fit a two-component principal component analysis (`random_state=42`) on `X` and display a `2` by `4` DataFrame of component weights across `sepal_len`, `sepal_wid`, `petal_len`, and `petal_wid` rounded to `3` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: unsupervised-structure-in-unlabeled-features-8
+#| echo: false
+learnr2::question(
+  "Inspect how PC1 and PC2 combine the four anatomical measurements. Replace the code in the working chunk to fit a two-component principal component analysis (random_state=42) on X and display a 2 by 4 DataFrame of component weights across sepal_len, sepal_wid, petal_len, and petal_wid rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: unsupervised-structure-in-unlabeled-features-8-answer
+#| echo: true
+X = iris.data
+pca2 = PCA(n_components=2, random_state=42).fit(X)
+pd.DataFrame(
+    pca2.components_.round(3),
+    index=["PC1", "PC2"],
+    columns=feat_cols
+)
+```
+
+###
+
+Clustering algorithms identify distinct groups of data, while dimensionality reduction algorithms search for more succinct representations of the data. Here `PC1` loads most heavily on `petal_len` (`0.857`) to capture overall petal and flower elongation, while `PC2` combines `sepal_wid` (`0.730`) and `sepal_len` (`0.657`).
+
+### Exercise 9
+
+Test an important modeling pitfall before plotting: analysts often standardize features to zero mean and unit variance automatically, assuming scaling always helps. Replace the code in the working chunk to compare `3`-cluster *k*-means (`n_init=10`, `random_state=42`) species recovery on raw centimeters `X` versus z-score standardized `X`, printing a two-row DataFrame with `matched_flowers`, `mismatched_flowers`, and `recovery_pct`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: unsupervised-structure-in-unlabeled-features-9
+#| echo: false
+learnr2::question(
+  "Test an important modeling pitfall before plotting: analysts often standardize features to zero mean and unit variance automatically, assuming scaling always helps. Replace the code in the working chunk to compare 3-cluster k-means (n_init=10, random_state=42) species recovery on raw centimeters X versus z-score standardized X, printing a two-row DataFrame with matched_flowers, mismatched_flowers, and recovery_pct. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: unsupervised-structure-in-unlabeled-features-9-answer
+#| echo: true
+X = iris.data
+X_z = (X - X.mean(axis=0)) / X.std(axis=0)
+rows = []
+for scaling_name, mat in [("Raw centimeters", X), ("Z-score standardized", X_z)]:
+    km = KMeans(n_clusters=3, n_init=10, random_state=42).fit(mat)
+    matched = int(pd.crosstab(iris_df["species"], km.labels_).max(axis=0).sum())
+    rows.append({
+        "scaling": scaling_name,
+        "matched_flowers": matched,
+        "mismatched_flowers": 150 - matched,
+        "recovery_pct": round(matched / 150 * 100, 2),
+    })
+pd.DataFrame(rows)
+```
+
+###
+
+When every feature shares the same physical unit (centimeters), forcing unit variance inflates noisy `sepal_wid` from `4.2%` to `25.0%` of total variance and drops *k*-means species recovery from `89.33%` (`134` matched) to `83.33%` (`125` matched).
+
+### Exercise 10
+
+Replace the code in the working chunk to project unlabeled `X` and its three `4`D *k*-means centroids onto `PC1` and `PC2`, drawing a rough two-dimensional scatter plot colored by the unlabeled *k*-means cluster IDs with bold `X` markers at the projected centroids. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: unsupervised-structure-in-unlabeled-features-10
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to project unlabeled X and its three 4D k-means centroids onto PC1 and PC2, drawing a rough two-dimensional scatter plot colored by the unlabeled k-means cluster IDs with bold X markers at the projected centroids. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: unsupervised-structure-in-unlabeled-features-10-answer
+#| echo: true
+#| fig-alt: "Scatter plot of 150 Iris flowers projected onto unlabeled principal components PC1 and PC2, colored by three 4D k-means clusters with black X markers at the three projected cluster centroids."
+X = iris.data
+km3 = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X)
+pca2 = PCA(n_components=2, random_state=42).fit(X)
+coords = pca2.transform(X)
+centers_2d = pca2.transform(km3.cluster_centers_)
+
+fig, ax = plt.subplots(figsize=(7, 4.2))
+for cid in range(3):
+    mask = km3.labels_ == cid
+    ax.scatter(coords[mask, 0], coords[mask, 1], label=f"Cluster {cid}", s=28)
+ax.scatter(centers_2d[:, 0], centers_2d[:, 1], marker="X", s=130, color="black", label="Centroids")
+ax.set_xlabel("PC1")
+ax.set_ylabel("PC2")
+ax.legend()
+plt.show()
+```
+
+###
+
+Both the scatter coordinates and the three `X` centroids come strictly from unlabeled four-dimensional measurements, revealing one isolated cluster around `PC1 = -2.6` and two adjacent clusters splitting the right-hand cloud near `PC1 = 1.5`.
+
+### Exercise 11
+
+Polish that two-dimensional projection in the working chunk into a finished graphic: color the `150` flowers on `(PC1, PC2)` by true `species` (`Setosa`, `Versicolor`, `Virginica`), keep the three projected `4`D *k*-means centroids as bold `X` markers, circle the `16` flowers where unlabeled *k*-means disagrees with botanical species, and add a Title-Case title, a takeaway subtitle citing `97.8%` variance retained and `89.3%` species recovery, variance-percentage axis labels, a `Source:` caption, a light grid, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: unsupervised-structure-in-unlabeled-features-11
+#| echo: false
+learnr2::question(
+  "Polish that two-dimensional projection in the working chunk into a finished graphic: color the 150 flowers on (PC1, PC2) by true species (Setosa, Versicolor, Virginica), keep the three projected 4D k-means centroids as bold X markers, circle the 16 flowers where unlabeled k-means disagrees with botanical species, and add a Title-Case title, a takeaway subtitle citing 97.8% variance retained and 89.3% species recovery, variance-percentage axis labels, a Source: caption, a light grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: unsupervised-structure-in-unlabeled-features-11-answer
+#| echo: true
+#| fig-alt: "Polished 2D PCA scatter plot of 150 4D Iris flowers colored by Setosa, Versicolor, and Virginica with 4D k-means centroids marked by bold X symbols and 16 red-circled cluster mismatches, showing two unlabeled PCA axes retaining 97.8% of variance while 4D k-means recovers 89.3% of species."
+X = iris.data
+km3 = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X)
+pca2 = PCA(n_components=2, random_state=42).fit(X)
+coords = pca2.transform(X)
+centers_2d = pca2.transform(km3.cluster_centers_)
+
+ct = pd.crosstab(iris_df["species"], km3.labels_)
+cluster_to_species = ct.idxmax(axis=0).to_dict()
+inferred_species = pd.Series(km3.labels_).map(cluster_to_species).to_numpy()
+mismatch = inferred_species != iris_df["species"].to_numpy()
+
+palette = {"Setosa": "#2b6cb0", "Versicolor": "#d97706", "Virginica": "#15803d"}
+fig, ax = plt.subplots(figsize=(7.2, 4.5))
+for species_name, color in palette.items():
+    mask = iris_df["species"].to_numpy() == species_name
+    ax.scatter(
+        coords[mask, 0], coords[mask, 1],
+        color=color, label=species_name, s=34, alpha=0.9, edgecolors="white", linewidth=0.4
+    )
+ax.scatter(
+    coords[mismatch, 0], coords[mismatch, 1],
+    facecolors="none", edgecolors="#b91c1c", s=110, linewidths=1.5, label="KMeans mismatch (n = 16)"
+)
+ax.scatter(
+    centers_2d[:, 0], centers_2d[:, 1],
+    marker="X", s=140, color="#111111", edgecolors="white", linewidth=0.8, zorder=5, label="4D KMeans centroids"
+)
+fig.suptitle("Unsupervised PCA Projection and K-Means Centroids of 4D Iris Data", fontsize=13, fontweight="bold", y=0.98)
+ax.set_title("Two unlabeled PCA axes retain 97.8% of variance while 4D k-means recovers 89.3% of species", fontsize=9.6, color="#444444", pad=10)
+ax.set_xlabel(f"First Principal Component, PC1 ({pca2.explained_variance_ratio_[0] * 100:.1f}% of 4D variance)")
+ax.set_ylabel(f"Second Principal Component, PC2 ({pca2.explained_variance_ratio_[1] * 100:.1f}% of 4D variance)")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, alpha=0.3)
+ax.legend(frameon=False, loc="lower right", fontsize=8.5, ncol=2)
+fig.text(0.01, 0.01, "Source: Scikit-Learn load_iris() unlabeled 4D feature matrix (n = 150; 134/150 matched)", fontsize=8.5, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Every coordinate and `X` centroid on this chart came strictly from unlabeled `4`D geometry, showing visually why `Setosa` is `100%` separable while `16` borderline `Versicolor` and `Virginica` specimens sit closer to the neighboring centroid.
+
+### Exercise 12
+
+Look at your finished two-dimensional PCA and *k*-means graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: unsupervised-structure-in-unlabeled-features-12
+#| echo: false
+learnr2::question(
+  "Look at your finished two-dimensional PCA and k-means graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This scatter plot projects `150` four-dimensional Iris flowers onto their first two unlabeled principal components, which retain `97.8%` of total variance (`92.5%` on `PC1` and `5.3%` on `PC2`). `Setosa` forms a completely isolated cluster on the left while `Versicolor` and `Virginica` meet on the right, and the three unlabeled `4`D *k*-means centroids match botanical species for `134` of `150` flowers (`89.3%`), with `16` red-circled borderline mismatches.
+
+###
+
+Visualizing 1,000-dimensional data is a challenge, and one way we can make this more manageable is to use a dimensionality reduction technique to reduce the data to 2 or 3 dimensions. Nonlinear embedding packages such as **[UMAP](https://umap-learn.readthedocs.io/)** extend this exact workflow to curved manifolds in single-cell genomics and text embeddings.
+
+## Summary
+
+This tutorial covered [What Is Machine Learning?](https://jakevdp.github.io/PythonDataScienceHandbook/05.01-what-is-machine-learning.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **Scikit-Learn** distinguishes supervised classification and regression from unsupervised clustering and dimensionality reduction, and how **NumPy**, **pandas**, and **Matplotlib** fit and visualize decision boundaries, continuous planes, and principal-component projections on botanical measurements.
+
+For further reading, consult the [Scikit-Learn Supervised Learning User Guide](https://scikit-learn.org/stable/supervised_learning.html) for classification and regression estimators, and the [Scikit-Learn Unsupervised Learning User Guide](https://scikit-learn.org/stable/unsupervised_learning.html) for clustering, `PCA`, and manifold learning algorithms.
+
+Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
+
+### Exercise 1
+
+Render `work.qmd` one last time and inspect `work.html` in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub.
+
+Open your `what-is-machine-learning` repo on GitHub, click `work.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render work.qmd one last time and inspect work.html in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub. Open your what-is-machine-learning repo on GitHub, click work.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-username/what-is-machine-learning/blob/main/work.qmd
+```
+
+###
+
+Linking directly to `work.qmd` on GitHub records the complete reproducible code behind both supervised and unsupervised Iris graphics.
+
+### Exercise 2
+
+Publish `work.qmd` to GitHub Pages by running this command in the bash Terminal:
+
+```bash
+quarto publish gh-pages work.qmd
+```
+
+Paste the published URL of your page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish work.qmd to GitHub Pages by running quarto publish gh-pages work.qmd in the bash Terminal. Paste the published URL of your page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-username.github.io/what-is-machine-learning/work.html
+```
+
+###
+
+Publishing `work.qmd` shares your supervised decision-boundary and unsupervised `PCA` report as a standalone web page anyone can read in a browser.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "what-is-machine-learning")
+```

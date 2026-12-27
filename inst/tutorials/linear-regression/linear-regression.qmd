@@ -1,0 +1,1327 @@
+---
+title: "In Depth: Linear Regression"
+subtitle: "Basis expansion, ridge and lasso regularization, and modeling daily Seattle bicycle traffic with bootstrap uncertainty."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 48
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(out.width = "90%")
+library(reticulate)
+dir.create("data", showWarnings = FALSE)
+file.copy(
+  system.file("tutorials", "working-with-time-series", "data", "FremontBridge.csv.gz", package = "vanderplas.handbook"),
+  "data"
+)
+```
+
+```{python}
+#| label: setup-py
+#| include: false
+from threadpoolctl import threadpool_limits
+
+threadpool_limits(limits=1)
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from matplotlib.ticker import FuncFormatter
+from pandas.tseries.holiday import USFederalHolidayCalendar
+from sklearn.base import BaseEstimator, TransformerMixin
+from sklearn.linear_model import LinearRegression, Ridge, Lasso
+from sklearn.preprocessing import PolynomialFeatures, StandardScaler
+from sklearn.pipeline import make_pipeline
+from sklearn.utils import resample
+
+
+class GaussianFeatures(BaseEstimator, TransformerMixin):
+    def __init__(self, N, width_factor=1.5):
+        self.N = N
+        self.width_factor = width_factor
+
+    @staticmethod
+    def _gauss_basis(x, y, width, axis=None):
+        arg = (x - y) / width
+        return np.exp(-0.5 * np.sum(arg ** 2, axis))
+
+    def fit(self, X, y=None):
+        self.centers_ = np.linspace(X.min(), X.max(), self.N)
+        self.width_ = self.width_factor * (self.centers_[1] - self.centers_[0])
+        return self
+
+    def transform(self, X):
+        return self._gauss_basis(
+            X[:, :, np.newaxis], self.centers_, self.width_, axis=1
+        )
+
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [In Depth: Linear Regression](https://jakevdp.github.io/PythonDataScienceHandbook/05.06-linear-regression.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[Scikit-Learn](https://scikit-learn.org/stable/)** fits straight-line, multivariate, polynomial, and Gaussian basis regressions alongside $L_2$ ridge and $L_1$ lasso penalties, and how **[pandas](https://pandas.pydata.org/docs/)**, **[NumPy](https://numpy.org/doc/stable/)**, and **[Matplotlib](https://matplotlib.org/stable/)** model daily Seattle bicycle crossings with bootstrap uncertainty estimates. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `linear-regression`. If you are not, create one and then connect to it.
+
+Create a new file, `work.qmd`, with the title `"In Depth: Linear Regression"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render work.qmd
+```
+
+Open `work.html` with Live Server (right-click it in the Explorer -> **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `work_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named linear-regression. If you are not, create one and then connect to it. Create a new file, work.qmd, with the title \"In Depth: Linear Regression\" and your name as the author. In a bash Terminal, render it: quarto render work.qmd Open work.html with Live Server (right-click it in the Explorer -> Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with work_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+work_files
+```
+
+###
+
+Such models are popular because they can be fit quickly and are straightforward to interpret. Ignoring `work_files` keeps Quarto's generated HTML support folder out of Git history while you build `work.qmd`.
+
+### Exercise 2
+
+Add a Python code chunk to `work.qmd` that imports `numpy as np`, `pandas as pd`, `matplotlib.pyplot as plt`, `FuncFormatter` from `matplotlib.ticker`, `USFederalHolidayCalendar` from `pandas.tseries.holiday`, `BaseEstimator` and `TransformerMixin` from `sklearn.base`, `LinearRegression`, `Ridge`, and `Lasso` from `sklearn.linear_model`, `PolynomialFeatures` and `StandardScaler` from `sklearn.preprocessing`, `make_pipeline` from `sklearn.pipeline`, and `resample` from `sklearn.utils`. Add `execute: echo: false` to the YAML header so code stays hidden in `work.html`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a Python code chunk to work.qmd that imports numpy as np, pandas as pd, matplotlib.pyplot as plt, FuncFormatter from matplotlib.ticker, USFederalHolidayCalendar from pandas.tseries.holiday, BaseEstimator and TransformerMixin from sklearn.base, LinearRegression, Ridge, and Lasso from sklearn.linear_model, PolynomialFeatures and StandardScaler from sklearn.preprocessing, make_pipeline from sklearn.pipeline, and resample from sklearn.utils. Add execute: echo: false to the YAML header so code stays hidden in work.html. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from matplotlib.ticker import FuncFormatter
+from pandas.tseries.holiday import USFederalHolidayCalendar
+from sklearn.base import BaseEstimator, TransformerMixin
+from sklearn.linear_model import LinearRegression, Ridge, Lasso
+from sklearn.preprocessing import PolynomialFeatures, StandardScaler
+from sklearn.pipeline import make_pipeline
+from sklearn.utils import resample
+```
+
+###
+
+Centralizing imports in one top chunk gives every later model, basis pipeline, and graphic access to **Scikit-Learn**, **NumPy**, **pandas**, and **Matplotlib**.
+
+### Exercise 3
+
+Create a `data` directory at the top level of the `linear-regression` repo. In the bash Terminal, run `ls`.
+
+CP/CR.
+
+```{r}
+#| label: introduction-3
+#| echo: false
+learnr2::question(
+  "Create a data directory at the top level of the linear-regression repo. In the bash Terminal, run ls. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+linear-regression $ ls
+data  work.html  work.qmd  work_files
+```
+
+###
+
+Storing external CSV files inside `data/` keeps raw sensor logs separate from your Quarto source file.
+
+## Basis expansion and regularized regression
+
+One trick you can use to adapt linear regression to nonlinear relationships between variables is to transform the data according to *basis functions*. This section progresses from straight-line and multivariate fits to polynomial and Gaussian radial bases, diagnoses basis-weight blowup inside sparse regions, and compares $L_2$ ridge against $L_1$ lasso penalties.
+
+### Exercise 1
+
+Add a new Python code chunk to `work.qmd` that initializes a legacy reproducible generator with seed `1` (`np.random.RandomState(1)`), draws `50` uniform `x` values on `[0, 10)` and noisy outcomes `y = 2 * x - 5 + noise` with unit normal noise, fits an ordinary linear regression model, and displays a one-row DataFrame comparing the true and estimated slope, intercept, and training $R^2$ rounded to `4` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: basis-expansion-and-regularized-regression-1
+#| echo: false
+learnr2::question(
+  "Add a new Python code chunk to work.qmd that initializes a legacy reproducible generator with seed 1 (np.random.RandomState(1)), draws 50 uniform x values on [0, 10) and noisy outcomes y = 2 * x - 5 + noise with unit normal noise, fits an ordinary linear regression model, and displays a one-row DataFrame comparing the true and estimated slope, intercept, and training R^2 rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: basis-expansion-and-regularized-regression-1-answer
+#| echo: true
+rng = np.random.RandomState(1)
+x_lin = 10 * rng.rand(50)
+y_lin = 2 * x_lin - 5 + rng.randn(50)
+X_lin = x_lin[:, np.newaxis]
+
+lin_mod = LinearRegression().fit(X_lin, y_lin)
+pd.DataFrame({
+    "true_slope": [2.0],
+    "fit_slope": [round(float(lin_mod.coef_[0]), 4)],
+    "true_intercept": [-5.0],
+    "fit_intercept": [round(float(lin_mod.intercept_), 4)],
+    "r_squared": [round(float(lin_mod.score(X_lin, y_lin)), 4)],
+})
+```
+
+###
+
+Reshaping `x_lin` into a `50` by `1` two-dimensional feature matrix satisfies **Scikit-Learn**'s `[n_samples, n_features]` convention, and learned attributes marked with a trailing underscore recover `2.0272` and `-4.9986` (`R^2 = 0.9791`).
+
+### Exercise 2
+
+Replace the code in that working chunk to test multidimensional inputs: draw a `100` by `3` uniform matrix `X` on `[0, 10)` with `np.random.RandomState(1)`, compute noiseless responses with intercept `0.5` and feature weights `[1.5, -2.0, 1.0]`, fit the same linear regression estimator, and display a four-row DataFrame comparing true values, fitted values, and absolute floating-point errors. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: basis-expansion-and-regularized-regression-2
+#| echo: false
+learnr2::question(
+  "Replace the code in that working chunk to test multidimensional inputs: draw a 100 by 3 uniform matrix X on [0, 10) with np.random.RandomState(1), compute noiseless responses with intercept 0.5 and feature weights [1.5, -2.0, 1.0], fit the same linear regression estimator, and display a four-row DataFrame comparing true values, fitted values, and absolute floating-point errors. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: basis-expansion-and-regularized-regression-2-answer
+#| echo: true
+rng = np.random.RandomState(1)
+X_multi = 10 * rng.rand(100, 3)
+true_w = np.array([1.5, -2.0, 1.0])
+y_multi = 0.5 + X_multi @ true_w
+
+multi_mod = LinearRegression().fit(X_multi, y_multi)
+fitted = np.r_[multi_mod.intercept_, multi_mod.coef_]
+expected = np.r_[0.5, true_w]
+pd.DataFrame({
+    "parameter": ["Intercept", "x1", "x2", "x3"],
+    "true_value": expected,
+    "fitted_value": np.round(fitted, 6),
+    "abs_error": np.abs(fitted - expected),
+})
+```
+
+###
+
+Geometrically, this is akin to fitting a plane to points in three dimensions, or fitting a hyperplane to points in higher dimensions. Least-squares matrix factorization recovers `[0.5, 1.5, -2.0, 1.0]` down to machine precision (`~1e-15`).
+
+### Exercise 3
+
+Now project a one-dimensional input into nonlinear polynomial powers. Replace the code in the working chunk to generate `50` noisy sine observations (`x` on `[0, 10)`, `y = sin(x) + 0.1 * noise` with legacy seed `1`) and compare three fits across `500` grid points on `[0, 10]`: a straight line, an unscaled degree-`7` polynomial pipeline (without a bias column), and a standardized degree-`7` polynomial pipeline that z-scores `x` before expanding powers, printing training $R^2$ and root-mean-square error (RMSE) against the noiseless `sin(x)` curve. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: basis-expansion-and-regularized-regression-3
+#| echo: false
+learnr2::question(
+  "Now project a one-dimensional input into nonlinear polynomial powers. Replace the code in the working chunk to generate 50 noisy sine observations (x on [0, 10), y = sin(x) + 0.1 * noise with legacy seed 1) and compare three fits across 500 grid points on [0, 10]: a straight line, an unscaled degree-7 polynomial pipeline (without a bias column), and a standardized degree-7 polynomial pipeline that z-scores x before expanding powers, printing training R^2 and root-mean-square error (RMSE) against the noiseless sin(x) curve. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: basis-expansion-and-regularized-regression-3-answer
+#| echo: true
+rng = np.random.RandomState(1)
+x = 10 * rng.rand(50)
+y = np.sin(x) + 0.1 * rng.randn(50)
+xfit = np.linspace(0, 10, 500)
+y_true = np.sin(xfit)
+
+candidates = [
+    ("Straight line (deg 1)", LinearRegression()),
+    ("Unscaled polynomial (deg 7)", make_pipeline(PolynomialFeatures(7, include_bias=False), LinearRegression())),
+    ("Scaled polynomial (deg 7)", make_pipeline(StandardScaler(), PolynomialFeatures(7, include_bias=False), LinearRegression())),
+]
+rows = []
+for label, mod in candidates:
+    mod.fit(x[:, np.newaxis], y)
+    yp = mod.predict(xfit[:, np.newaxis])
+    rows.append({
+        "model": label,
+        "train_r2": round(float(mod.score(x[:, np.newaxis], y)), 4),
+        "true_curve_rmse": round(float(np.sqrt(np.mean((yp - y_true) ** 2))), 4),
+    })
+pd.DataFrame(rows)
+```
+
+###
+
+Notice that this is *still a linear model*—the linearity refers to the fact that the coefficients $a_n$ never multiply or divide each other. Standardizing `x` before raising it to the `7`th power prevents `10^7` column scaling from degrading numerical rank, lifting training $R^2$ from `0.8165` to `0.9760` and cutting true-curve RMSE to `0.0440`.
+
+### Exercise 4
+
+Custom basis families work the same way when wrapped as a **Scikit-Learn** transformer subclassing `BaseEstimator` and `TransformerMixin`. Replace the code in the working chunk to define `GaussianFeatures(N, width_factor=1.5)` — placing `N` evenly spaced Gaussian centers across `[X.min(), X.max()]` with width equal to `width_factor` times the center spacing — and compare `N = 20` versus `N = 30` unregularized Gaussian basis pipelines on the same noisy sine data (`np.random.RandomState(1)`), reporting training $R^2$, true-curve RMSE on `[0, 10]`, minimum predicted value, and maximum absolute basis coefficient. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: basis-expansion-and-regularized-regression-4
+#| echo: false
+learnr2::question(
+  "Custom basis families work the same way when wrapped as a Scikit-Learn transformer subclassing BaseEstimator and TransformerMixin. Replace the code in the working chunk to define GaussianFeatures(N, width_factor=1.5) — placing N evenly spaced Gaussian centers across [X.min(), X.max()] with width equal to width_factor times the center spacing — and compare N = 20 versus N = 30 unregularized Gaussian basis pipelines on the same noisy sine data (np.random.RandomState(1)), reporting training R^2, true-curve RMSE on [0, 10], minimum predicted value, and maximum absolute basis coefficient. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: basis-expansion-and-regularized-regression-4-answer
+#| echo: true
+rng = np.random.RandomState(1)
+x = 10 * rng.rand(50)
+y = np.sin(x) + 0.1 * rng.randn(50)
+xfit = np.linspace(0, 10, 500)
+y_true = np.sin(xfit)
+
+gauss_rows = []
+for n_bases in [20, 30]:
+    gm = make_pipeline(GaussianFeatures(n_bases, width_factor=1.5), LinearRegression())
+    gm.fit(x[:, np.newaxis], y)
+    yp = gm.predict(xfit[:, np.newaxis])
+    coefs = gm.steps[1][1].coef_
+    gauss_rows.append({
+        "n_bases": n_bases,
+        "train_r2": round(float(gm.score(x[:, np.newaxis], y)), 4),
+        "true_curve_rmse": round(float(np.sqrt(np.mean((yp - y_true) ** 2))), 4),
+        "min_pred": round(float(yp.min()), 2),
+        "max_abs_coef": round(float(np.max(np.abs(coefs))), 2),
+    })
+pd.DataFrame(gauss_rows)
+```
+
+###
+
+With the data projected to the 30-dimensional basis, the model has far too much flexibility and goes to extreme values between locations where it is constrained by data. Adding `10` extra overlapping bells nudges training $R^2$ up to `0.9955` yet worsens true-curve RMSE over sixfold to `1.1615` as predictions plunge to `-5.52`!
+
+### Exercise 5
+
+Pinpoint *where* and *why* the `30`-basis curve blows up. Replace the code in the working chunk to find the widest empty interval between sorted training `x` values and print that gap's endpoints alongside the `x` coordinate where the `30`-basis prediction hits its `-5.52` minimum and the `4` largest-magnitude basis weights with their center locations. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: basis-expansion-and-regularized-regression-5
+#| echo: false
+learnr2::question(
+  "Pinpoint where and why the 30-basis curve blows up. Replace the code in the working chunk to find the widest empty interval between sorted training x values and print that gap's endpoints alongside the x coordinate where the 30-basis prediction hits its -5.52 minimum and the 4 largest-magnitude basis weights with their center locations. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: basis-expansion-and-regularized-regression-5-answer
+#| echo: true
+rng = np.random.RandomState(1)
+x = 10 * rng.rand(50)
+y = np.sin(x) + 0.1 * rng.randn(50)
+xfit = np.linspace(0, 10, 500)
+
+xs = np.sort(x)
+gap_idx = int(np.argmax(np.diff(xs)))
+gm30 = make_pipeline(GaussianFeatures(30, width_factor=1.5), LinearRegression()).fit(x[:, np.newaxis], y)
+yp30 = gm30.predict(xfit[:, np.newaxis])
+print(
+    f"Widest data gap: [{xs[gap_idx]:.2f}, {xs[gap_idx + 1]:.2f}] "
+    f"| Plunge minimum: {yp30.min():.2f} at x = {xfit[yp30.argmin()]:.2f}"
+)
+(
+    pd.DataFrame({
+        "center_x": np.round(gm30.steps[0][1].centers_, 2),
+        "coef": np.round(gm30.steps[1][1].coef_, 2),
+    })
+    .assign(abs_coef=lambda d: d["coef"].abs())
+    .nlargest(4, "abs_coef")
+    .drop(columns="abs_coef")
+)
+```
+
+###
+
+Random sampling left a `1.12`-unit gap between `x = 5.59` and `x = 6.70` with zero training observations, and the `-5.52` plunge lands right inside that gap at `x = 6.15` because neighboring bells around `x = 5.79` through `6.48` take alternating weights of `+910.56` and `-979.10` that cancel at observed points but diverge in between.
+
+### Exercise 6
+
+Penalize coefficient magnitude to stop adjacent basis bells from canceling at huge amplitudes. Replace the code in the working chunk to compare four pipelines on the same noisy sine data (`np.random.RandomState(1)`): `20`-basis OLS, `30`-basis OLS, `30`-basis $L_2$ ridge (`alpha=0.1`), and `30`-basis $L_1$ lasso (`alpha=0.001`, `max_iter=5000`), printing training $R^2$, true-curve RMSE on `[0, 10]`, maximum absolute coefficient, and the count of nonzero coefficients (`|coef| > 1e-5`). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: basis-expansion-and-regularized-regression-6
+#| echo: false
+learnr2::question(
+  "Penalize coefficient magnitude to stop adjacent basis bells from canceling at huge amplitudes. Replace the code in the working chunk to compare four pipelines on the same noisy sine data (np.random.RandomState(1)): 20-basis OLS, 30-basis OLS, 30-basis L2 ridge (alpha=0.1), and 30-basis L1 lasso (alpha=0.001, max_iter=5000), printing training R^2, true-curve RMSE on [0, 10], maximum absolute coefficient, and the count of nonzero coefficients (|coef| > 1e-5). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: basis-expansion-and-regularized-regression-6-answer
+#| echo: true
+rng = np.random.RandomState(1)
+x = 10 * rng.rand(50)
+y = np.sin(x) + 0.1 * rng.randn(50)
+xfit = np.linspace(0, 10, 500)
+y_true = np.sin(xfit)
+
+models = [
+    ("Gaussian-20 OLS", make_pipeline(GaussianFeatures(20, width_factor=1.5), LinearRegression())),
+    ("Gaussian-30 OLS", make_pipeline(GaussianFeatures(30, width_factor=1.5), LinearRegression())),
+    ("Gaussian-30 Ridge (alpha=0.1)", make_pipeline(GaussianFeatures(30, width_factor=1.5), Ridge(alpha=0.1))),
+    ("Gaussian-30 Lasso (alpha=0.001)", make_pipeline(GaussianFeatures(30, width_factor=1.5), Lasso(alpha=0.001, max_iter=5000))),
+]
+comp_rows = []
+for name, mod in models:
+    mod.fit(x[:, np.newaxis], y)
+    yp = mod.predict(xfit[:, np.newaxis])
+    c = mod.steps[1][1].coef_
+    comp_rows.append({
+        "model": name,
+        "train_r2": round(float(mod.score(x[:, np.newaxis], y)), 4),
+        "true_curve_rmse": round(float(np.sqrt(np.mean((yp - y_true) ** 2))), 4),
+        "max_abs_coef": round(float(np.max(np.abs(c))), 2),
+        "nonzero_coefs": int((np.abs(c) > 1e-5).sum()),
+    })
+pd.DataFrame(comp_rows)
+```
+
+###
+
+With the lasso regression penalty, the majority of the coefficients are exactly zero, with the functional behavior being modeled by a small subset of the available basis functions. Ridge shrinks all `30` weights smoothly below `0.38` (`0.0819` RMSE), whereas lasso zeros out `16` of the `30` bells and reconstructs `sin(x)` with just `14` active bases (`0.0913` RMSE).
+
+### Exercise 7
+
+Look at the four-model regularization table on your rendered page. Describe what this table shows.
+
+```{r}
+#| label: basis-expansion-and-regularized-regression-7
+#| echo: false
+learnr2::question(
+  "Look at the four-model regularization table on your rendered page. Describe what this table shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This table compares unregularized `20`- and `30`-basis Gaussian regressions against `30`-basis ridge and lasso fits on noisy sine data. Unregularized `30`-basis OLS reaches the highest training $R^2$ (`0.9955`) while its weights blow up to `979.10` and its true-curve RMSE spikes to `1.1615`, whereas ridge (`0.0819` RMSE across `30` small weights) and lasso (`0.0913` RMSE using `14` nonzero weights) stay accurate across the full curve.
+
+###
+
+High training $R^2$ alone cannot distinguish smooth generalization from severe oscillation between observed inputs.
+
+### Exercise 8
+
+Sweep the $L_2$ penalty strength before plotting. Replace the code in the working chunk to evaluate `30`-basis ridge regression across `alpha` values `[1e-5, 1e-3, 1e-2, 0.1, 1.0, 10.0]`, printing each penalty's training $R^2$, true-curve RMSE against `sin(x)`, and maximum absolute coefficient rounded to `2` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: basis-expansion-and-regularized-regression-8
+#| echo: false
+learnr2::question(
+  "Sweep the L2 penalty strength before plotting. Replace the code in the working chunk to evaluate 30-basis ridge regression across alpha values [1e-5, 1e-3, 1e-2, 0.1, 1.0, 10.0], printing each penalty's training R^2, true-curve RMSE against sin(x), and maximum absolute coefficient rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: basis-expansion-and-regularized-regression-8-answer
+#| echo: true
+rng = np.random.RandomState(1)
+x = 10 * rng.rand(50)
+y = np.sin(x) + 0.1 * rng.randn(50)
+xfit = np.linspace(0, 10, 500)
+y_true = np.sin(xfit)
+
+alpha_rows = []
+for a in [1e-5, 1e-3, 1e-2, 0.1, 1.0, 10.0]:
+    rm = make_pipeline(GaussianFeatures(30, width_factor=1.5), Ridge(alpha=a)).fit(x[:, np.newaxis], y)
+    yp = rm.predict(xfit[:, np.newaxis])
+    c = rm.steps[1][1].coef_
+    alpha_rows.append({
+        "alpha": a,
+        "train_r2": round(float(rm.score(x[:, np.newaxis], y)), 4),
+        "true_curve_rmse": round(float(np.sqrt(np.mean((yp - y_true) ** 2))), 4),
+        "max_abs_coef": round(float(np.max(np.abs(c))), 2),
+    })
+pd.DataFrame(alpha_rows)
+```
+
+###
+
+The $\alpha$ parameter is essentially a knob controlling the complexity of the resulting model. True-curve RMSE bottoms out at `0.0819` when `alpha = 0.1` (`max_abs_coef = 0.38`) before rising to `0.2829` at `alpha = 10.0` as heavy shrinkage flattens the wave peaks.
+
+### Exercise 9
+
+Replace the code in the working chunk to build a rough two-panel diagnostic plot with two stacked rows sharing the x-axis across `[0, 10]`: plot the `50` noisy training points alongside the `30`-basis OLS, ridge (`alpha=0.1`), and lasso (`alpha=0.001`) prediction curves in the top panel (clamping y-limits near `[-1.8, 1.5]` so the OLS plunge stays visible without squashing the sine wave), and plot the `30` ridge and lasso basis coefficients against their center locations in the bottom panel. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: basis-expansion-and-regularized-regression-9
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to build a rough two-panel diagnostic plot with two stacked rows sharing the x-axis across [0, 10]: plot the 50 noisy training points alongside the 30-basis OLS, ridge (alpha=0.1), and lasso (alpha=0.001) prediction curves in the top panel (clamping y-limits near [-1.8, 1.5] so the OLS plunge stays visible without squashing the sine wave), and plot the 30 ridge and lasso basis coefficients against their center locations in the bottom panel. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: basis-expansion-and-regularized-regression-9-answer
+#| echo: true
+#| fig-alt: "Rough two-panel Matplotlib chart comparing 30-basis Gaussian OLS, Ridge, and Lasso fits to noisy sine observations in the top panel and plotting Ridge versus sparse Lasso basis coefficients across center locations in the bottom panel."
+rng = np.random.RandomState(1)
+x = 10 * rng.rand(50)
+y = np.sin(x) + 0.1 * rng.randn(50)
+xfit = np.linspace(0, 10, 500)
+
+m_ols = make_pipeline(GaussianFeatures(30, width_factor=1.5), LinearRegression()).fit(x[:, np.newaxis], y)
+m_ridge = make_pipeline(GaussianFeatures(30, width_factor=1.5), Ridge(alpha=0.1)).fit(x[:, np.newaxis], y)
+m_lasso = make_pipeline(GaussianFeatures(30, width_factor=1.5), Lasso(alpha=0.001, max_iter=5000)).fit(x[:, np.newaxis], y)
+
+fig, ax = plt.subplots(2, 1, figsize=(7.2, 4.8), sharex=True)
+ax[0].scatter(x, y, s=18, alpha=0.7, label="Training data")
+ax[0].plot(xfit, m_ols.predict(xfit[:, np.newaxis]), label="OLS")
+ax[0].plot(xfit, m_ridge.predict(xfit[:, np.newaxis]), label="Ridge (0.1)")
+ax[0].plot(xfit, m_lasso.predict(xfit[:, np.newaxis]), label="Lasso (0.001)")
+ax[0].set_ylim(-1.8, 1.5)
+ax[0].legend()
+
+centers = m_ridge.steps[0][1].centers_
+ax[1].plot(centers, m_ridge.steps[1][1].coef_, marker="o", label="Ridge coefs")
+ax[1].plot(centers, m_lasso.steps[1][1].coef_, marker="s", label="Lasso coefs")
+ax[1].legend()
+plt.show()
+```
+
+###
+
+Stacking fitted curves directly above basis weights aligns every wave crest and trough with the exact Gaussian centers driving it, exposing how OLS plunges off-scale inside `[5.59, 6.70]` while both penalized curves track `sin(x)`.
+
+### Exercise 10
+
+Polish that two-panel graphic in the working chunk for publication: style OLS as a dashed red curve, ridge (`alpha = 0.1`) and lasso (`alpha = 0.001`) with distinct colors and line styles, shade the `[5.59, 6.70]` training gap lightly, add a Title-Case main title, a clear takeaway subtitle on the top panel contrasting OLS blowup (`±979.10` weights, `-5.52` gap plunge) against smooth ridge (`30/30` active) and sparse lasso (`14/30` active), human-readable axis labels on both panels, a `Source:` caption, subtle grids, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: basis-expansion-and-regularized-regression-10
+#| echo: false
+learnr2::question(
+  "Polish that two-panel graphic in the working chunk for publication: style OLS as a dashed red curve, ridge (alpha = 0.1) and lasso (alpha = 0.001) with distinct colors and line styles, shade the [5.59, 6.70] training gap lightly, add a Title-Case main title, a clear takeaway subtitle on the top panel contrasting OLS blowup (±979.10 weights, -5.52 gap plunge) against smooth ridge (30/30 active) and sparse lasso (14/30 active), human-readable axis labels on both panels, a Source: caption, subtle grids, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: basis-expansion-and-regularized-regression-10-answer
+#| echo: true
+#| fig-alt: "Polished two-panel Matplotlib graphic over x from 0 to 10: the top panel shows 50 noisy sine observations, the shaded empty training gap from 5.59 to 6.70 where unregularized 30-basis OLS plunges off-scale toward -5.52, and smooth Ridge and Lasso curves tracking sin(x); the bottom panel shows Ridge keeping all 30 basis weights within plus or minus 0.38 while Lasso zeros out 16 of the 30 weights."
+rng = np.random.RandomState(1)
+x = 10 * rng.rand(50)
+y = np.sin(x) + 0.1 * rng.randn(50)
+xfit = np.linspace(0, 10, 500)
+
+m_ols = make_pipeline(GaussianFeatures(30, width_factor=1.5), LinearRegression()).fit(x[:, np.newaxis], y)
+m_ridge = make_pipeline(GaussianFeatures(30, width_factor=1.5), Ridge(alpha=0.1)).fit(x[:, np.newaxis], y)
+m_lasso = make_pipeline(GaussianFeatures(30, width_factor=1.5), Lasso(alpha=0.001, max_iter=5000)).fit(x[:, np.newaxis], y)
+
+fig, ax = plt.subplots(2, 1, figsize=(7.5, 5.3), sharex=True)
+
+ax[0].axvspan(5.59, 6.70, color="#f2d7d5", alpha=0.45, label="Empty data gap (5.59–6.70)")
+ax[0].scatter(x, y, color="#333333", s=20, alpha=0.75, zorder=3, label="Noisy observations (n = 50)")
+ax[0].plot(xfit, m_ols.predict(xfit[:, np.newaxis]), color="#c0392b", linestyle="--", linewidth=1.6, label="OLS (plunges to -5.52)")
+ax[0].plot(xfit, m_ridge.predict(xfit[:, np.newaxis]), color="#1f618d", linestyle="-", linewidth=2.2, label="Ridge α = 0.1 (RMSE 0.0819)")
+ax[0].plot(xfit, m_lasso.predict(xfit[:, np.newaxis]), color="#1e8449", linestyle="-.", linewidth=2.0, label="Lasso α = 0.001 (RMSE 0.0913)")
+ax[0].set_ylim(-1.85, 1.55)
+ax[0].set_xlim(0, 10)
+ax[0].set_ylabel("Response y")
+ax[0].set_title(
+    "Ridge caps all 30 weights within ±0.38 and Lasso zeros 16 of 30, stopping OLS's ±979.10 blowup",
+    fontsize=9.3,
+    color="#444444",
+    pad=8,
+)
+ax[0].legend(frameon=False, ncol=2, loc="lower left", fontsize=8.1)
+
+centers = m_ridge.steps[0][1].centers_
+ax[1].axhline(0, color="#888888", linewidth=0.8)
+ax[1].axvspan(5.59, 6.70, color="#f2d7d5", alpha=0.45)
+ax[1].plot(centers, m_ridge.steps[1][1].coef_, color="#1f618d", marker="o", markersize=4, linewidth=1.6, label="Ridge weights (30/30 nonzero)")
+ax[1].plot(centers, m_lasso.steps[1][1].coef_, color="#1e8449", marker="s", markersize=4, linestyle="-.", linewidth=1.6, label="Lasso weights (14/30 nonzero)")
+ax[1].set_xlabel("Input Coordinate / Gaussian Basis Center x")
+ax[1].set_ylabel("Basis Coefficient")
+ax[1].set_ylim(-1.1, 0.75)
+ax[1].legend(frameon=False, loc="lower left", fontsize=8.4)
+
+for panel in ax:
+    panel.spines[["top", "right"]].set_visible(False)
+    panel.grid(True, alpha=0.3)
+
+fig.suptitle("Regularizing 30 Overlapping Gaussian Basis Functions", fontsize=13, fontweight="bold", y=0.98)
+fig.text(
+    0.01,
+    0.01,
+    "Source: Synthetic noisy sine benchmark (y = sin(x) + 0.1ε, n = 50, RandomState(1); OLS weights reach ±979.10)",
+    fontsize=8.3,
+    color="#555555",
+)
+fig.tight_layout(rect=[0, 0.04, 1, 0.94])
+plt.show()
+```
+
+###
+
+Plotting `Ridge` and `Lasso` weights on a readable `[-1.1, 0.75]` axis while noting OLS's `±979.10` blowup makes the geometric difference between $L_2$ and $L_1$ penalties unmistakable: `Ridge` distributes smooth curvature across all `30` centers, whereas `Lasso` concentrates nonzero spikes on `14` centers near peaks and troughs and leaves flat `0.0` runs elsewhere.
+
+### Exercise 11
+
+Look at your finished Gaussian regularization graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: basis-expansion-and-regularized-regression-11
+#| echo: false
+learnr2::question(
+  "Look at your finished Gaussian regularization graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This two-panel chart compares `30`-basis Gaussian regressions across `x` from `0` to `10` on `50` noisy sine observations. In the top panel, unregularized OLS plunges off-scale inside the shaded `5.59` to `6.70` data gap while ridge and lasso follow the sine wave smoothly, and the bottom panel shows ridge using all `30` small weights within `±0.38` whereas lasso sets `16` of the `30` weights to exact zero.
+
+###
+
+Whenever basis columns overlap heavily, $L_1$ lasso acts as an automatic basis selector while $L_2$ ridge shares weight evenly across neighboring features.
+
+### Exercise 12
+
+Stage `work.qmd`, commit with the message below, and push to GitHub:
+
+```default
+Add Gaussian basis regularization comparison
+```
+
+In the bash Terminal, run `git log --oneline -3`.
+
+CP/CR.
+
+```{r}
+#| label: basis-expansion-and-regularized-regression-12
+#| echo: false
+learnr2::question(
+  "Stage work.qmd, commit with the message \"Add Gaussian basis regularization comparison\", and push to GitHub. In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+linear-regression $ git log --oneline -3
+e91b4c2 Add Gaussian basis regularization comparison
+3a08f17 Initial setup with work.qmd and .gitignore
+```
+
+###
+
+Recording a clean commit after Topic 1 checkpoints your basis-expansion graphic before you assemble the multi-table Seattle commuter dataset.
+
+## Predicting daily Seattle bicycle traffic
+
+Linear regression also serves as an interpretable statistical model when predictors carry physical and calendar units. This section cleans hourly Fremont Bridge bicycle counts, joins daily NOAA Seattle-Tacoma Airport weather logs alongside weekday, federal-holiday, and astronomical daylight features, estimates bootstrap standard errors, and evaluates daily ridership predictions from `2012` through `2019`.
+
+### Exercise 1
+
+Download `FremontBridge.csv.gz` from `https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/working-with-time-series/data/FremontBridge.csv.gz` and save it as `data/FremontBridge.csv.gz`, and download `SeattleWeather.csv` from `https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/linear-regression/data/SeattleWeather.csv` and save it as `data/SeattleWeather.csv`. In the bash Terminal, run `ls data`.
+
+CP/CR.
+
+```{r}
+#| label: predicting-daily-seattle-bicycle-traffic-1
+#| echo: false
+learnr2::question(
+  "Download FremontBridge.csv.gz from https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/working-with-time-series/data/FremontBridge.csv.gz and save it as data/FremontBridge.csv.gz, and download SeattleWeather.csv from https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/linear-regression/data/SeattleWeather.csv and save it as data/SeattleWeather.csv. In the bash Terminal, run ls data. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+linear-regression $ ls data
+FremontBridge.csv.gz  SeattleWeather.csv
+```
+
+###
+
+`FremontBridge.csv.gz` contains automated hourly sidewalk bicycle counts from Seattle's Fremont Bridge, and `SeattleWeather.csv` contains daily NOAA Global Historical Climatology Network records from Seattle-Tacoma International Airport (`USW00024233`).
+
+### Exercise 2
+
+Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that reads `data/FremontBridge.csv.gz`, parses `Date` explicitly with `format="%m/%d/%Y %I:%M:%S %p"`, and prints a one-row audit DataFrame comparing raw row count, duplicated hourly timestamps, deduplicated pre-`2020` daily mean ridership (`Fremont Bridge Total` only), and the unguarded daily mean obtained if you skip deduplication and sum all three numeric columns across each day. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: predicting-daily-seattle-bicycle-traffic-2
+#| echo: false
+learnr2::question(
+  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that reads data/FremontBridge.csv.gz, parses Date explicitly with format=\"%m/%d/%Y %I:%M:%S %p\", and prints a one-row audit DataFrame comparing raw row count, duplicated hourly timestamps, deduplicated pre-2020 daily mean ridership (Fremont Bridge Total only), and the unguarded daily mean obtained if you skip deduplication and sum all three numeric columns across each day. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: predicting-daily-seattle-bicycle-traffic-2-answer
+#| echo: true
+raw_bikes = pd.read_csv("data/FremontBridge.csv.gz")
+raw_bikes["Date"] = pd.to_datetime(raw_bikes["Date"], format="%m/%d/%Y %I:%M:%S %p")
+
+naive_mean = (
+    raw_bikes.set_index("Date")
+    .loc[lambda d: d.index < "2020-01-01"]
+    .resample("D")
+    .sum()
+    .sum(axis=1)
+    .mean()
+)
+bikes = (
+    raw_bikes.drop_duplicates(subset="Date", keep="first")
+    .set_index("Date")
+    .sort_index()
+)
+clean_daily = bikes.loc[bikes.index < "2020-01-01", ["Fremont Bridge Total"]].resample("D").sum()
+pd.DataFrame({
+    "raw_rows": [len(raw_bikes)],
+    "duplicate_hours": [int(raw_bikes["Date"].duplicated().sum())],
+    "clean_daily_mean": [round(float(clean_daily["Fremont Bridge Total"].mean()), 1)],
+    "unguarded_daily_mean": [round(float(naive_mean), 1)],
+})
+```
+
+###
+
+Look at that `4.0x` trap (`10,972.6` vs `2,743.1` riders per day): Seattle's open-data export repeats `66,254` hourly rows *and* includes `Fremont Bridge Total` alongside the East and West sidewalk columns, so skipping deduplication and summing all columns multiplies every pre-`2020` count by four!
+
+### Exercise 3
+
+Audit `data/SeattleWeather.csv` over the same pre-`2020` window (`DATE < "2020-01-01"`, chosen to exclude COVID-19 commuting disruptions) before joining. Replace the code in this second chunk to print the cleaned `daily` bicycle table's day count (`2,646` days from `2012-10-03` to `2019-12-31`) alongside missing-value counts in `SeattleWeather.csv` for `PRCP`, `TMIN`, `TMAX`, and `TAVG`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: predicting-daily-seattle-bicycle-traffic-3
+#| echo: false
+learnr2::question(
+  "Audit data/SeattleWeather.csv over the same pre-2020 window (DATE < \"2020-01-01\", chosen to exclude COVID-19 commuting disruptions) before joining. Replace the code in this second chunk to print the cleaned daily bicycle table's day count (2,646 days from 2012-10-03 to 2019-12-31) alongside missing-value counts in SeattleWeather.csv for PRCP, TMIN, TMAX, and TAVG. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: predicting-daily-seattle-bicycle-traffic-3-answer
+#| echo: true
+daily = (
+    bikes.loc[bikes.index < "2020-01-01", ["Fremont Bridge Total"]]
+    .resample("D")
+    .sum()
+    .rename(columns={"Fremont Bridge Total": "Total"})
+)
+weather = pd.read_csv("data/SeattleWeather.csv", index_col="DATE", parse_dates=True)
+weather_pre = weather.loc[weather.index < "2020-01-01"]
+print(f"Daily bike span: {daily.index.min().date()} to {daily.index.max().date()} ({len(daily)} days)")
+weather_pre[["PRCP", "TMIN", "TMAX", "TAVG"]].isna().sum().rename("missing_days").to_frame().T
+```
+
+###
+
+`TAVG` is missing on `456` pre-`2020` station days whereas `TMIN`, `TMAX`, and `PRCP` have `0` missing entries, so defining daily temperature as `0.5 * (TMIN + TMAX)` retains all `2,646` days without gaps.
+
+### Exercise 4
+
+Add calendar and astronomical predictors to `daily` in the working chunk: create seven binary `0.0`/`1.0` day-of-week columns (`Mon` through `Sun`), join a `holiday` indicator from `USFederalHolidayCalendar` (`"2012"` to `"2020"`), and compute `daylight_hrs` from Seattle's latitude (`47.61` degrees N) and Earth's axial tilt (`23.44` degrees) relative to the December `21`, `2000` solstice. Print a three-row summary comparing day counts and mean ridership across non-holiday weekdays, federal-holiday weekdays, and weekends, plus the minimum and maximum daylight hours. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: predicting-daily-seattle-bicycle-traffic-4
+#| echo: false
+learnr2::question(
+  "Add calendar and astronomical predictors to daily in the working chunk: create seven binary 0.0/1.0 day-of-week columns (Mon through Sun), join a holiday indicator from USFederalHolidayCalendar (\"2012\" to \"2020\"), and compute daylight_hrs from Seattle's latitude (47.61 degrees N) and Earth's axial tilt (23.44 degrees) relative to the December 21, 2000 solstice. Print a three-row summary comparing day counts and mean ridership across non-holiday weekdays, federal-holiday weekdays, and weekends, plus the minimum and maximum daylight hours. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: predicting-daily-seattle-bicycle-traffic-4-answer
+#| echo: true
+daily = (
+    bikes.loc[bikes.index < "2020-01-01", ["Fremont Bridge Total"]]
+    .resample("D")
+    .sum()
+    .rename(columns={"Fremont Bridge Total": "Total"})
+)
+for i, name in enumerate(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]):
+    daily[name] = (daily.index.dayofweek == i).astype(float)
+
+holidays = USFederalHolidayCalendar().holidays("2012", "2020")
+daily = daily.join(pd.Series(1.0, index=holidays, name="holiday"))
+daily["holiday"] = daily["holiday"].fillna(0.0)
+
+days_since = (daily.index - pd.Timestamp(2000, 12, 21)).days
+m = 1.0 - np.tan(np.radians(47.61)) * np.tan(
+    np.radians(23.44) * np.cos(days_since * 2 * np.pi / 365.25)
+)
+daily["daylight_hrs"] = 24.0 * np.degrees(np.arccos(1 - np.clip(m, 0, 2))) / 180.0
+
+print(f"Daylight range: {daily['daylight_hrs'].min():.2f} to {daily['daylight_hrs'].max():.2f} hours")
+day_type = np.select(
+    [(daily["Sat"] + daily["Sun"]) == 1, daily["holiday"] == 1],
+    ["Weekend", "Federal holiday weekday"],
+    default="Non-holiday weekday",
+)
+daily.groupby(day_type)["Total"].agg(days="count", mean_riders=lambda s: round(float(s.mean()), 1)).reset_index(names="day_type")
+```
+
+###
+
+Seattle's `47.61`° N latitude swings daylight nearly twofold from `8.22` hours in December to `15.78` hours in June, while `74` federal-holiday weekdays average `1,844.0` crossings — closer to weekend leisure volume (`1,495.2`) than normal weekday commuting (`3,299.3`).
+
+### Exercise 5
+
+Complete the regression table in the working chunk by joining `Rainfall (in)` (`PRCP`), `Temp (F)` (the midpoint of `TMIN` and `TMAX`), and binary `dry day` (zero precipitation) from pre-`2020` `SeattleWeather.csv`, adding an `annual` elapsed-years counter starting at `0.0` on the first day (`days / 365.0`), dropping any null rows, and displaying the table's shape alongside its first `5` rows (`Total`, `holiday`, `daylight_hrs`, `Rainfall (in)`, `Temp (F)`, `dry day`, and `annual` rounded to `2` decimals). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: predicting-daily-seattle-bicycle-traffic-5
+#| echo: false
+learnr2::question(
+  "Complete the regression table in the working chunk by joining Rainfall (in) (PRCP), Temp (F) (the midpoint of TMIN and TMAX), and binary dry day (zero precipitation) from pre-2020 SeattleWeather.csv, adding an annual elapsed-years counter starting at 0.0 on the first day (days / 365.0), dropping any null rows, and displaying the table's shape alongside its first 5 rows (Total, holiday, daylight_hrs, Rainfall (in), Temp (F), dry day, and annual rounded to 2 decimals). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: predicting-daily-seattle-bicycle-traffic-5-answer
+#| echo: true
+def build_daily_features(bikes_df, weather_df):
+    d = (
+        bikes_df.loc[bikes_df.index < "2020-01-01", ["Fremont Bridge Total"]]
+        .resample("D")
+        .sum()
+        .rename(columns={"Fremont Bridge Total": "Total"})
+    )
+    for i, name in enumerate(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]):
+        d[name] = (d.index.dayofweek == i).astype(float)
+    hols = USFederalHolidayCalendar().holidays("2012", "2020")
+    d = d.join(pd.Series(1.0, index=hols, name="holiday"))
+    d["holiday"] = d["holiday"].fillna(0.0)
+    ds = (d.index - pd.Timestamp(2000, 12, 21)).days
+    m_val = 1.0 - np.tan(np.radians(47.61)) * np.tan(
+        np.radians(23.44) * np.cos(ds * 2 * np.pi / 365.25)
+    )
+    d["daylight_hrs"] = 24.0 * np.degrees(np.arccos(1 - np.clip(m_val, 0, 2))) / 180.0
+    w = weather_df.loc[weather_df.index < "2020-01-01"].assign(
+        **{
+            "Rainfall (in)": lambda df: df["PRCP"],
+            "Temp (F)": lambda df: 0.5 * (df["TMIN"] + df["TMAX"]),
+            "dry day": lambda df: (df["PRCP"] == 0).astype(int),
+        }
+    )
+    d = d.join(w[["Rainfall (in)", "Temp (F)", "dry day"]])
+    d["annual"] = (d.index - d.index[0]).days / 365.0
+    return d.dropna(axis=0, how="any")
+
+
+daily_full = build_daily_features(bikes, weather)
+print("Shape:", daily_full.shape)
+daily_full[["Total", "holiday", "daylight_hrs", "Rainfall (in)", "Temp (F)", "dry day", "annual"]].round(2).head(5)
+```
+
+###
+
+Pairing continuous `Rainfall (in)` with binary `dry day` (`56.8%` of Seattle days) lets a linear model separate the discrete decision to leave a bike at home when any rain falls from the steeper ridership drop during heavy downpours.
+
+### Exercise 6
+
+Fit a linear regression without a global intercept (`fit_intercept=False`) in the working chunk using all `13` predictors (`Mon` through `Sun`, `holiday`, `daylight_hrs`, `Rainfall (in)`, `dry day`, `Temp (F)`, and `annual`) to predict `Total`, and print a one-row summary with the number of days, $R^2$, mean absolute error (MAE), RMSE, and `intercept_`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: predicting-daily-seattle-bicycle-traffic-6
+#| echo: false
+learnr2::question(
+  "Fit a linear regression without a global intercept (fit_intercept=False) in the working chunk using all 13 predictors (Mon through Sun, holiday, daylight_hrs, Rainfall (in), dry day, Temp (F), and annual) to predict Total, and print a one-row summary with the number of days, R^2, mean absolute error (MAE), RMSE, and intercept_. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: predicting-daily-seattle-bicycle-traffic-6-answer
+#| echo: true
+feature_cols = [
+    "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun",
+    "holiday", "daylight_hrs", "Rainfall (in)", "dry day", "Temp (F)", "annual",
+]
+X_bike = daily_full[feature_cols]
+y_bike = daily_full["Total"]
+
+bike_mod = LinearRegression(fit_intercept=False).fit(X_bike, y_bike)
+preds = bike_mod.predict(X_bike)
+resid = y_bike - preds
+pd.DataFrame({
+    "n_days": [len(y_bike)],
+    "r_squared": [round(float(bike_mod.score(X_bike, y_bike)), 4)],
+    "mae_riders": [round(float(np.mean(np.abs(resid))), 1)],
+    "rmse_riders": [round(float(np.sqrt(np.mean(resid ** 2))), 1)],
+    "intercept": [float(bike_mod.intercept_)],
+})
+```
+
+###
+
+Because `Mon + Tue + Wed + Thu + Fri + Sat + Sun` equals `1.0` on every row, disabling the global intercept avoids exact multicollinearity and lets each weekday indicator act as its own day-specific baseline, explaining `85.15%` of daily ridership variance (`MAE = 398.6` riders).
+
+### Exercise 7
+
+Estimate standard errors around all `13` coefficients using `100` bootstrap resamples of the rows with replacement (seeded via `np.random.RandomState(1)`) in the working chunk, displaying a `13`-row DataFrame with `feature`, `effect`, and bootstrap `uncertainty` rounded to `1` decimal place. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: predicting-daily-seattle-bicycle-traffic-7
+#| echo: false
+learnr2::question(
+  "Estimate standard errors around all 13 coefficients using 100 bootstrap resamples of the rows with replacement (seeded via np.random.RandomState(1)) in the working chunk, displaying a 13-row DataFrame with feature, effect, and bootstrap uncertainty rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: predicting-daily-seattle-bicycle-traffic-7-answer
+#| echo: true
+rng_boot = np.random.RandomState(1)
+boot_coefs = np.array([
+    LinearRegression(fit_intercept=False)
+    .fit(*resample(X_bike, y_bike, random_state=rng_boot))
+    .coef_
+    for _ in range(100)
+])
+pd.DataFrame({
+    "feature": feature_cols,
+    "effect": np.round(bike_mod.coef_, 1),
+    "uncertainty": np.round(np.std(boot_coefs, axis=0), 1),
+})
+```
+
+###
+
+These numbers are difficult to interpret without some measure of their uncertainty. Holding other predictors fixed, dry weather adds `527.8 ± 26.5` riders, each inch of rain subtracts `697.5 ± 46.7` riders, each extra daylight hour adds `102.3 ± 5.9` riders, each degree Fahrenheit adds `44.8 ± 1.7` riders, and daily traffic grew by `81.1 ± 5.2` crossings per year.
+
+### Exercise 8
+
+Look at the `13`-row bootstrap regression table on your rendered page. Describe what this table shows.
+
+```{r}
+#| label: predicting-daily-seattle-bicycle-traffic-8
+#| echo: false
+learnr2::question(
+  "Look at the 13-row bootstrap regression table on your rendered page. Describe what this table shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This table reports the estimated daily rider effect and `100`-resample bootstrap standard error for all `13` calendar, daylight, weather, and annual-trend predictors on Seattle's Fremont Bridge. Weekends and federal holidays reduce daily crossings by roughly `1,250` to `2,700` riders relative to midweek baselines, whereas dry skies (`+527.8 ± 26.5`), warmer temperatures (`+44.8 ± 1.7` per degree Fahrenheit), longer daylight (`+102.3 ± 5.9` per hour), and annual growth (`+81.1 ± 5.2` per year) all show tight positive effects.
+
+###
+
+Notice why weekday baselines (`-715.2` on Tuesday to `-870.2` on Thursday) look negative: `Temp (F)` and `daylight_hrs` are never zero in Seattle, so `+44.8 * Temp (F) + 102.3 * daylight_hrs` contributes over `3,000` riders before the day-specific baseline is added.
+
+### Exercise 9
+
+Inspect where the additive linear specification misses worst. Replace the code in the working chunk to compute `residual = Total - predicted` and display the `5` dates with the largest absolute residuals alongside `Total`, `predicted`, `residual`, `Temp (F)`, `Rainfall (in)`, and `holiday` rounded to `1` decimal place. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: predicting-daily-seattle-bicycle-traffic-9
+#| echo: false
+learnr2::question(
+  "Inspect where the additive linear specification misses worst. Replace the code in the working chunk to compute residual = Total - predicted and display the 5 dates with the largest absolute residuals alongside Total, predicted, residual, Temp (F), Rainfall (in), and holiday rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: predicting-daily-seattle-bicycle-traffic-9-answer
+#| echo: true
+(
+    daily_full.assign(
+        predicted=bike_mod.predict(X_bike),
+        residual=lambda d: d["Total"] - d["predicted"],
+        abs_residual=lambda d: d["residual"].abs(),
+    )
+    .nlargest(5, "abs_residual")
+    [["Total", "predicted", "residual", "Temp (F)", "Rainfall (in)", "holiday"]]
+    .round(1)
+)
+```
+
+###
+
+Look at `2018-12-24` and `2019-10-14`: Christmas Eve (`holiday = 0.0`) is not a federal holiday so the model predicts `3,082.9` Monday commuters when only `775.0` rode (`-2,307.9`), whereas Columbus Day (`2019-10-14`, `holiday = 1.0`) applies the full `-1,251.7` federal-holiday deduction even though private-sector commuters still logged `4,684.0` crossings (`+2,244.5`).
+
+### Exercise 10
+
+Replace the code in the working chunk to draw a rough time-series comparison plot of actual `Total` and linear-model `predicted` daily Fremont Bridge crossings from `2012` through `2019`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: predicting-daily-seattle-bicycle-traffic-10
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to draw a rough time-series comparison plot of actual Total and linear-model predicted daily Fremont Bridge crossings from 2012 through 2019. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: predicting-daily-seattle-bicycle-traffic-10-answer
+#| echo: true
+#| fig-alt: "Rough overlapping time-series plot of observed and linear-regression-predicted daily Fremont Bridge bicycle crossings from October 2012 through December 2019, showing matching summer peaks above 4,500 riders and winter troughs near 1,500 riders."
+plot_df = daily_full.assign(predicted=bike_mod.predict(X_bike))
+
+fig, ax = plt.subplots(figsize=(7.4, 4.2))
+ax.plot(plot_df.index, plot_df["Total"], alpha=0.45, linewidth=0.7, label="Observed daily")
+ax.plot(plot_df.index, plot_df["predicted"], alpha=0.55, linewidth=0.7, label="Predicted daily")
+ax.legend()
+plt.show()
+```
+
+###
+
+Seven years of `2,646` daily spikes pack densely onto one horizontal axis, yet the seasonal envelope and upward multi-year drift already align closely between actual and predicted series.
+
+### Exercise 11
+
+Polish that Fremont Bridge comparison graphic in the working chunk for publication: show faint daily observed counts in the background behind crisp `30`-day centered rolling averages of observed and predicted crossings so seasonal tracking and winter lulls stand out clearly, format y-axis ticks with thousands commas, and include a Title-Case main title, a takeaway subtitle citing $R^2 = 0.8515$ (`85.15%`) and `MAE = 398.6` riders/day across `n = 2,646` days, human-readable axis labels, a `Source:` caption naming Seattle DOT and NOAA GHCN (`USW00024233`), a subtle grid, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: predicting-daily-seattle-bicycle-traffic-11
+#| echo: false
+learnr2::question(
+  "Polish that Fremont Bridge comparison graphic in the working chunk for publication: show faint daily observed counts in the background behind crisp 30-day centered rolling averages of observed and predicted crossings so seasonal tracking and winter lulls stand out clearly, format y-axis ticks with thousands commas, and include a Title-Case main title, a takeaway subtitle citing R^2 = 0.8515 (85.15%) and MAE = 398.6 riders/day across n = 2,646 days, human-readable axis labels, a Source: caption naming Seattle DOT and NOAA GHCN (USW00024233), a subtle grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: predicting-daily-seattle-bicycle-traffic-11-answer
+#| echo: true
+#| fig-alt: "Polished time-series chart from October 2012 through December 2019 showing light daily Fremont Bridge bicycle counts behind 30-day rolling averages of observed and linear-regression-predicted ridership, tracking seven annual cycles from roughly 1,400 winter riders per day to over 4,300 summer riders per day with R-squared equal to 0.8515."
+plot_df = daily_full.assign(
+    predicted=bike_mod.predict(X_bike),
+    obs_30d=lambda d: d["Total"].rolling(30, center=True, min_periods=15).mean(),
+    pred_30d=lambda d: d["predicted"].rolling(30, center=True, min_periods=15).mean(),
+)
+
+fig, ax = plt.subplots(figsize=(7.6, 4.6))
+ax.plot(
+    plot_df.index,
+    plot_df["Total"],
+    color="#b0b8c1",
+    alpha=0.38,
+    linewidth=0.55,
+    label="Observed single-day total",
+)
+ax.plot(
+    plot_df.index,
+    plot_df["obs_30d"],
+    color="#1b4f72",
+    linewidth=2.0,
+    label="Observed 30-day mean",
+)
+ax.plot(
+    plot_df.index,
+    plot_df["pred_30d"],
+    color="#d35400",
+    linestyle="--",
+    linewidth=1.9,
+    label="Predicted 30-day mean (OLS)",
+)
+ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{int(v):,}"))
+ax.set_ylim(0, 6600)
+ax.set_xlabel("Date (2012–2019)")
+ax.set_ylabel("Bicycle Crossings per Day")
+fig.suptitle(
+    "Observed vs. Predicted Daily Bicycle Traffic on Seattle's Fremont Bridge",
+    fontsize=12.8,
+    fontweight="bold",
+    y=0.98,
+)
+ax.set_title(
+    "Calendar, daylight, and airport weather explain 85.15% of daily variance (MAE = 398.6 riders, n = 2,646 days)",
+    fontsize=9.2,
+    color="#444444",
+    pad=10,
+)
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, alpha=0.3)
+ax.legend(frameon=False, ncol=3, loc="upper left", fontsize=8.3)
+fig.text(
+    0.01,
+    0.01,
+    "Source: Seattle DOT Fremont Bridge counter & NOAA Sea-Tac Airport USW00024233 (Oct 2012–Dec 2019)",
+    fontsize=8.3,
+    color="#555555",
+)
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Layering `30`-day rolling means over faint daily counts reveals both strengths and blind spots of the `13`-feature additive fit: the model captures the seven seasonal waves from about `1,400` winter crossings per day to over `4,300` summer crossings per day plus steady multi-year growth, while slightly overpredicting late-December holiday lulls.
+
+### Exercise 12
+
+Look at your finished Fremont Bridge bicycle traffic graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: predicting-daily-seattle-bicycle-traffic-12
+#| echo: false
+learnr2::question(
+  "Look at your finished Fremont Bridge bicycle traffic graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This time-series chart compares observed and linear-regression-predicted daily bicycle crossings on Seattle's Fremont Bridge across `2,646` days from October `2012` through December `2019`. The `30`-day rolling average of predictions from `13` calendar, daylight, and weather features closely tracks the observed seasonal climb from roughly `1,400` winter riders per day to over `4,300` summer riders per day, accounting for `85.15%` of daily variance with a mean absolute error of `398.6` riders.
+
+###
+
+Remaining gaps around late-December holidays and summer smoke or storm days point to interaction terms and non-federal holiday indicators as natural model extensions.
+
+## Summary
+
+This tutorial covered [In Depth: Linear Regression](https://jakevdp.github.io/PythonDataScienceHandbook/05.06-linear-regression.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **Scikit-Learn** fits straight-line, multivariate, polynomial, and Gaussian basis regressions alongside $L_2$ ridge and $L_1$ lasso penalties, and how **pandas**, **NumPy**, and **Matplotlib** model daily Seattle bicycle crossings with bootstrap uncertainty estimates.
+
+For further reading, consult the [Scikit-Learn Linear Models User Guide](https://scikit-learn.org/stable/modules/linear_model.html) for ordinary least squares, ridge, lasso, and elastic-net estimators, and the [Scikit-Learn Pipelines and Composite Estimators Guide](https://scikit-learn.org/stable/modules/compose.html) for chaining custom basis transformers with regularized models.
+
+Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
+
+### Exercise 1
+
+Render `work.qmd` one last time and inspect `work.html` in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub.
+
+Open your `linear-regression` repo on GitHub, click `work.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render work.qmd one last time and inspect work.html in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub. Open your linear-regression repo on GitHub, click work.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-username/linear-regression/blob/main/work.qmd
+```
+
+###
+
+Linking directly to `work.qmd` on GitHub preserves the reproducible code behind your regularization benchmark and Seattle bicycle regression.
+
+### Exercise 2
+
+Publish `work.qmd` to GitHub Pages by running this command in the bash Terminal:
+
+```bash
+quarto publish gh-pages work.qmd
+```
+
+Paste the published URL of your page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish work.qmd to GitHub Pages by running quarto publish gh-pages work.qmd in the bash Terminal. Paste the published URL of your page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-username.github.io/linear-regression/work.html
+```
+
+###
+
+Publishing `work.qmd` shares both finished **Matplotlib** graphics and your bootstrap regression table as a standalone web report.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "linear-regression")
+```

@@ -1,0 +1,1275 @@
+---
+title: "Feature Engineering"
+subtitle: "One-hot categorical encoding, TF-IDF text vectorization, missing-value imputation pipelines, and polynomial basis expansion in Scikit-Learn."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 46
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(out.width = "90%")
+library(reticulate)
+dir.create("data", showWarnings = FALSE)
+file.copy(
+  system.file("tutorials", "pivot-tables", "data", "titanic.csv", package = "vanderplas.handbook"),
+  "data"
+)
+```
+
+```{python}
+#| label: setup-py
+#| include: false
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from matplotlib.ticker import PercentFormatter
+from sklearn.feature_extraction import DictVectorizer
+from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import (
+    OrdinalEncoder,
+    OneHotEncoder,
+    StandardScaler,
+    PolynomialFeatures,
+)
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.linear_model import LogisticRegression, LinearRegression
+from sklearn.model_selection import StratifiedKFold, cross_val_score
+from sklearn.datasets import make_moons
+
+titanic = pd.read_csv("data/titanic.csv")
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Feature Engineering](https://jakevdp.github.io/PythonDataScienceHandbook/05.04-feature-engineering.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[Scikit-Learn](https://scikit-learn.org/stable/)** encodes categorical labels, vectorizes text snippets, imputes missing entries inside multi-column pipelines, and expands curved relationships into polynomial basis matrices across **[pandas](https://pandas.pydata.org/docs/)** tables, **[NumPy](https://numpy.org/doc/stable/)** arrays, and **[Matplotlib](https://matplotlib.org/stable/)** graphics. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `feature-engineering`. If you are not, create one and then connect to it.
+
+Create a new file, `work.qmd`, with the title `"Feature Engineering"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render work.qmd
+```
+
+Open `work.html` with Live Server (right-click it in the Explorer -> **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `work_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`.
+
+CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named feature-engineering. If you are not, create one and then connect to it. Create a new file, work.qmd, with the title \"Feature Engineering\" and your name as the author. In a bash Terminal, render it: quarto render work.qmd Open work.html with Live Server (right-click it in the Explorer -> Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with work_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+work_files
+```
+
+###
+
+This process is commonly referred to as vectorization, as it involves converting arbitrary data into well-behaved vectors. Listing `work_files` in `.gitignore` keeps Quarto's generated HTML support folder out of version control while you build `work.qmd`.
+
+### Exercise 2
+
+Add a Python code chunk to `work.qmd` that imports `numpy as np`, `pandas as pd`, `matplotlib.pyplot as plt`, `PercentFormatter` from `matplotlib.ticker`, and **Scikit-Learn**'s categorical, text, imputation, scaling, polynomial, column-composition, pipeline, linear-model, cross-validation, and crescent-dataset tools. Add `execute: echo: false` to the YAML header so code stays hidden in `work.html`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a Python code chunk to work.qmd that imports numpy as np, pandas as pd, matplotlib.pyplot as plt, PercentFormatter from matplotlib.ticker, and Scikit-Learn's categorical, text, imputation, scaling, polynomial, column-composition, pipeline, linear-model, cross-validation, and crescent-dataset tools. Add execute: echo: false to the YAML header so code stays hidden in work.html. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from matplotlib.ticker import PercentFormatter
+from sklearn.feature_extraction import DictVectorizer
+from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import (
+    OrdinalEncoder,
+    OneHotEncoder,
+    StandardScaler,
+    PolynomialFeatures,
+)
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.linear_model import LogisticRegression, LinearRegression
+from sklearn.model_selection import StratifiedKFold, cross_val_score
+from sklearn.datasets import make_moons
+```
+
+###
+
+Importing transformers alongside `ColumnTransformer` and `make_pipeline()` in a single setup chunk makes every preprocessing and evaluation step available across `work.qmd`.
+
+### Exercise 3
+
+Create a `data` directory at the top level of the `feature-engineering` repo. In the bash Terminal, run `ls`.
+
+CP/CR.
+
+```{r}
+#| label: introduction-3
+#| echo: false
+learnr2::question(
+  "Create a data directory at the top level of the feature-engineering repo. In the bash Terminal, run ls. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+feature-engineering $ ls
+data  work.html  work.qmd  work_files
+```
+
+###
+
+Storing raw CSV inputs inside `data/` separates external files from `work.qmd` so relative file paths stay portable across machines.
+
+## Categorical, text, and imputation pipelines
+
+One common type of nonnumerical data is *categorical* data. Real tabular records mix nominal strings, short text snippets, and incomplete measurements that linear estimators cannot ingest directly. This section audits passenger records from the RMS *Titanic*, contrasts integer category codes with sparse one-hot vectors and TF-IDF word weights, and compares cross-validated survival pipelines in **Scikit-Learn**.
+
+### Exercise 1
+
+Download `titanic.csv` from `https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/pivot-tables/data/titanic.csv` and save it as `data/titanic.csv`. In the bash Terminal, run `ls data`.
+
+CP/CR.
+
+```{r}
+#| label: categorical-text-and-imputation-pipelines-1
+#| echo: false
+learnr2::question(
+  "Download titanic.csv from https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/pivot-tables/data/titanic.csv and save it as data/titanic.csv. In the bash Terminal, run ls data. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+feature-engineering $ ls data
+titanic.csv
+```
+
+###
+
+`titanic.csv` stores passenger survival outcomes alongside ticket class, demographics, fare, embarkation port, and cabin deck for `891` passengers.
+
+### Exercise 2
+
+Add a new Python code chunk to `work.qmd` that reads `data/titanic.csv`, prints its shape and overall survival percentage, prints a cross-tabulation of `survived` against `alive`, and displays a `DataFrame` of data types, missing counts, and missing percentages for `pclass`, `sex`, `who`, `age`, `sibsp`, `parch`, `fare`, `embark_town`, and `deck`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: categorical-text-and-imputation-pipelines-2
+#| echo: false
+learnr2::question(
+  "Add a new Python code chunk to work.qmd that reads data/titanic.csv, prints its shape and overall survival percentage, prints a cross-tabulation of survived against alive, and displays a DataFrame of data types, missing counts, and missing percentages for pclass, sex, who, age, sibsp, parch, fare, embark_town, and deck. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: categorical-text-and-imputation-pipelines-2-answer
+#| echo: true
+titanic = pd.read_csv("data/titanic.csv")
+print(f"Shape: {titanic.shape}, Survival rate: {titanic['survived'].mean() * 100:.2f}%")
+print(pd.crosstab(titanic["survived"], titanic["alive"]))
+
+cols = ["pclass", "sex", "who", "age", "sibsp", "parch", "fare", "embark_town", "deck"]
+pd.DataFrame({
+    "column": cols,
+    "dtype": [str(titanic[c].dtype) for c in cols],
+    "missing": [int(titanic[c].isna().sum()) for c in cols],
+    "pct_missing": [round(float(titanic[c].isna().mean() * 100), 2) for c in cols],
+})
+```
+
+###
+
+Auditing raw columns first catches two classic traps: `alive` (`549` `"no"` and `342` `"yes"`) is an exact copy of `survived` that would leak the answer into a classifier, while `age` (`177` nulls, `19.87%`), `embark_town` (`2` nulls, `0.22%`), and `deck` (`688` nulls, `77.22%`) all require explicit missing-data handling.
+
+### Exercise 3
+
+Test why alphabetical integer codes distort nominal categories, and see how `DictVectorizer` fixes the problem. Replace the code in that working chunk to print survival counts and percentages across `who` (`"child"`, `"man"`, `"woman"`) alongside alphabetical integer codes `0`, `1`, and `2`, and then encode rows `[0, 1, 5, 7]` of `titanic[["fare", "who", "embark_town"]]` (converted to dictionaries) with both dense and sparse `DictVectorizer`, printing the dense `DataFrame` and the sparse nonzero cell count. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: categorical-text-and-imputation-pipelines-3
+#| echo: false
+learnr2::question(
+  "Test why alphabetical integer codes distort nominal categories, and see how DictVectorizer fixes the problem. Replace the code in that working chunk to print survival counts and percentages across who (\"child\", \"man\", \"woman\") alongside alphabetical integer codes 0, 1, and 2, and then encode rows [0, 1, 5, 7] of titanic[[\"fare\", \"who\", \"embark_town\"]] (converted to dictionaries) with both dense and sparse DictVectorizer, printing the dense DataFrame and the sparse nonzero cell count. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: categorical-text-and-imputation-pipelines-3-answer
+#| echo: true
+titanic = pd.read_csv("data/titanic.csv")
+who_summary = (
+    titanic.groupby("who", as_index=False)["survived"]
+    .agg(passengers="count", survival_pct=lambda s: round(float(s.mean() * 100), 2))
+    .assign(alpha_code=[0, 1, 2])
+    [["who", "alpha_code", "passengers", "survival_pct"]]
+)
+print(who_summary.to_string(index=False))
+
+records = titanic.loc[[0, 1, 5, 7], ["fare", "who", "embark_town"]].to_dict(orient="records")
+dv_dense = DictVectorizer(sparse=False)
+X_dense = dv_dense.fit_transform(records)
+X_sparse = DictVectorizer(sparse=True).fit_transform(records)
+print(f"Dense cells: {X_dense.size}, Sparse nonzero entries: {X_sparse.nnz}")
+pd.DataFrame(X_dense, columns=dv_dense.get_feature_names_out())
+```
+
+###
+
+Alphabetical codes place `"man"` (`1`, `16.39%` survival) halfway between `"child"` (`0`, `59.04%` survival) and `"woman"` (`2`, `75.65%` survival), forcing any single linear slope to mispredict the middle group. Nearly all of the Scikit-Learn estimators accept such sparse inputs when fitting and evaluating models.
+
+### Exercise 4
+
+Another common need in feature engineering is to convert text to a set of representative numerical values. Replace the code in the working chunk to vectorize the three-snippet list `["problem of evil", "evil queen", "horizon problem"]` with both raw word counts (`CountVectorizer`) and inverse-document-frequency weights (`TfidfVectorizer`), printing the integer count table and displaying the rounded `3`-decimal TF-IDF `DataFrame`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: categorical-text-and-imputation-pipelines-4
+#| echo: false
+learnr2::question(
+  "Another common need in feature engineering is to convert text to a set of representative numerical values. Replace the code in the working chunk to vectorize the three-snippet list [\"problem of evil\", \"evil queen\", \"horizon problem\"] with both raw word counts (CountVectorizer) and inverse-document-frequency weights (TfidfVectorizer), printing the integer count table and displaying the rounded 3-decimal TF-IDF DataFrame. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: categorical-text-and-imputation-pipelines-4-answer
+#| echo: true
+phrases = ["problem of evil", "evil queen", "horizon problem"]
+cv = CountVectorizer()
+X_counts = cv.fit_transform(phrases)
+print(pd.DataFrame(X_counts.toarray(), index=phrases, columns=cv.get_feature_names_out()))
+
+tf = TfidfVectorizer()
+X_tfidf = tf.fit_transform(phrases)
+pd.DataFrame(X_tfidf.toarray(), index=phrases, columns=tf.get_feature_names_out()).round(3)
+```
+
+###
+
+One approach to fix this is known as *term frequency–inverse document frequency* (*TF–IDF*), which weights the word counts by a measure of how often they appear in the documents. Because `"evil"` and `"problem"` each occur in `2` of the `3` snippets, their TF-IDF weights (`0.518` and `0.605`) sit below rarer single-snippet words `"of"` (`0.681`), `"queen"` (`0.796`), and `"horizon"` (`0.796`).
+
+### Exercise 5
+
+Examine missing-value imputation on `titanic["age"]` before assembling a full pipeline. Replace the code in the working chunk to compare mean, median, and population standard deviation of `age` across observed rows (`n = 714`), mean-imputed rows (`n = 891`), and median-imputed rows (`n = 891`), and print passenger survival rates split by whether `age` was missing alongside the output shape of `SimpleImputer(strategy="median", add_indicator=True)`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: categorical-text-and-imputation-pipelines-5
+#| echo: false
+learnr2::question(
+  "Examine missing-value imputation on titanic[\"age\"] before assembling a full pipeline. Replace the code in the working chunk to compare mean, median, and population standard deviation of age across observed rows (n = 714), mean-imputed rows (n = 891), and median-imputed rows (n = 891), and print passenger survival rates split by whether age was missing alongside the output shape of SimpleImputer(strategy=\"median\", add_indicator=True). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: categorical-text-and-imputation-pipelines-5-answer
+#| echo: true
+titanic = pd.read_csv("data/titanic.csv")
+age_col = titanic[["age"]]
+imp_mean = SimpleImputer(strategy="mean").fit_transform(age_col)
+imp_med = SimpleImputer(strategy="median").fit_transform(age_col)
+imp_flag = SimpleImputer(strategy="median", add_indicator=True).fit_transform(age_col)
+
+print("Indicator output shape:", imp_flag.shape, "| Flagged rows:", int(imp_flag[:, 1].sum()))
+print(
+    titanic.assign(age_missing=titanic["age"].isna())
+    .groupby("age_missing")[["survived"]]
+    .agg(passengers=("survived", "count"), survival_rate=("survived", lambda s: round(float(s.mean() * 100), 2)))
+)
+pd.DataFrame({
+    "series": ["Observed (n=714)", "Mean-imputed (n=891)", "Median-imputed (n=891)"],
+    "mean_yr": [round(float(titanic["age"].mean()), 2), round(float(imp_mean.mean()), 2), round(float(imp_med.mean()), 2)],
+    "median_yr": [round(float(titanic["age"].median()), 2), round(float(np.median(imp_mean)), 2), round(float(np.median(imp_med)), 2)],
+    "sd_yr": [round(float(titanic["age"].std(ddof=0)), 2), round(float(imp_mean.std()), 2), round(float(imp_med.std()), 2)],
+})
+```
+
+###
+
+Passengers with unrecorded `age` survived only `29.38%` of the time (`177` rows) compared with `40.62%` when `age` was recorded (`714` rows), because third-class manifests omitted ages far more often. Appending `add_indicator=True` preserves that `11.24` percentage-point signal as a binary column while plugging `28.0` years into the missing numeric slots.
+
+### Exercise 6
+
+Combine numeric and categorical preprocessing inside a single `ColumnTransformer`. Replace the code in the working chunk to apply median imputation (with `add_indicator=True`) and `StandardScaler` to `["pclass", "age", "sibsp", "parch", "fare"]`, and constant `"Missing"` imputation plus `OneHotEncoder(handle_unknown="ignore")` to `["who", "embark_town", "deck"]`, printing the transformed shape and all generated feature names. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: categorical-text-and-imputation-pipelines-6
+#| echo: false
+learnr2::question(
+  "Combine numeric and categorical preprocessing inside a single ColumnTransformer. Replace the code in the working chunk to apply median imputation (with add_indicator=True) and StandardScaler to [\"pclass\", \"age\", \"sibsp\", \"parch\", \"fare\"], and constant \"Missing\" imputation plus OneHotEncoder(handle_unknown=\"ignore\") to [\"who\", \"embark_town\", \"deck\"], printing the transformed shape and all generated feature names. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: categorical-text-and-imputation-pipelines-6-answer
+#| echo: true
+titanic = pd.read_csv("data/titanic.csv")
+num_cols = ["pclass", "age", "sibsp", "parch", "fare"]
+cat_cols = ["who", "embark_town", "deck"]
+
+ct = ColumnTransformer([
+    ("num", make_pipeline(SimpleImputer(strategy="median", add_indicator=True), StandardScaler()), num_cols),
+    ("cat", make_pipeline(SimpleImputer(strategy="constant", fill_value="Missing"), OneHotEncoder(handle_unknown="ignore")), cat_cols),
+])
+X_full = ct.fit_transform(titanic[num_cols + cat_cols])
+print("Transformed matrix shape:", X_full.shape)
+pd.DataFrame({"feature_index": range(X_full.shape[1]), "feature_name": ct.get_feature_names_out()})
+```
+
+###
+
+Wrapping imputers and encoders inside `ColumnTransformer` turns `8` heterogeneous columns into `21` clean numeric features (`6` scaled numeric/indicator columns plus `15` one-hot columns, including explicit `"Missing"` indicators for `embark_town` and `deck`) and fits every statistic strictly inside each training fold during cross-validation.
+
+### Exercise 7
+
+Evaluate how each feature-engineering choice changes out-of-sample survival prediction when the classifier itself (`LogisticRegression(max_iter=200)`) never changes. Replace the code in the working chunk to run `5`-fold `StratifiedKFold(n_splits=5, shuffle=True, random_state=42)` across five progressive pipelines: (1) complete numerics `["pclass", "sibsp", "parch", "fare"]`, (2) adding median-imputed `age` with `add_indicator=True`, (3) adding ordinal-coded `["who", "embark_town"]`, (4) switching `["who", "embark_town"]` to one-hot encoding, and (5) adding one-hot `deck` with `"Missing"` as its own category, displaying a summary `DataFrame` of feature count, mean accuracy percentage, and fold standard deviation. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: categorical-text-and-imputation-pipelines-7
+#| echo: false
+learnr2::question(
+  "Evaluate how each feature-engineering choice changes out-of-sample survival prediction when the classifier itself (LogisticRegression(max_iter=200)) never changes. Replace the code in the working chunk to run 5-fold StratifiedKFold(n_splits=5, shuffle=True, random_state=42) across five progressive pipelines: (1) complete numerics [\"pclass\", \"sibsp\", \"parch\", \"fare\"], (2) adding median-imputed age with add_indicator=True, (3) adding ordinal-coded [\"who\", \"embark_town\"], (4) switching [\"who\", \"embark_town\"] to one-hot encoding, and (5) adding one-hot deck with \"Missing\" as its own category, displaying a summary DataFrame of feature count, mean accuracy percentage, and fold standard deviation. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: categorical-text-and-imputation-pipelines-7-answer
+#| echo: true
+titanic = pd.read_csv("data/titanic.csv")
+y = titanic["survived"].to_numpy()
+cv5 = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+num4 = ["pclass", "sibsp", "parch", "fare"]
+num5 = ["pclass", "age", "sibsp", "parch", "fare"]
+cat2 = ["who", "embark_town"]
+cat3 = ["who", "embark_town", "deck"]
+num_pipe = make_pipeline(SimpleImputer(strategy="median", add_indicator=True), StandardScaler())
+
+specs = [
+    ("Complete numerics (4 cols)", make_pipeline(StandardScaler(), LogisticRegression(max_iter=200)), num4),
+    ("+ Imputed age & flag", make_pipeline(num_pipe, LogisticRegression(max_iter=200)), num5),
+    ("+ Ordinal who & town", make_pipeline(ColumnTransformer([("num", num_pipe, num5), ("cat", make_pipeline(SimpleImputer(strategy="most_frequent"), OrdinalEncoder()), cat2)]), LogisticRegression(max_iter=200)), num5 + cat2),
+    ("+ One-hot who & town", make_pipeline(ColumnTransformer([("num", num_pipe, num5), ("cat", make_pipeline(SimpleImputer(strategy="most_frequent"), OneHotEncoder(handle_unknown="ignore")), cat2)]), LogisticRegression(max_iter=200)), num5 + cat2),
+    ("+ One-hot cabin deck", make_pipeline(ColumnTransformer([("num", num_pipe, num5), ("cat", make_pipeline(SimpleImputer(strategy="constant", fill_value="Missing"), OneHotEncoder(handle_unknown="ignore")), cat3)]), LogisticRegression(max_iter=200)), num5 + cat3),
+]
+
+rows = []
+for label, pipe, cols in specs:
+    scores = cross_val_score(pipe, titanic[cols], y, cv=cv5)
+    n_feat = pipe[:-1].fit_transform(titanic[cols]).shape[1]
+    rows.append({
+        "pipeline": label,
+        "n_features": n_feat,
+        "cv_accuracy_pct": round(float(scores.mean() * 100), 2),
+        "cv_sd_pct": round(float(scores.std() * 100), 2),
+    })
+pd.DataFrame(rows)
+```
+
+###
+
+Holding `LogisticRegression` fixed, feature engineering lifts `5`-fold accuracy by `14.25` percentage points from `68.35%` to `82.60%`. Replacing naive ordinal integers (`73.96%`) with one-hot indicator columns (`82.27%`) on the exact same two nominal variables (`who` and `embark_town`) delivers an `8.31` percentage-point jump while cutting fold-to-fold standard deviation from `2.93%` down to `0.78%`.
+
+### Exercise 8
+
+Look at the five-pipeline cross-validation summary table on your rendered page. Describe what this table shows and explain why one-hot encoding beats ordinal integer coding so sharply here.
+
+```{r}
+#| label: categorical-text-and-imputation-pipelines-8
+#| echo: false
+learnr2::question(
+  "Look at the five-pipeline cross-validation summary table on your rendered page. Describe what this table shows and explain why one-hot encoding beats ordinal integer coding so sharply here.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This table tracks `5`-fold cross-validated logistic regression accuracy on `891` Titanic passengers as preprocessing expands from `4` complete numeric columns (`68.35%`) to `21` imputed and one-hot encoded features (`82.60%`). Switching `who` and `embark_town` from ordinal integers (`73.96%`) to one-hot columns (`82.27%`) adds `8.31` percentage points because separate indicator columns let `"man"` receive a steeply negative weight without forcing it between `"child"` and `"woman"`.
+
+###
+
+Tree-based ensembles can eventually split around non-monotonic integer codes using extra depth, whereas linear classifiers, logistic regression, and distance-based neighbors rely directly on one-hot indicator columns.
+
+### Exercise 9
+
+Replace the code in the working chunk to draw a rough horizontal bar chart with `± 1 SD` error bars comparing mean `5`-fold cross-validated accuracy across the five Titanic feature pipelines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: categorical-text-and-imputation-pipelines-9
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to draw a rough horizontal bar chart with +/- 1 SD error bars comparing mean 5-fold cross-validated accuracy across the five Titanic feature pipelines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: categorical-text-and-imputation-pipelines-9-answer
+#| echo: true
+#| fig-alt: "Rough horizontal bar chart with error bars comparing 5-fold cross-validated accuracy across five Titanic logistic regression feature pipelines, rising from 68.35% on complete numerics to 82.60% with full imputation and one-hot encoding."
+titanic = pd.read_csv("data/titanic.csv")
+y = titanic["survived"].to_numpy()
+cv5 = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+num4 = ["pclass", "sibsp", "parch", "fare"]
+num5 = ["pclass", "age", "sibsp", "parch", "fare"]
+cat2 = ["who", "embark_town"]
+cat3 = ["who", "embark_town", "deck"]
+num_pipe = make_pipeline(SimpleImputer(strategy="median", add_indicator=True), StandardScaler())
+
+specs = [
+    ("Complete numerics (4 cols)", make_pipeline(StandardScaler(), LogisticRegression(max_iter=200)), num4),
+    ("+ Imputed age & flag", make_pipeline(num_pipe, LogisticRegression(max_iter=200)), num5),
+    ("+ Ordinal who & town", make_pipeline(ColumnTransformer([("num", num_pipe, num5), ("cat", make_pipeline(SimpleImputer(strategy="most_frequent"), OrdinalEncoder()), cat2)]), LogisticRegression(max_iter=200)), num5 + cat2),
+    ("+ One-hot who & town", make_pipeline(ColumnTransformer([("num", num_pipe, num5), ("cat", make_pipeline(SimpleImputer(strategy="most_frequent"), OneHotEncoder(handle_unknown="ignore")), cat2)]), LogisticRegression(max_iter=200)), num5 + cat2),
+    ("+ One-hot cabin deck", make_pipeline(ColumnTransformer([("num", num_pipe, num5), ("cat", make_pipeline(SimpleImputer(strategy="constant", fill_value="Missing"), OneHotEncoder(handle_unknown="ignore")), cat3)]), LogisticRegression(max_iter=200)), num5 + cat3),
+]
+
+labels, means, sds = [], [], []
+for label, pipe, cols in specs:
+    sc = cross_val_score(pipe, titanic[cols], y, cv=cv5)
+    labels.append(label)
+    means.append(sc.mean() * 100)
+    sds.append(sc.std() * 100)
+
+fig, ax = plt.subplots(figsize=(7.2, 4.2))
+ax.barh(labels, means, xerr=sds, capsize=4)
+ax.set_xlim(55, 90)
+ax.set_xlabel("5-Fold Cross-Validated Accuracy (%)")
+plt.show()
+```
+
+###
+
+Plotting mean accuracy alongside fold standard deviation shows that the jump from ordinal coding (`73.96%`) to one-hot coding (`82.27%`) far exceeds fold-to-fold sampling variation.
+
+### Exercise 10
+
+Polish the graphic in that working chunk into a publication-ready figure: order pipelines from baseline at the top to fullest pipeline at the bottom, highlight the one-hot pipelines visually against the numeric and ordinal baselines, format the horizontal axis with `PercentFormatter(100)`, annotate each bar with its exact `mean ± SD` percentage, add a vertical dashed reference line for the `61.62%` majority-class ("all died") baseline, include a Title-Case title, a takeaway subtitle, a `Source:` caption noting `n = 891`, subtle vertical grid lines, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: categorical-text-and-imputation-pipelines-10
+#| echo: false
+learnr2::question(
+  "Polish the graphic in that working chunk into a publication-ready figure: order pipelines from baseline at the top to fullest pipeline at the bottom, highlight the one-hot pipelines visually against the numeric and ordinal baselines, format the horizontal axis with PercentFormatter(100), annotate each bar with its exact mean +/- SD percentage, add a vertical dashed reference line for the 61.62% majority-class (\"all died\") baseline, include a Title-Case title, a takeaway subtitle, a Source: caption noting n = 891, subtle vertical grid lines, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: categorical-text-and-imputation-pipelines-10-answer
+#| echo: true
+#| fig-alt: "Polished horizontal bar chart of 5-fold cross-validated Titanic survival accuracy across five feature pipelines, comparing a 61.6% majority-class baseline and 68.4% numeric-only model against 74.0% ordinal coding and 82.6% full imputation plus one-hot encoding."
+titanic = pd.read_csv("data/titanic.csv")
+y = titanic["survived"].to_numpy()
+cv5 = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+num4 = ["pclass", "sibsp", "parch", "fare"]
+num5 = ["pclass", "age", "sibsp", "parch", "fare"]
+cat2 = ["who", "embark_town"]
+cat3 = ["who", "embark_town", "deck"]
+num_pipe = make_pipeline(SimpleImputer(strategy="median", add_indicator=True), StandardScaler())
+
+specs = [
+    ("Complete Numerics (4 features)", make_pipeline(StandardScaler(), LogisticRegression(max_iter=200)), num4, "#7f8c8d"),
+    ("+ Median Age & Missing Flag (6)", make_pipeline(num_pipe, LogisticRegression(max_iter=200)), num5, "#7f8c8d"),
+    ("+ Ordinal Who & Port (8)", make_pipeline(ColumnTransformer([("num", num_pipe, num5), ("cat", make_pipeline(SimpleImputer(strategy="most_frequent"), OrdinalEncoder()), cat2)]), LogisticRegression(max_iter=200)), num5 + cat2, "#d97a38"),
+    ("+ One-Hot Who & Port (12)", make_pipeline(ColumnTransformer([("num", num_pipe, num5), ("cat", make_pipeline(SimpleImputer(strategy="most_frequent"), OneHotEncoder(handle_unknown="ignore")), cat2)]), LogisticRegression(max_iter=200)), num5 + cat2, "#2b6cb0"),
+    ("+ One-Hot Cabin Deck (21)", make_pipeline(ColumnTransformer([("num", num_pipe, num5), ("cat", make_pipeline(SimpleImputer(strategy="constant", fill_value="Missing"), OneHotEncoder(handle_unknown="ignore")), cat3)]), LogisticRegression(max_iter=200)), num5 + cat3, "#1e4e8c"),
+]
+
+labels, means, sds, colors = [], [], [], []
+for label, pipe, cols, col in specs:
+    sc = cross_val_score(pipe, titanic[cols], y, cv=cv5)
+    labels.append(label)
+    means.append(sc.mean() * 100)
+    sds.append(sc.std() * 100)
+    colors.append(col)
+
+majority_pct = (1.0 - y.mean()) * 100
+ypos = np.arange(len(labels))
+
+fig, ax = plt.subplots(figsize=(7.8, 4.6))
+ax.barh(ypos, means, xerr=sds, color=colors, height=0.62, capsize=3.5, error_kw={"elinewidth": 1.3, "ecolor": "#333333"})
+ax.axvline(majority_pct, color="#c0392b", linestyle="--", linewidth=1.4, label=f"Majority-class baseline ({majority_pct:.1f}%)")
+for i, (m, s) in enumerate(zip(means, sds)):
+    ax.text(m + s + 0.6, i, f"{m:.2f}% ± {s:.2f}%", va="center", fontsize=8.7, color="#222222")
+
+ax.set_yticks(ypos, labels)
+ax.invert_yaxis()
+ax.set_xlim(55, 93)
+ax.xaxis.set_major_formatter(PercentFormatter(100, decimals=0))
+fig.suptitle("Titanic Survival Accuracy Across Feature Engineering Pipelines", fontsize=13, fontweight="bold", y=0.98)
+ax.set_title("One-hot encoding and missingness indicators lift 5-fold logistic accuracy from 68.35% to 82.60%", fontsize=9.6, color="#444444", pad=10)
+ax.set_xlabel("5-Fold Stratified Cross-Validated Accuracy")
+ax.set_ylabel("Feature Pipeline (LogisticRegression)")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, axis="x", alpha=0.3)
+ax.legend(frameon=False, loc="lower right", fontsize=8.8)
+fig.text(0.01, 0.01, "Source: Python Data Science Handbook titanic.csv (n = 891; error bars show ±1 SD across 5 folds, seed 42)", fontsize=8.3, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Anchoring the horizontal axis against the `61.6%` majority-class baseline puts every gain in context: numeric columns alone clear the null baseline by `6.7` percentage points, whereas proper imputation plus one-hot categorical indicators more than triple that improvement to `+21.0` percentage points (`82.60%`).
+
+### Exercise 11
+
+Look at your finished Titanic pipeline accuracy chart in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: categorical-text-and-imputation-pipelines-11
+#| echo: false
+learnr2::question(
+  "Look at your finished Titanic pipeline accuracy chart in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This horizontal bar chart compares `5`-fold stratified cross-validated survival accuracy on `891` Titanic passengers across five feature-engineering pipelines fitted with the same logistic regression model. Accuracy starts near `68.4%` for complete numeric features, rises modestly to `74.0%` under ordinal category integers, and jumps above `82.2%` to `82.6%` once nominal columns and missing cabin decks are one-hot encoded, far above the `61.6%` majority-class baseline.
+
+###
+
+Encapsulating every `SimpleImputer`, `StandardScaler`, and `OneHotEncoder` inside `Pipeline` and `ColumnTransformer` also guarantees zero data leakage from validation folds into training statistics.
+
+### Exercise 12
+
+Stage `work.qmd`, commit with the message below, and push to GitHub:
+
+```default
+Add Titanic feature engineering pipeline comparison
+```
+
+In the bash Terminal, run `git log --oneline -3`.
+
+CP/CR.
+
+```{r}
+#| label: categorical-text-and-imputation-pipelines-12
+#| echo: false
+learnr2::question(
+  "Stage work.qmd, commit with the message \"Add Titanic feature engineering pipeline comparison\", and push to GitHub. In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+feature-engineering $ git log --oneline -3
+8d41b7c Add Titanic feature engineering pipeline comparison
+3a09f15 Initial setup with work.qmd and .gitignore
+```
+
+###
+
+Saving a clean commit after Topic 1 preserves your Titanic pipeline benchmark before you add polynomial basis transformations below it.
+
+## Derived polynomial features
+
+Linear models are linear in their *parameters*, not necessarily in their raw inputs. Expanding coordinates into powers and cross-products lets fast linear estimators fit curved regression trends and non-linearly separable class boundaries. This section tests polynomial basis expansion on the chapter's curved datasets and builds a multi-panel decision-boundary comparison on interlocking crescents.
+
+### Exercise 1
+
+Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that creates the chapter's five-point curve `x = np.array([1, 2, 3, 4, 5])` and `y = np.array([4, 2, 1, 3, 7])`, fits `LinearRegression()` on `X = x[:, np.newaxis]`, prints $R^2$ and RMSE, and displays a `DataFrame` of `x`, `y`, straight-line predictions `y_linear`, and residuals. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: derived-polynomial-features-1
+#| echo: false
+learnr2::question(
+  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that creates the chapter's five-point curve x = np.array([1, 2, 3, 4, 5]) and y = np.array([4, 2, 1, 3, 7]), fits LinearRegression() on X = x[:, np.newaxis], prints R^2 and RMSE, and displays a DataFrame of x, y, straight-line predictions y_linear, and residuals. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: derived-polynomial-features-1-answer
+#| echo: true
+x = np.array([1, 2, 3, 4, 5])
+y = np.array([4, 2, 1, 3, 7])
+X = x[:, np.newaxis]
+
+lin = LinearRegression().fit(X, y)
+y_lin = lin.predict(X)
+rmse_lin = np.sqrt(np.mean((y - y_lin) ** 2))
+print(f"Linear R^2: {lin.score(X, y):.4f} | RMSE: {rmse_lin:.4f}")
+pd.DataFrame({
+    "x": x,
+    "y": y,
+    "y_linear": np.round(y_lin, 2),
+    "residual": np.round(y - y_lin, 2),
+})
+```
+
+###
+
+Because `y` drops from `4` down to `1` at `x = 3` before climbing to `7`, any single straight line (`y_linear = [2.0, 2.7, 3.4, 4.1, 4.8]`) underpredicts both ends and overpredicts the trough by `2.4` units, leaving $R^2 = 0.2311$ and RMSE $= 1.8055$.
+
+### Exercise 2
+
+Expand that single input column with `PolynomialFeatures(degree=3, include_bias=False)` in the working chunk, fit `LinearRegression()` on the derived matrix, print the new $R^2$ and RMSE, and display the `5` by `3` basis columns alongside `y` and `y_cubic` rounded to `3` decimals. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: derived-polynomial-features-2
+#| echo: false
+learnr2::question(
+  "Expand that single input column with PolynomialFeatures(degree=3, include_bias=False) in the working chunk, fit LinearRegression() on the derived matrix, print the new R^2 and RMSE, and display the 5 by 3 basis columns alongside y and y_cubic rounded to 3 decimals. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: derived-polynomial-features-2-answer
+#| echo: true
+x = np.array([1, 2, 3, 4, 5])
+y = np.array([4, 2, 1, 3, 7])
+X = x[:, np.newaxis]
+
+poly3 = PolynomialFeatures(degree=3, include_bias=False)
+X3 = poly3.fit_transform(X)
+cub = LinearRegression().fit(X3, y)
+y_cub = cub.predict(X3)
+rmse_cub = np.sqrt(np.mean((y - y_cub) ** 2))
+print(f"Cubic R^2: {cub.score(X3, y):.4f} | RMSE: {rmse_cub:.4f}")
+pd.DataFrame(X3, columns=poly3.get_feature_names_out(["x"])).assign(
+    y=y,
+    y_cubic=np.round(y_cub, 3),
+)
+```
+
+###
+
+The derived feature matrix has one column representing $x$, a second column representing $x^2$, and a third column representing $x^3$. Fitting ordinary least squares on those three basis columns raises $R^2$ from `0.2311` to `0.9939` and cuts RMSE more than elevenfold from `1.8055` down to `0.1604`.
+
+### Exercise 3
+
+Chain missing-value imputation and polynomial expansion together with `make_pipeline()` on the chapter's `5` by `3` incomplete matrix `X_miss = np.array([[np.nan, 0, 3], [3, 7, 9], [3, 5, 2], [4, np.nan, 6], [8, 8, 1]])` and target `y_miss = np.array([14, 16, -1, 8, -5])`. Replace the code in the working chunk to fit `make_pipeline(SimpleImputer(strategy="mean"), PolynomialFeatures(degree=2), LinearRegression())`, printing the imputed fill values (`4.5` and `5.0`), the expanded quadratic matrix shape, and a `DataFrame` comparing `y_miss` to in-sample predictions. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: derived-polynomial-features-3
+#| echo: false
+learnr2::question(
+  "Chain missing-value imputation and polynomial expansion together with make_pipeline() on the chapter's 5 by 3 incomplete matrix X_miss = np.array([[np.nan, 0, 3], [3, 7, 9], [3, 5, 2], [4, np.nan, 6], [8, 8, 1]]) and target y_miss = np.array([14, 16, -1, 8, -5]). Replace the code in the working chunk to fit make_pipeline(SimpleImputer(strategy=\"mean\"), PolynomialFeatures(degree=2), LinearRegression()), printing the imputed fill values (4.5 and 5.0), the expanded quadratic matrix shape, and a DataFrame comparing y_miss to in-sample predictions. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: derived-polynomial-features-3-answer
+#| echo: true
+X_miss = np.array([
+    [np.nan, 0, 3],
+    [3, 7, 9],
+    [3, 5, 2],
+    [4, np.nan, 6],
+    [8, 8, 1],
+])
+y_miss = np.array([14, 16, -1, 8, -5])
+
+pipe = make_pipeline(
+    SimpleImputer(strategy="mean"),
+    PolynomialFeatures(degree=2),
+    LinearRegression(),
+)
+pipe.fit(X_miss, y_miss)
+X_imp = pipe.named_steps["simpleimputer"].transform(X_miss)
+X_quad = pipe[:-1].transform(X_miss)
+print("Imputed [0,0] and [3,1]:", X_imp[0, 0], X_imp[3, 1], "| Quadratic shape:", X_quad.shape)
+pd.DataFrame({"y_actual": y_miss, "y_predicted": np.round(pipe.predict(X_miss), 2)})
+```
+
+###
+
+`PolynomialFeatures(degree=2)` expands `3` imputed columns into `10` quadratic terms (`1` bias, `3` linear, `3` squared, and `3` pairwise products), which effortlessly memorizes `5` training rows (`y_predicted == y_actual` everywhere) and illustrates why out-of-sample cross-validation is indispensable as basis degree grows.
+
+### Exercise 4
+
+Now test polynomial basis features on two-dimensional non-linearly separable classes. Replace the code in the working chunk to generate `300` interlocking crescent observations via `make_moons(n_samples=300, noise=0.20, random_state=42)`, print the feature names generated at `degree=2` (`5` terms) and `degree=3` (`9` terms), and display class counts, coordinate means, and standard deviations for `x1` and `x2`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: derived-polynomial-features-4
+#| echo: false
+learnr2::question(
+  "Now test polynomial basis features on two-dimensional non-linearly separable classes. Replace the code in the working chunk to generate 300 interlocking crescent observations via make_moons(n_samples=300, noise=0.20, random_state=42), print the feature names generated at degree=2 (5 terms) and degree=3 (9 terms), and display class counts, coordinate means, and standard deviations for x1 and x2. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: derived-polynomial-features-4-answer
+#| echo: true
+X_m, y_m = make_moons(n_samples=300, noise=0.20, random_state=42)
+p2 = PolynomialFeatures(degree=2, include_bias=False).fit(X_m)
+p3 = PolynomialFeatures(degree=3, include_bias=False).fit(X_m)
+print("Degree-2 terms (5):", p2.get_feature_names_out(["x1", "x2"]).tolist())
+print("Degree-3 terms (9):", p3.get_feature_names_out(["x1", "x2"]).tolist())
+
+moons_df = pd.DataFrame(X_m, columns=["x1", "x2"]).assign(crescent=y_m)
+moons_df.groupby("crescent", as_index=False).agg(
+    n=("x1", "count"),
+    mean_x1=("x1", lambda s: round(float(s.mean()), 3)),
+    sd_x1=("x1", lambda s: round(float(s.std()), 3)),
+    mean_x2=("x2", lambda s: round(float(s.mean()), 3)),
+    sd_x2=("x2", lambda s: round(float(s.std()), 3)),
+)
+```
+
+###
+
+Each crescent holds `150` points whose horizontal spans (`mean_x1 = -0.017` with `sd_x1 = 0.720` versus `mean_x1 = 1.020` with `sd_x1 = 0.743`) overlap heavily across the middle of the plane, where the upper arch hooks over the lower trough.
+
+### Exercise 5
+
+Measure how polynomial degree controls linear classifier performance on these interlocking crescents. Replace the code in the working chunk to evaluate `make_pipeline(PolynomialFeatures(degree=d, include_bias=False), StandardScaler(), LogisticRegression(C=10.0, max_iter=200))` across degrees `1, 2, 3, 4, 5, 7` using `5`-fold `StratifiedKFold(n_splits=5, shuffle=True, random_state=42)`, displaying a `DataFrame` of `degree`, `n_features`, training accuracy, `5`-fold CV mean accuracy, CV standard deviation, and the train-minus-CV generalization gap. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: derived-polynomial-features-5
+#| echo: false
+learnr2::question(
+  "Measure how polynomial degree controls linear classifier performance on these interlocking crescents. Replace the code in the working chunk to evaluate make_pipeline(PolynomialFeatures(degree=d, include_bias=False), StandardScaler(), LogisticRegression(C=10.0, max_iter=200)) across degrees 1, 2, 3, 4, 5, 7 using 5-fold StratifiedKFold(n_splits=5, shuffle=True, random_state=42), displaying a DataFrame of degree, n_features, training accuracy, 5-fold CV mean accuracy, CV standard deviation, and the train-minus-CV generalization gap. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: derived-polynomial-features-5-answer
+#| echo: true
+X_m, y_m = make_moons(n_samples=300, noise=0.20, random_state=42)
+cv5 = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+
+deg_rows = []
+for deg in [1, 2, 3, 4, 5, 7]:
+    pipe = make_pipeline(
+        PolynomialFeatures(degree=deg, include_bias=False),
+        StandardScaler(),
+        LogisticRegression(C=10.0, max_iter=200),
+    )
+    cv_scores = cross_val_score(pipe, X_m, y_m, cv=cv5)
+    pipe.fit(X_m, y_m)
+    tr_acc = pipe.score(X_m, y_m)
+    n_f = pipe.named_steps["polynomialfeatures"].n_output_features_
+    deg_rows.append({
+        "degree": deg,
+        "n_features": n_f,
+        "train_acc_pct": round(float(tr_acc * 100), 2),
+        "cv_acc_pct": round(float(cv_scores.mean() * 100), 2),
+        "cv_sd_pct": round(float(cv_scores.std() * 100), 2),
+        "gap_pct": round(float((tr_acc - cv_scores.mean()) * 100), 2),
+    })
+pd.DataFrame(deg_rows)
+```
+
+###
+
+Notice the striking geometric surprise at `degree=2`: expanding from `2` linear coordinates (`86.00%` CV) to `5` quadratic terms (`85.67%` CV) produces **zero** gain because a conic section (parabola, ellipse, or hyperbola) can bend in only one direction, whereas `degree=3` (`9` features) supplies the cubic inflection needed for an S-curve and jumps `8.00` percentage points to `93.67%` (`95.00%` at `degree=4` before plateauing at `94.33%`). This idea of improving a model not by changing the model, but by transforming the inputs, is fundamental to many of the more powerful machine learning methods.
+
+### Exercise 6
+
+Look at the six-row polynomial degree comparison table on your rendered page. Explain why `degree=2` fails to improve over `degree=1` on interlocking moons while `degree=3` jumps sharply in cross-validated accuracy.
+
+```{r}
+#| label: derived-polynomial-features-6
+#| echo: false
+learnr2::question(
+  "Look at the six-row polynomial degree comparison table on your rendered page. Explain why degree=2 fails to improve over degree=1 on interlocking moons while degree=3 jumps sharply in cross-validated accuracy.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+In this table, `degree=1` (`86.00%`) and `degree=2` (`85.67%`) achieve nearly identical `5`-fold cross-validated accuracy, while `degree=3` leaps to `93.67%` and `degree=4` reaches `95.00%`. Interlocking crescents require an S-shaped boundary with two opposite bends, which a single-bend quadratic curve cannot represent until cubic terms like $x_1^3$ add an inflection point.
+
+###
+
+Matching basis geometry to problem structure keeps feature counts compact (`9` cubic terms rather than `35` seventh-degree terms) while capturing the essential nonlinearity.
+
+### Exercise 7
+
+Inspect which specific derived terms drive that cubic S-curve. Replace the code in the working chunk to fit the `degree=3` pipeline on all `300` crescent points and display a `DataFrame` of all `9` standardized polynomial terms sorted from largest to smallest absolute `LogisticRegression` coefficient. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: derived-polynomial-features-7
+#| echo: false
+learnr2::question(
+  "Inspect which specific derived terms drive that cubic S-curve. Replace the code in the working chunk to fit the degree=3 pipeline on all 300 crescent points and display a DataFrame of all 9 standardized polynomial terms sorted from largest to smallest absolute LogisticRegression coefficient. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: derived-polynomial-features-7-answer
+#| echo: true
+X_m, y_m = make_moons(n_samples=300, noise=0.20, random_state=42)
+pipe3 = make_pipeline(
+    PolynomialFeatures(degree=3, include_bias=False),
+    StandardScaler(),
+    LogisticRegression(C=10.0, max_iter=200),
+).fit(X_m, y_m)
+
+terms = pipe3.named_steps["polynomialfeatures"].get_feature_names_out(["x1", "x2"])
+weights = pipe3.named_steps["logisticregression"].coef_[0]
+(
+    pd.DataFrame({
+        "term": terms,
+        "weight": np.round(weights, 3),
+        "abs_weight": np.round(np.abs(weights), 3),
+    })
+    .sort_values("abs_weight", ascending=False)
+    .reset_index(drop=True)
+)
+```
+
+###
+
+Standardizing all `9` columns first makes their weights directly comparable: `x1^3` (`+11.383`), `x1^2` (`-6.471`), and `x2^3` (`-3.089`) carry by far the largest magnitudes, creating the horizontal cubic wave that separates the upper and lower crescents.
+
+### Exercise 8
+
+Verify *where* in the coordinate plane the cubic basis fixes misclassifications. Replace the code in the working chunk to split the `300` observations into the central interlocking hook zone (`-0.2 <= x1 <= 1.2`, `163` points) versus the outer wings (`137` points), and print a `DataFrame` comparing misclassification error percentages in both zones across Degrees `1`, `2`, and `3`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: derived-polynomial-features-8
+#| echo: false
+learnr2::question(
+  "Verify where in the coordinate plane the cubic basis fixes misclassifications. Replace the code in the working chunk to split the 300 observations into the central interlocking hook zone (-0.2 <= x1 <= 1.2, 163 points) versus the outer wings (137 points), and print a DataFrame comparing misclassification error percentages in both zones across Degrees 1, 2, and 3. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: derived-polynomial-features-8-answer
+#| echo: true
+X_m, y_m = make_moons(n_samples=300, noise=0.20, random_state=42)
+in_hook = (X_m[:, 0] >= -0.2) & (X_m[:, 0] <= 1.2)
+
+zone_rows = []
+for deg, label in [(1, "Degree 1 (Linear)"), (2, "Degree 2 (Quadratic)"), (3, "Degree 3 (Cubic)")]:
+    m = make_pipeline(
+        PolynomialFeatures(degree=deg, include_bias=False),
+        StandardScaler(),
+        LogisticRegression(C=10.0, max_iter=200),
+    ).fit(X_m, y_m)
+    preds = m.predict(X_m)
+    zone_rows.append({
+        "model": label,
+        "hook_zone_error_pct": round(float(np.mean(preds[in_hook] != y_m[in_hook]) * 100), 2),
+        "outer_wings_error_pct": round(float(np.mean(preds[~in_hook] != y_m[~in_hook]) * 100), 2),
+    })
+pd.DataFrame(zone_rows)
+```
+
+###
+
+Inside the central hook (`163` points), linear (`19.63%`) and quadratic (`19.02%`) boundaries misclassify nearly one in five points where the crescents overlap horizontally, whereas the cubic basis slashes hook-zone error more than threefold down to `6.13%` (and outer-wing error down to `2.92%`).
+
+### Exercise 9
+
+Replace the code in the working chunk to draw a rough `1` by `3` panel plot comparing the `p = 0.50` decision-boundary contour of `LogisticRegression` with `PolynomialFeatures` of Degrees `1`, `2`, and `3` overlaid on the `300` crescent points. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: derived-polynomial-features-9
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to draw a rough 1 by 3 panel plot comparing the p = 0.50 decision-boundary contour of LogisticRegression with PolynomialFeatures of Degrees 1, 2, and 3 overlaid on the 300 crescent points. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: derived-polynomial-features-9-answer
+#| echo: true
+#| fig-alt: "Rough three-panel scatter and contour plot showing linear, quadratic, and cubic polynomial logistic regression decision boundaries on 300 interlocking moon points, where only the cubic panel curves cleanly between both crescents."
+X_m, y_m = make_moons(n_samples=300, noise=0.20, random_state=42)
+gx, gy = np.meshgrid(np.linspace(-1.6, 2.6, 140), np.linspace(-1.1, 1.6, 140))
+grid = np.column_stack([gx.ravel(), gy.ravel()])
+
+fig, axes = plt.subplots(1, 3, figsize=(9.6, 3.4), sharex=True, sharey=True)
+for ax, deg in zip(axes, [1, 2, 3]):
+    m = make_pipeline(
+        PolynomialFeatures(degree=deg, include_bias=False),
+        StandardScaler(),
+        LogisticRegression(C=10.0, max_iter=200),
+    ).fit(X_m, y_m)
+    zz = m.predict_proba(grid)[:, 1].reshape(gx.shape)
+    ax.contour(gx, gy, zz, levels=[0.5], colors="black")
+    ax.scatter(X_m[:, 0], X_m[:, 1], c=y_m, s=16, alpha=0.8)
+    ax.set_title(f"Degree {deg}")
+plt.show()
+```
+
+###
+
+Side-by-side contours reveal the exact algebraic constraint: Degree `1` slices straight across both tips, Degree `2` bends slightly without inflecting, and Degree `3` weaves an S-curve right through the gap between the crescents.
+
+### Exercise 10
+
+Polish that `1` by `3` figure in the working chunk into a finished graphic: shade background class regions softly behind a crisp `p = 0.50` boundary curve, plot Upper Crescent (`0`) and Lower Crescent (`1`) with distinct markers and colors plus a clean legend, label each panel with its degree, basis feature count, and `5`-fold CV accuracy (`86.00%`, `85.67%`, and `93.67%`), add a Title-Case overall title, an explanatory subtitle, human-readable axis labels (`Horizontal Coordinate x1` and `Vertical Coordinate x2`), a `Source:` caption noting `n = 300` and `noise = 0.20`, light grids, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: derived-polynomial-features-10
+#| echo: false
+learnr2::question(
+  "Polish that 1 by 3 figure in the working chunk into a finished graphic: shade background class regions softly behind a crisp p = 0.50 boundary curve, plot Upper Crescent (0) and Lower Crescent (1) with distinct markers and colors plus a clean legend, label each panel with its degree, basis feature count, and 5-fold CV accuracy (86.00%, 85.67%, and 93.67%), add a Title-Case overall title, an explanatory subtitle, human-readable axis labels (Horizontal Coordinate x1 and Vertical Coordinate x2), a Source: caption noting n = 300 and noise = 0.20, light grids, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: derived-polynomial-features-10-answer
+#| echo: true
+#| fig-alt: "Polished three-panel comparison of LogisticRegression decision boundaries on 300 interlocking moon points across Degree 1 (2 features, 86.0% CV), Degree 2 (5 features, 85.7% CV), and Degree 3 (9 features, 93.7% CV), showing cubic polynomial basis expansion capturing the S-shaped separation cleanly."
+X_m, y_m = make_moons(n_samples=300, noise=0.20, random_state=42)
+cv5 = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+gx, gy = np.meshgrid(np.linspace(-1.6, 2.6, 150), np.linspace(-1.1, 1.6, 150))
+grid = np.column_stack([gx.ravel(), gy.ravel()])
+
+fig, axes = plt.subplots(1, 3, figsize=(9.8, 4.3), sharex=True, sharey=True)
+panel_names = ["Degree 1: Linear", "Degree 2: Quadratic", "Degree 3: Cubic"]
+
+for idx, (ax, deg, pname) in enumerate(zip(axes, [1, 2, 3], panel_names)):
+    pipe = make_pipeline(
+        PolynomialFeatures(degree=deg, include_bias=False),
+        StandardScaler(),
+        LogisticRegression(C=10.0, max_iter=200),
+    )
+    cv_mean = cross_val_score(pipe, X_m, y_m, cv=cv5).mean() * 100
+    pipe.fit(X_m, y_m)
+    n_f = pipe.named_steps["polynomialfeatures"].n_output_features_
+    probs = pipe.predict_proba(grid)[:, 1].reshape(gx.shape)
+
+    ax.contourf(gx, gy, probs, levels=[0.0, 0.5, 1.0], colors=["#dceaf7", "#fde2d2"], alpha=0.55)
+    ax.contour(gx, gy, probs, levels=[0.5], colors="#222222", linewidths=1.8)
+    ax.scatter(
+        X_m[y_m == 0, 0], X_m[y_m == 0, 1],
+        c="#1f639a", marker="o", s=20, alpha=0.85, edgecolors="white", linewidths=0.3,
+        label="Upper Crescent (0)" if idx == 0 else None,
+    )
+    ax.scatter(
+        X_m[y_m == 1, 0], X_m[y_m == 1, 1],
+        c="#d95f02", marker="^", s=22, alpha=0.85, edgecolors="white", linewidths=0.3,
+        label="Lower Crescent (1)" if idx == 0 else None,
+    )
+    ax.set_title(f"{pname} ({n_f} features)\n5-Fold CV Accuracy: {cv_mean:.2f}%", fontsize=9.4, color="#333333", pad=7)
+    ax.set_xlabel("Horizontal Coordinate x1")
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.grid(True, alpha=0.3)
+
+axes[0].set_ylabel("Vertical Coordinate x2")
+axes[0].legend(frameon=False, loc="upper right", fontsize=8.0)
+fig.suptitle("Linear Logistic Boundaries Across Polynomial Basis Expansions", fontsize=13, fontweight="bold", y=0.99)
+fig.text(
+    0.5, 0.915,
+    "Cubic basis terms (9 features) supply the inflection needed to separate interlocking crescents (86.00% to 93.67% CV)",
+    ha="center", fontsize=9.5, color="#444444",
+)
+fig.text(
+    0.01, 0.01,
+    "Source: Scikit-Learn make_moons simulation (n = 300, noise = 0.20, seed 42; boundary at predicted probability 0.50)",
+    fontsize=8.3, color="#555555",
+)
+fig.tight_layout(rect=[0, 0.04, 1, 0.89])
+plt.show()
+```
+
+###
+
+Linear decision planes in the `9`-dimensional cubic feature space project back onto the original `(x1, x2)` plane as smooth S-shaped boundaries, previewing both basis-function regression and kernelized support vector machines.
+
+### Exercise 11
+
+Look at your finished three-panel polynomial boundary graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: derived-polynomial-features-11
+#| echo: false
+learnr2::question(
+  "Look at your finished three-panel polynomial boundary graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This three-panel scatter and contour plot compares `LogisticRegression` decision boundaries on `300` interlocking crescent points using polynomial basis expansions of Degrees `1`, `2`, and `3`. Both the straight line (`86.00%` CV accuracy) and the single-bend quadratic curve (`85.67%`) cut across the overlapping crescent tips, whereas the `9`-feature cubic expansion traces a smooth S-curve between the two classes and reaches `93.67%` `5`-fold accuracy.
+
+###
+
+Radial basis functions and kernel methods extend this exact input-transformation strategy without explicitly enumerating high-degree monomials when raw dimension is large.
+
+## Summary
+
+This tutorial covered [Feature Engineering](https://jakevdp.github.io/PythonDataScienceHandbook/05.04-feature-engineering.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **Scikit-Learn** encodes categorical labels, vectorizes text snippets, imputes missing entries inside multi-column pipelines, and expands curved relationships into polynomial basis matrices across **pandas** tables, **NumPy** arrays, and **Matplotlib** graphics.
+
+For further reading, consult the [Scikit-Learn Preprocessing User Guide](https://scikit-learn.org/stable/modules/preprocessing.html) for scaling, encoding, and polynomial transformers, and the [Composite Estimators and Pipelines Guide](https://scikit-learn.org/stable/modules/compose.html) for building leak-free `Pipeline` and `ColumnTransformer` workflows.
+
+Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
+
+### Exercise 1
+
+Render `work.qmd` one last time and inspect `work.html` in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub.
+
+Open your `feature-engineering` repo on GitHub, click `work.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render work.qmd one last time and inspect work.html in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub. Open your feature-engineering repo on GitHub, click work.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-username/feature-engineering/blob/main/work.qmd
+```
+
+###
+
+Linking directly to `work.qmd` on GitHub preserves the complete reproducible source code behind every table and graphic in your report.
+
+### Exercise 2
+
+Publish `work.qmd` to GitHub Pages by running this command in the bash Terminal:
+
+```bash
+quarto publish gh-pages work.qmd
+```
+
+Paste the published URL of your page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish work.qmd to GitHub Pages by running quarto publish gh-pages work.qmd in the bash Terminal. Paste the published URL of your page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-username.github.io/feature-engineering/work.html
+```
+
+###
+
+Publishing `work.qmd` turns your Titanic feature-pipeline benchmark and polynomial decision-boundary analysis into a standalone web page anyone can read without installing Python.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "feature-engineering")
+```
