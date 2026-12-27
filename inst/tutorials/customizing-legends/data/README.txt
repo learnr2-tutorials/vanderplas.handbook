@@ -1,0 +1,1 @@
+california_cities.csv: Geographic coordinates, elevation, population, and land/water area of 482 California cities from Wikipedia/USGS via jakevdp/PythonDataScienceHandbook/notebooks/data/california_cities.csv (MIT / CC BY-SA).

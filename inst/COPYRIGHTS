@@ -1,0 +1,35 @@
+vanderplas.handbook itself is released under the MIT license; see the LICENSE
+file. Copyright (c) 2026 vanderplas.handbook authors.
+
+The tutorials include material from third-party works, which remains under its
+own license.
+
+----------------------------------------------------------------------------
+Python Data Science Handbook
+  Jake VanderPlas
+  https://jakevdp.github.io/PythonDataScienceHandbook/
+  https://github.com/jakevdp/PythonDataScienceHandbook
+  Text license: Creative Commons Attribution-NonCommercial-NoDerivs 3.0
+  United States (CC BY-NC-ND 3.0 US) on the book's website
+  (https://creativecommons.org/licenses/by-nc-nd/3.0/us/; LICENSE-TEXT in the
+  repository holds the CC BY-NC-ND 3.0 Unported deed).
+  Code license: MIT (https://github.com/jakevdp/PythonDataScienceHandbook/blob/master/LICENSE-CODE).
+
+  Covered material:
+
+  inst/tutorials/*/images/fig-*.png (if present)
+    Figures from the book, each reproduced whole. Each file is named after
+    the book's own image file or figure label, with a "fig-" prefix.
+    Changes: resized and compressed for the web. These are technical
+    modifications under the license. No figure is cropped, redrawn,
+    recolored, or annotated.
+
+  Sentences copied into the tutorials' .qmd files
+    Sentences from the book, used as the tutorials' own prose without
+    quotation marks. Each is reproduced exactly as the book has it. No
+    sentence is adapted.
+
+  Datasets in inst/tutorials/*/data/
+    Companion datasets distributed with Python Data Science Handbook and
+    related public repositories; each tutorial's data/README.txt documents
+    the provenance and license of every data file shipped there.

@@ -1,0 +1,1 @@
+newsgroups_4cat.csv.gz: Stratified offline extract (1,600 posts, up to 3,000 characters per post) from the four 20-Newsgroups categories used in Chapter 5.5 of Python Data Science Handbook (talk.religion.misc, soc.religion.christian, sci.space, comp.graphics), via scikit-learn fetch_20newsgroups (public domain / BSD).

@@ -1,0 +1,1032 @@
+---
+title: "Aggregations: Min, Max, and Everything In Between"
+subtitle: "Fast NumPy reductions, multidimensional axes, NaN-safe statistics, and the height distribution of US presidents."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 11
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(out.width = "90%")
+library(reticulate)
+```
+
+```{python}
+#| label: setup-py
+#| include: false
+from time import perf_counter
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+presidents = pd.read_csv("data/president_heights.csv")
+heights = presidents["height(cm)"].to_numpy()
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Aggregations: Min, Max, and Everything In Between](https://jakevdp.github.io/PythonDataScienceHandbook/02.04-computation-on-arrays-aggregates.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[NumPy](https://numpy.org/doc/stable/)** computes fast array-wide and axis-wise summary statistics in compiled code, how `NaN`-safe functions handle missing values, and how quantiles and histograms summarize real measurements in **[pandas](https://pandas.pydata.org/docs/)** and **[Matplotlib](https://matplotlib.org/stable/)**. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `array-aggregations`. If you are not, create one and then connect to it.
+
+Create a new file, `work.qmd`, with the title `"Aggregations: Min, Max, and Everything In Between"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render work.qmd
+```
+
+Open `work.html` with Live Server (right-click it in the Explorer -> **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `work_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named array-aggregations. If you are not, create one and then connect to it. Create a new file, work.qmd, with the title \"Aggregations: Min, Max, and Everything In Between\" and your name as the author. In a bash Terminal, render it: quarto render work.qmd Open work.html with Live Server (right-click it in the Explorer -> Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with work_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+work_files
+```
+
+###
+
+A first step in exploring any dataset is often to compute various summary statistics. Ignoring `work_files` keeps Quarto's generated HTML support directory out of version control while you iterate on `work.qmd`.
+
+### Exercise 2
+
+Add a Python code chunk to `work.qmd` that imports `numpy as np`, `pandas as pd`, `matplotlib.pyplot as plt`, and `perf_counter` from `time`. Add `execute: echo: false` to the YAML header so code stays hidden in `work.html`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a Python code chunk to work.qmd that imports numpy as np, pandas as pd, matplotlib.pyplot as plt, and perf_counter from time. Add execute: echo: false to the YAML header so code stays hidden in work.html. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+from time import perf_counter
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+```
+
+###
+
+Perhaps the most common summary statistics are the mean and standard deviation, which allow you to summarize the "typical" values in a dataset, but other aggregations are useful as well (the sum, product, median, minimum and maximum, quantiles, etc.). Loading **NumPy**, **pandas**, and **Matplotlib** in a single setup chunk makes all three libraries available to every later chunk in `work.qmd`.
+
+### Exercise 3
+
+Create a `data` directory at the top level of the `array-aggregations` repo. In the bash Terminal, run `ls`.
+
+CP/CR.
+
+```{r}
+#| label: introduction-3
+#| echo: false
+learnr2::question(
+  "Create a data directory at the top level of the array-aggregations repo. In the bash Terminal, run ls. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+array-aggregations $ ls
+data  work.html  work.qmd  work_files
+```
+
+###
+
+Keeping raw CSV files inside `data/` separates external inputs from `work.qmd` so every relative path in your code matches across machines.
+
+## Fast reductions and multidimensional axes
+
+Compiled **NumPy** reductions operate directly on contiguous C buffers rather than boxed Python objects, and their `axis` argument collapses any chosen dimension of a multidimensional array. This section compares built-in Python reductions with **NumPy** reductions, practices axis-wise and `NaN`-safe aggregations, and plots how runtime scales with array length.
+
+### Exercise 1
+
+Add a new Python code chunk to `work.qmd` that creates a reproducible random generator with seed `42`, draws `100` uniform numbers on `[0, 1)`, and prints a one-row DataFrame comparing Python's built-in `sum()` against **NumPy**'s array sum and absolute difference. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: fast-reductions-and-multidimensional-axes-1
+#| echo: false
+learnr2::question(
+  "Add a new Python code chunk to work.qmd that creates a reproducible random generator with seed 42, draws 100 uniform numbers on [0, 1), and prints a one-row DataFrame comparing Python's built-in sum() against NumPy's array sum and absolute difference. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: fast-reductions-and-multidimensional-axes-1-answer
+#| echo: true
+rng = np.random.default_rng(42)
+vals = rng.random(100)
+pd.DataFrame({
+    "python_sum": [sum(vals)],
+    "numpy_sum": [np.sum(vals)],
+    "abs_diff": [abs(sum(vals) - np.sum(vals))]
+})
+```
+
+###
+
+Both totals equal `48.87` up to floating-point rounding (`1.42e-14`), which reflects pairwise summation order in compiled code.
+
+### Exercise 2
+
+Replace the code in that working chunk to draw `1,000,000` uniform random numbers with seed `42` and print a one-row DataFrame showing the array's minimum, maximum, and sum computed via array methods, rounded to `6` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: fast-reductions-and-multidimensional-axes-2
+#| echo: false
+learnr2::question(
+  "Replace the code in that working chunk to draw 1,000,000 uniform random numbers with seed 42 and print a one-row DataFrame showing the array's minimum, maximum, and sum computed via array methods, rounded to 6 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: fast-reductions-and-multidimensional-axes-2-answer
+#| echo: true
+rng = np.random.default_rng(42)
+big_array = rng.random(1_000_000)
+pd.DataFrame({
+    "minimum": [round(float(big_array.min()), 6)],
+    "maximum": [round(float(big_array.max()), 6)],
+    "total": [round(float(big_array.sum()), 2)]
+})
+```
+
+###
+
+Whenever possible, make sure that you are using the NumPy version of these aggregates when operating on NumPy arrays! Be careful, though: Python's built-in `sum(x, 1)` starts the accumulator at `1`, whereas `np.sum(x, 1)` sums across axis `1` of a two-dimensional array.
+
+### Exercise 3
+
+Replace the code in the working chunk to generate a `3` by `4` integer matrix `M` with entries from `0` to `9` using seed `42`, and display `M` as a labeled DataFrame (`Row 0` to `Row 2`, `Col 0` to `Col 3`). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: fast-reductions-and-multidimensional-axes-3
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to generate a 3 by 4 integer matrix M with entries from 0 to 9 using seed 42, and display M as a labeled DataFrame (Row 0 to Row 2, Col 0 to Col 3). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: fast-reductions-and-multidimensional-axes-3-answer
+#| echo: true
+rng = np.random.default_rng(42)
+M = rng.integers(0, 10, (3, 4))
+pd.DataFrame(M, index=["Row 0", "Row 1", "Row 2"], columns=["Col 0", "Col 1", "Col 2", "Col 3"])
+```
+
+###
+
+One common type of aggregation operation is an aggregate along a row or column. Inspecting the `3` by `4` grid first makes it easy to check whether a later reduction collapsed the `3` rows or the `4` columns.
+
+### Exercise 4
+
+Replace the code in the working chunk so it takes the same `3` by `4` matrix `M` (seed `42`) and prints a dictionary or DataFrame comparing the overall sum, the four column minimums (`axis=0`), and the three row maximums (`axis=1`). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: fast-reductions-and-multidimensional-axes-4
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk so it takes the same 3 by 4 matrix M (seed 42) and prints a dictionary or DataFrame comparing the overall sum, the four column minimums (axis=0), and the three row maximums (axis=1). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: fast-reductions-and-multidimensional-axes-4-answer
+#| echo: true
+rng = np.random.default_rng(42)
+M = rng.integers(0, 10, (3, 4))
+pd.DataFrame({
+    "metric": ["Overall sum", "Column minimums (axis=0)", "Row maximums (axis=1)"],
+    "result": [str(int(M.sum())), str(M.min(axis=0).tolist()), str(M.max(axis=1).tolist())]
+})
+```
+
+###
+
+The `axis` keyword specifies the dimension of the array that will be *collapsed*, rather than the dimension that will be returned. Collapsing `axis=0` reduces the `3` rows into four column minimums `[0, 4, 6, 4]`, while collapsing `axis=1` reduces the `4` columns into three row maximums `[7, 8, 7]`.
+
+### Exercise 5
+
+In your own words, explain what `axis=0` and `axis=1` each collapse in a two-dimensional **NumPy** array.
+
+```{r}
+#| label: fast-reductions-and-multidimensional-axes-5
+#| echo: false
+learnr2::question(
+  "In your own words, explain what axis=0 and axis=1 each collapse in a two-dimensional NumPy array.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+In a two-dimensional array, `axis` names the dimension that gets collapsed. Setting `axis=0` collapses the rows to return one summary value per column, whereas `axis=1` collapses the columns to return one summary value per row.
+
+###
+
+Remembering "collapse that axis" carries over directly to three-dimensional image or climate tensors, where `axis=0` averages across time steps while preserving every spatial grid cell.
+
+### Exercise 6
+
+Real sensor arrays often contain `np.nan` markers where readings dropped out. Replace the code in the working chunk to convert `M` to floating point, set `M[0, 2] = np.nan`, and print a two-row DataFrame comparing standard `mean` and `max` against their `NaN`-safe counterparts across `M`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: fast-reductions-and-multidimensional-axes-6
+#| echo: false
+learnr2::question(
+  "Real sensor arrays often contain np.nan markers where readings dropped out. Replace the code in the working chunk to convert M to floating point, set M[0, 2] = np.nan, and print a two-row DataFrame comparing standard mean and max against their NaN-safe counterparts across M. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: fast-reductions-and-multidimensional-axes-6-answer
+#| echo: true
+rng = np.random.default_rng(42)
+M_nan = rng.integers(0, 10, (3, 4)).astype(float)
+M_nan[0, 2] = np.nan
+pd.DataFrame({
+    "mode": ["Standard", "NaN-safe"],
+    "mean": [np.mean(M_nan), round(float(np.nanmean(M_nan)), 2)],
+    "maximum": [np.max(M_nan), float(np.nanmax(M_nan))]
+})
+```
+
+###
+
+One `NaN` entry propagates through standard IEEE arithmetic so both `np.mean()` and `np.max()` return `NaN`, whereas the `NaN`-safe versions ignore the missing slot and recover a mean of `5.18` and maximum of `8.0` across the `11` valid cells.
+
+### Exercise 7
+
+Now measure why compiled reductions matter at scale. Replace the code in the working chunk to benchmark Python's built-in `sum()` against `np.sum()` across array sizes `1_000`, `10_000`, `50_000`, `100_000`, and `500_000` (averaging `10` repetitions per size with `perf_counter()`), printing a DataFrame with milliseconds for each method and the speedup ratio. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: fast-reductions-and-multidimensional-axes-7
+#| echo: false
+learnr2::question(
+  "Now measure why compiled reductions matter at scale. Replace the code in the working chunk to benchmark Python's built-in sum() against np.sum() across array sizes 1_000, 10_000, 50_000, 100_000, and 500_000 (averaging 10 repetitions per size with perf_counter()), printing a DataFrame with milliseconds for each method and the speedup ratio. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: fast-reductions-and-multidimensional-axes-7-answer
+#| echo: true
+rng = np.random.default_rng(42)
+sizes = [1_000, 10_000, 50_000, 100_000, 500_000]
+rows = []
+for n in sizes:
+    arr = rng.random(n)
+    t0 = perf_counter()
+    for _ in range(10):
+        sum(arr)
+    py_ms = (perf_counter() - t0) / 10 * 1000
+    t1 = perf_counter()
+    for _ in range(10):
+        np.sum(arr)
+    np_ms = (perf_counter() - t1) / 10 * 1000
+    rows.append({
+        "n": n,
+        "python_ms": round(py_ms, 3),
+        "numpy_ms": round(np_ms, 3),
+        "speedup": round(py_ms / np_ms, 1)
+    })
+pd.DataFrame(rows)
+```
+
+###
+
+Because Python's `sum()` unboxes and type-checks every array element one by one, **NumPy**'s compiled loop runs tens to over a hundred times faster once `n` reaches `50,000` or `500,000` elements.
+
+### Exercise 8
+
+Look at the benchmark table on your rendered page. Describe what this table shows.
+
+```{r}
+#| label: fast-reductions-and-multidimensional-axes-8
+#| echo: false
+learnr2::question(
+  "Look at the benchmark table on your rendered page. Describe what this table shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This table compares the average runtime in milliseconds of Python's built-in `sum()` and **NumPy**'s `np.sum()` across five array sizes from `1,000` to `500,000` numbers. Python's runtime grows roughly linearly into tens of milliseconds, while **NumPy** stays well under a millisecond and achieves a large speedup at larger array sizes.
+
+###
+
+Small arrays of `1,000` elements show a much smaller ratio because function-call dispatch overhead makes up most of **NumPy**'s sub-millisecond runtime.
+
+### Exercise 9
+
+Replace the code in the working chunk to draw a rough line plot of `python_ms` and `numpy_ms` against array size `n` on logarithmic x- and y-axes. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: fast-reductions-and-multidimensional-axes-9
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to draw a rough line plot of python_ms and numpy_ms against array size n on logarithmic x- and y-axes. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: fast-reductions-and-multidimensional-axes-9-answer
+#| echo: true
+#| fig-alt: "Log-log line plot comparing Python built-in sum runtime and NumPy sum runtime from 1,000 to 500,000 elements, showing Python taking much longer across every array size."
+rng = np.random.default_rng(42)
+sizes = [1_000, 10_000, 50_000, 100_000, 500_000]
+py_times, np_times = [], []
+for n in sizes:
+    arr = rng.random(n)
+    t0 = perf_counter()
+    for _ in range(10):
+        sum(arr)
+    py_times.append((perf_counter() - t0) / 10 * 1000)
+    t1 = perf_counter()
+    for _ in range(10):
+        np.sum(arr)
+    np_times.append((perf_counter() - t1) / 10 * 1000)
+
+fig, ax = plt.subplots(figsize=(7, 4.2))
+ax.plot(sizes, py_times, marker="o", label="Python sum()")
+ax.plot(sizes, np_times, marker="s", label="NumPy np.sum()")
+ax.set_xscale("log")
+ax.set_yscale("log")
+ax.legend()
+plt.show()
+```
+
+###
+
+On a log-log plot, vertical separation represents a multiplicative ratio, revealing at a glance how the gap between interpreted iteration and compiled C reductions widens before stabilizing at roughly two orders of magnitude.
+
+### Exercise 10
+
+Polish the graphic in that working chunk for publication: add a clear Title-Case title, a subtitle stating the main runtime takeaway, human-readable axis labels with units, a bottom caption naming the benchmark setup (`10` repetitions per array size), a subtle grid, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: fast-reductions-and-multidimensional-axes-10
+#| echo: false
+learnr2::question(
+  "Polish the graphic in that working chunk for publication: add a clear Title-Case title, a subtitle stating the main runtime takeaway, human-readable axis labels with units, a bottom caption naming the benchmark setup (10 repetitions per array size), a subtle grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: fast-reductions-and-multidimensional-axes-10-answer
+#| echo: true
+#| fig-alt: "Finished log-log line chart of summation time in milliseconds against array length from 1,000 to 500,000 floats, showing NumPy np.sum() running roughly two orders of magnitude faster than Python built-in sum() on large arrays."
+rng = np.random.default_rng(42)
+sizes = [1_000, 10_000, 50_000, 100_000, 500_000]
+py_times, np_times = [], []
+for n in sizes:
+    arr = rng.random(n)
+    t0 = perf_counter()
+    for _ in range(10):
+        sum(arr)
+    py_times.append((perf_counter() - t0) / 10 * 1000)
+    t1 = perf_counter()
+    for _ in range(10):
+        np.sum(arr)
+    np_times.append((perf_counter() - t1) / 10 * 1000)
+
+fig, ax = plt.subplots(figsize=(7.2, 4.5))
+ax.plot(sizes, py_times, marker="o", linewidth=2, label="Built-in sum()")
+ax.plot(sizes, np_times, marker="s", linewidth=2, label="NumPy np.sum()")
+ax.set_xscale("log")
+ax.set_yscale("log")
+fig.suptitle("Summation Runtime by Array Size in Python vs. NumPy", fontsize=13, fontweight="bold", y=0.98)
+ax.set_title("Compiled NumPy reductions run nearly two orders of magnitude faster on large arrays", fontsize=9.8, color="#444444", pad=10)
+ax.set_xlabel("Array Length (number of float64 elements, log scale)")
+ax.set_ylabel("Mean Runtime per Call (ms, log scale)")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, which="major", alpha=0.3)
+ax.legend(frameon=False)
+fig.text(0.01, 0.01, "Source: Local timing benchmark (mean of 10 runs per size, seed 42)", fontsize=8.5, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Compiled C loops avoid per-element Python object unboxing. Even at half a million floats, `np.sum()` finishes in a fraction of a millisecond because SIMD vector instructions sum contiguous `float64` values without touching the Python interpreter.
+
+### Exercise 11
+
+Look at your finished runtime graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: fast-reductions-and-multidimensional-axes-11
+#| echo: false
+learnr2::question(
+  "Look at your finished runtime graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This log-log line chart plots mean runtime in milliseconds on the vertical axis against array length from `1,000` to `500,000` floats on the horizontal axis for Python's built-in `sum()` and **NumPy**'s `np.sum()`. Both curves rise with array size, and **NumPy** stays roughly two orders of magnitude faster across large arrays.
+
+###
+
+Other ecosystems use the same compiled-buffer strategy under different names, including **[PyTorch](https://pytorch.org/docs/stable/)** tensors and **[Apache Arrow](https://arrow.apache.org/docs/python/)** arrays.
+
+### Exercise 12
+
+Stage `work.qmd`, commit with the message below, and push to GitHub:
+
+```default
+Add NumPy aggregation timing comparison
+```
+
+In the bash Terminal, run `git log --oneline -3`.
+
+CP/CR.
+
+```{r}
+#| label: fast-reductions-and-multidimensional-axes-12
+#| echo: false
+learnr2::question(
+  "Stage work.qmd, commit with the message \"Add NumPy aggregation timing comparison\", and push to GitHub. In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+array-aggregations $ git log --oneline -3
+a4c8e12 Add NumPy aggregation timing comparison
+7b19d04 Initial setup with work.qmd and .gitignore
+```
+
+###
+
+Committing after each completed topic preserves a clean checkpoint before you add a second dataset and graphic to `work.qmd`.
+
+## Heights of US presidents
+
+Aggregates available in NumPy can act as summary statistics for a set of values. This section downloads the chapter's US presidential heights dataset, uncovers two quirks that a single summary number hides, and builds a finished distribution graphic.
+
+### Exercise 1
+
+Download `president_heights.csv` from `https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/array-aggregations/data/president_heights.csv` and save it as `data/president_heights.csv`. In the bash Terminal, run `ls data`.
+
+CP/CR.
+
+```{r}
+#| label: heights-of-us-presidents-1
+#| echo: false
+learnr2::question(
+  "Download president_heights.csv from https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/array-aggregations/data/president_heights.csv and save it as data/president_heights.csv. In the bash Terminal, run ls data. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+array-aggregations $ ls data
+president_heights.csv
+```
+
+###
+
+`president_heights.csv` records presidency order, name, and stature in centimeters from George Washington through Barack Obama.
+
+### Exercise 2
+
+Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that reads `data/president_heights.csv` with **pandas** and prints its shape alongside its first five and last five rows. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: heights-of-us-presidents-2
+#| echo: false
+learnr2::question(
+  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that reads data/president_heights.csv with pandas and prints its shape alongside its first five and last five rows. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: heights-of-us-presidents-2-answer
+#| echo: true
+presidents = pd.read_csv("data/president_heights.csv")
+print("Shape:", presidents.shape)
+pd.concat([presidents.head(5), presidents.tail(5)])
+```
+
+###
+
+Notice a subtle mismatch right away: Barack Obama is listed as presidency `order` `44`, yet `presidents.shape` has only `42` rows!
+
+### Exercise 3
+
+Find out which presidency numbers between `1` and `44` are missing from `data/president_heights.csv` by replacing the code in this second chunk to print the missing `order` integers and the neighboring rows from `order` `20` to `26`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: heights-of-us-presidents-3
+#| echo: false
+learnr2::question(
+  "Find out which presidency numbers between 1 and 44 are missing from data/president_heights.csv by replacing the code in this second chunk to print the missing order integers and the neighboring rows from order 20 to 26. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: heights-of-us-presidents-3-answer
+#| echo: true
+presidents = pd.read_csv("data/president_heights.csv")
+missing_orders = sorted(set(range(1, presidents["order"].max() + 1)) - set(presidents["order"]))
+print("Missing order numbers:", missing_orders)
+presidents[presidents["order"].between(20, 26)]
+```
+
+###
+
+Presidency numbers `22` and `24` both belonged to Grover Cleveland (`180` cm), the first US president to serve two non-consecutive terms, and both entries were omitted when this classic dataset was compiled. Checking row counts against ID ranges catches silent omissions before any statistic is computed.
+
+### Exercise 4
+
+Replace the code in that chunk to extract the `height(cm)` column as a **NumPy** array `heights` and print a one-row DataFrame with its mean, standard deviation, minimum, and maximum, rounding decimals to `2` places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: heights-of-us-presidents-4
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk to extract the height(cm) column as a NumPy array heights and print a one-row DataFrame with its mean, standard deviation, minimum, and maximum, rounding decimals to 2 places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: heights-of-us-presidents-4-answer
+#| echo: true
+presidents = pd.read_csv("data/president_heights.csv")
+heights = presidents["height(cm)"].to_numpy()
+pd.DataFrame({
+    "mean_cm": [round(float(heights.mean()), 2)],
+    "sd_cm": [round(float(heights.std()), 2)],
+    "min_cm": [int(heights.min())],
+    "max_cm": [int(heights.max())]
+})
+```
+
+###
+
+Note that in each case, the aggregation operation reduced the entire array to a single summarizing value, which gives us information about the distribution of values. Across the `42` recorded presidents, height averages `179.74` cm with a standard deviation of `6.93` cm and spans a `30` cm range from `163` cm to `193` cm.
+
+### Exercise 5
+
+Extend that summary table in the working chunk by adding the `25`th percentile, the median, and the `75`th percentile of `heights`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: heights-of-us-presidents-5
+#| echo: false
+learnr2::question(
+  "Extend that summary table in the working chunk by adding the 25th percentile, the median, and the 75th percentile of heights. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: heights-of-us-presidents-5-answer
+#| echo: true
+presidents = pd.read_csv("data/president_heights.csv")
+heights = presidents["height(cm)"].to_numpy()
+pd.DataFrame({
+    "statistic": ["Mean", "SD", "Min", "25th percentile", "Median", "75th percentile", "Max"],
+    "height_cm": [
+        round(float(heights.mean()), 2),
+        round(float(heights.std()), 2),
+        float(heights.min()),
+        float(np.percentile(heights, 25)),
+        float(np.median(heights)),
+        float(np.percentile(heights, 75)),
+        float(heights.max())
+    ]
+})
+```
+
+###
+
+We see that the median height of US presidents is 182 cm, or just shy of six feet. Half of all recorded presidents fall inside a narrow `8.75` cm interquartile band between `174.25` cm and `183.0` cm.
+
+### Exercise 6
+
+Look at the seven-row summary table on your rendered page. Describe what this table shows.
+
+```{r}
+#| label: heights-of-us-presidents-6
+#| echo: false
+learnr2::question(
+  "Look at the seven-row summary table on your rendered page. Describe what this table shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This table summarizes the heights in centimeters of `42` US presidents. The mean is `179.74` cm and the median is `182.0` cm, with the middle half between `174.25` cm and `183.0` cm and extremes from `163.0` cm to `193.0` cm.
+
+###
+
+Notice how close the `75`th percentile (`183.0` cm) sits to the median (`182.0` cm), indicating a tight cluster of presidents right around six feet tall.
+
+### Exercise 7
+
+Use positional index reductions (`argmin` and `argmax`) in the working chunk to look up the rows at the minimum and maximum positions of `heights`, and also filter `presidents` to every row matching the minimum or maximum height so you can check for ties. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: heights-of-us-presidents-7
+#| echo: false
+learnr2::question(
+  "Use positional index reductions (argmin and argmax) in the working chunk to look up the rows at the minimum and maximum positions of heights, and also filter presidents to every row matching the minimum or maximum height so you can check for ties. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: heights-of-us-presidents-7-answer
+#| echo: true
+presidents = pd.read_csv("data/president_heights.csv")
+heights = presidents["height(cm)"].to_numpy()
+print("argmin row:", presidents.iloc[heights.argmin()].to_dict())
+print("argmax row:", presidents.iloc[heights.argmax()].to_dict())
+presidents[presidents["height(cm)"].isin([heights.min(), heights.max()])]
+```
+
+###
+
+`heights.argmax()` returns index `15` (Abraham Lincoln at `193` cm) and stops at the first occurrence, silently skipping Lyndon B. Johnson, who tied Lincoln at `193` cm! Whenever extremes can tie, filtering on `heights == heights.max()` checks all matching records rather than just the first index.
+
+### Exercise 8
+
+Compare presidential stature across eras before plotting. Replace the code in the working chunk to split `presidents` into 18th-19th century presidencies (`order <= 25`, `23` presidents) versus 20th-21st century presidencies (`order > 25`, `19` presidents) and print each group's count, mean height, median height, and minimum height. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: heights-of-us-presidents-8
+#| echo: false
+learnr2::question(
+  "Compare presidential stature across eras before plotting. Replace the code in the working chunk to split presidents into 18th-19th century presidencies (order <= 25, 23 presidents) versus 20th-21st century presidencies (order > 25, 19 presidents) and print each group's count, mean height, median height, and minimum height. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: heights-of-us-presidents-8-answer
+#| echo: true
+presidents = pd.read_csv("data/president_heights.csv")
+(
+    presidents.assign(
+        era=np.where(presidents["order"] <= 25, "Orders 1-25 (1789-1901)", "Orders 26-44 (1901-2017)")
+    )
+    .groupby("era", as_index=False)["height(cm)"]
+    .agg(
+        count="count",
+        mean_cm=lambda s: round(float(np.mean(s)), 2),
+        median_cm="median",
+        min_cm="min"
+    )
+)
+```
+
+###
+
+Modern presidents (`order > 25`) averaged `182.47` cm with none shorter than `173` cm, whereas earlier presidents averaged `177.48` cm and included James Madison (`163` cm) and Martin Van Buren (`168` cm).
+
+### Exercise 9
+
+Replace the code in the working chunk to draw a rough histogram of all `42` presidential heights in centimeters. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: heights-of-us-presidents-9
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to draw a rough histogram of all 42 presidential heights in centimeters. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: heights-of-us-presidents-9-answer
+#| echo: true
+#| fig-alt: "Histogram of heights in centimeters for 42 US presidents, peaking sharply between 180 and 185 centimeters and spanning from 163 to 193 centimeters."
+presidents = pd.read_csv("data/president_heights.csv")
+heights = presidents["height(cm)"].to_numpy()
+
+fig, ax = plt.subplots(figsize=(7, 4.2))
+ax.hist(heights, bins=10, edgecolor="white")
+ax.set_xlabel("Height (cm)")
+ax.set_ylabel("Number of Presidents")
+plt.show()
+```
+
+###
+
+The histogram makes visible what the quartiles hinted at: a tall central mode just above `180` cm flanked by a longer lower tail down to `163` cm.
+
+### Exercise 10
+
+Improve the histogram in that working chunk into a finished graphic: use clean `3` cm bins from `162` to `195` cm, add vertical dashed lines for the `25`th percentile (`174.25` cm), median (`182.0` cm), and `75`th percentile (`183.0` cm), include a Title-Case title, a subtitle stating the central cluster and `n = 42` note (with Cleveland's omission noted in the caption), human-readable axis labels, subtle horizontal grid lines, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: heights-of-us-presidents-10
+#| echo: false
+learnr2::question(
+  "Improve the histogram in that working chunk into a finished graphic: use clean 3 cm bins from 162 to 195 cm, add vertical dashed lines for the 25th percentile (174.25 cm), median (182.0 cm), and 75th percentile (183.0 cm), include a Title-Case title, a subtitle stating the central cluster and n = 42 note (with Cleveland's omission noted in the caption), human-readable axis labels, subtle horizontal grid lines, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: heights-of-us-presidents-10-answer
+#| echo: true
+#| fig-alt: "Polished histogram of 42 US presidential heights in 3 cm bins from 162 to 195 cm with vertical reference lines at the 25th percentile (174.25 cm), median (182.0 cm), and 75th percentile (183.0 cm), showing half of all recorded presidents clustered within a 9 cm band."
+presidents = pd.read_csv("data/president_heights.csv")
+heights = presidents["height(cm)"].to_numpy()
+q25, med, q75 = np.percentile(heights, [25, 50, 75])
+
+fig, ax = plt.subplots(figsize=(7.2, 4.5))
+ax.hist(heights, bins=np.arange(162, 196, 3), color="#3b6fb6", edgecolor="white", alpha=0.9)
+ax.axvline(med, color="#c0392b", linewidth=2, linestyle="-", label=f"Median ({med:.1f} cm)")
+ax.axvline(q25, color="#555555", linewidth=1.4, linestyle="--", label=f"25th / 75th pct ({q25:.2f} / {q75:.1f} cm)")
+ax.axvline(q75, color="#555555", linewidth=1.4, linestyle="--")
+fig.suptitle("Height Distribution of US Presidents", fontsize=13, fontweight="bold", y=0.98)
+ax.set_title("Half of the 42 recorded presidents stand between 174.25 cm and 183.0 cm (median 182.0 cm)", fontsize=9.8, color="#444444", pad=10)
+ax.set_xlabel("Height (cm)")
+ax.set_ylabel("Number of Presidents")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, axis="y", alpha=0.3)
+ax.legend(frameon=False, loc="upper left")
+fig.text(0.01, 0.01, "Source: Python Data Science Handbook president_heights.csv (n = 42; orders 22 and 24 omitted)", fontsize=8.5, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Overlaying the median (`182.0` cm) and interquartile bounds (`174.25` cm and `183.0` cm) directly onto the `3` cm bins connects scalar **NumPy** reductions to the full empirical shape of the data.
+
+### Exercise 11
+
+Look at your finished presidential heights histogram in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: heights-of-us-presidents-11
+#| echo: false
+learnr2::question(
+  "Look at your finished presidential heights histogram in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This histogram shows the height distribution in centimeters for `42` US presidents in `3` cm bins from `162` to `195` cm. Most presidents cluster tightly near the median of `182.0` cm, with half falling between `174.25` cm and `183.0` cm and extremes stretching from `163` cm up to `193` cm.
+
+###
+
+Combining a histogram with quantile lines guards against symmetric-distribution assumptions when an upper or lower tail is skewed.
+
+## Summary
+
+This tutorial covered [Aggregations: Min, Max, and Everything In Between](https://jakevdp.github.io/PythonDataScienceHandbook/02.04-computation-on-arrays-aggregates.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **NumPy** computes fast array-wide and axis-wise summary statistics in compiled code, how `NaN`-safe functions handle missing values, and how quantiles and histograms summarize real measurements in **pandas** and **Matplotlib**.
+
+For further reading, consult the [NumPy Statistics Reference](https://numpy.org/doc/stable/reference/routines.statistics.html) for the full catalog of order, quantile, and `NaN`-safe routines, and the [NumPy Broadcasting and Reductions User Guide](https://numpy.org/doc/stable/user/basics.indexing.html) for working across higher-dimensional arrays.
+
+Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
+
+### Exercise 1
+
+Render `work.qmd` one last time and inspect `work.html` in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub.
+
+Open your `array-aggregations` repo on GitHub, click `work.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render work.qmd one last time and inspect work.html in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub. Open your array-aggregations repo on GitHub, click work.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-username/array-aggregations/blob/main/work.qmd
+```
+
+###
+
+Linking directly to `work.qmd` on GitHub records the complete reproducible source behind both graphics.
+
+### Exercise 2
+
+Publish `work.qmd` to GitHub Pages by running this command in the bash Terminal:
+
+```bash
+quarto publish gh-pages work.qmd
+```
+
+Paste the published URL of your page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish work.qmd to GitHub Pages by running quarto publish gh-pages work.qmd in the bash Terminal. Paste the published URL of your page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-username.github.io/array-aggregations/work.html
+```
+
+###
+
+Publishing `work.qmd` turns your **NumPy** benchmark and presidential-height analysis into a standalone web report anyone can read without running Python.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "array-aggregations")
+```

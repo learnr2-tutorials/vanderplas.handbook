@@ -1,0 +1,1 @@
+Seattle2014.csv: Daily 2014 NOAA GHCN meteorological observations at Seattle-Tacoma International Airport (365 rows), from jakevdp/PythonDataScienceHandbook/notebooks/data/Seattle2014.csv (public domain / MIT).

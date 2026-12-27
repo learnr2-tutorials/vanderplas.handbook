@@ -1,0 +1,1 @@
+FremontBridge.csv.gz: Hourly east- and west-sidewalk bicycle counts on Seattle Fremont Bridge (2012-2019, 147,278 rows) from City of Seattle Open Data Portal via jakevdp/bicycle-data (public domain), gzip-compressed.

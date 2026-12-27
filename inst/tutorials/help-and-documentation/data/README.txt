@@ -1,0 +1,1 @@
+penguins.csv: Palmer Archipelago (Antarctica) penguin measurements (344 rows, 7 columns) collected by Dr. Kristen Gorman and the Palmer Station, Antarctica LTER, distributed via mwaskom/seaborn-data (CC0 / public domain).

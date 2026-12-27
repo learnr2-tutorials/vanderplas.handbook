@@ -1,0 +1,1 @@
+recipes_sample.json.gz: Reproducible 3,000-line random sample (numpy default_rng(42)) of OpenRecipes JSON-lines dump from jakevdp/open-recipe-data/recipeitems.json.gz used in Chapter 3.10 of Python Data Science Handbook (CC BY 3.0 / MIT).

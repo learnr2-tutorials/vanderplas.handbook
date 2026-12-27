@@ -1,0 +1,31 @@
+# R
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+.Renviron
+
+# R CMD check / build artifacts
+*.Rcheck/
+*.tar.gz
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# pkgdown output
+docs/
+
+# Quarto
+**/.quarto/
+**/*_files/
+**/*_cache/
+inst/tutorials/*/_extensions/
+
+# OS
+.DS_Store
+
+# All HTML files
+**/*.html
+!inst/tutorials/*/data/*.html

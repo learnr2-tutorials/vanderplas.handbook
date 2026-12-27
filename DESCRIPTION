@@ -1,0 +1,39 @@
+Package: vanderplas.handbook
+Title: Tutorials for Python Data Science Handbook
+Version: 0.1.0
+Authors@R:
+    c(
+    person(given = "David",
+           family = "Kane",
+           role = c("aut", "cre", "cph"),
+           email = "dave.kane@gmail.com",
+           comment = c(ORCID = "0000-0002-6660-3934")))
+Description: Collection of tutorials, one per substantive chapter notebook,
+    accompanying 'Python Data Science Handbook' by Jake VanderPlas. Students
+    work through IPython and Jupyter workflows, NumPy array computation,
+    pandas data manipulation, Matplotlib and Seaborn visualization, and
+    Scikit-Learn machine learning in Python, using AI to build an analysis in
+    their own Quarto document. Built with the 'learnr2' package.
+Depends: R (>= 4.1.0)
+License: MIT + file LICENSE
+Copyright: See file inst/COPYRIGHTS for the sentences and figures from
+    'Python Data Science Handbook', which are under CC BY-NC-ND 3.0 US and
+    may not be used commercially or shared in altered form.
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Config/testthat/edition: 3
+BugReports: https://github.com/learnr2-tutorials/vanderplas.handbook/issues
+URL: https://learnr2-tutorials.github.io/vanderplas.handbook/, https://github.com/learnr2-tutorials/vanderplas.handbook
+Imports:
+    learnr2
+Suggests:
+    knitr,
+    quarto,
+    reticulate,
+    rmarkdown,
+    testthat
+SystemRequirements: Quarto command line tool
+    (https://github.com/quarto-dev/quarto-cli); Python (>= 3.10) with numpy,
+    pandas, matplotlib, seaborn, scikit-learn, scipy, scikit-image, and
+    jupyter.
+Config/roxygen2/version: 8.1.2

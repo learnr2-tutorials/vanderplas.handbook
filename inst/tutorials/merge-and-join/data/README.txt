@@ -1,0 +1,1 @@
+state-abbrevs.csv, state-areas.csv, state-population.csv: US state abbreviations, total areas (sq. mi.), and historical Census population totals by age group (1990-2013), from jakevdp/data-USstates and jakevdp/PythonDataScienceHandbook/notebooks/data/ (public domain / CC0).
