@@ -1,0 +1,1387 @@
+---
+title: "Profiling and Timing Code"
+subtitle: "Benchmarking execution speed, function call bottlenecks, memory overhead, and algorithmic scaling in Python."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 7
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(out.width = "90%")
+library(reticulate)
+```
+
+```{python}
+#| label: setup-py
+#| include: false
+import cProfile
+import pstats
+import sys
+import timeit
+from time import perf_counter
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Profiling and Timing Code](https://jakevdp.github.io/PythonDataScienceHandbook/01.07-timing-and-profiling.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[IPython](https://ipython.readthedocs.io/en/stable/)** magic commands and Python's standard timing, `cProfile`, and memory tools pinpoint execution bottlenecks, and how **[NumPy](https://numpy.org/doc/stable/)**, **[pandas](https://pandas.pydata.org/docs/)**, and **[Matplotlib](https://matplotlib.org/stable/)** quantify and visualize algorithmic scaling. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `timing-and-profiling`. If you are not, create one and then connect to it.
+
+Create a new file, `work.qmd`, with the title `"Profiling and Timing Code"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render work.qmd
+```
+
+Open `work.html` with Live Server (right-click it in the Explorer -> **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `work_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named timing-and-profiling. If you are not, create one and then connect to it. Create a new file, work.qmd, with the title \"Profiling and Timing Code\" and your name as the author. In a bash Terminal, render it: quarto render work.qmd Open work.html with Live Server (right-click it in the Explorer -> Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with work_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+work_files
+```
+
+###
+
+In the process of developing code and creating data processing pipelines, there are often trade-offs you can make between various implementations. Ignoring `work_files` keeps Quarto's generated HTML support folder out of version control while you iterate on `work.qmd`.
+
+### Exercise 2
+
+Add a Python code chunk to `work.qmd` that imports `cProfile`, `pstats`, `sys`, `timeit`, `perf_counter` from `time`, `numpy as np`, `pandas as pd`, and `matplotlib.pyplot as plt`. Add `execute: echo: false` to the YAML header so code stays hidden in `work.html`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a Python code chunk to work.qmd that imports cProfile, pstats, sys, timeit, perf_counter from time, numpy as np, pandas as pd, and matplotlib.pyplot as plt. Add execute: echo: false to the YAML header so code stays hidden in work.html. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+import cProfile
+import pstats
+import sys
+import timeit
+from time import perf_counter
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+```
+
+###
+
+But once you have your code working, it can be useful to dig into its efficiency a bit. Python's built-in `timeit`, `cProfile`, `pstats`, and `sys` modules expose the exact measurement engines behind **IPython**'s `%timeit`, `%time`, `%prun`, and `%memit` magics so benchmarks render reproducibly inside Quarto documents.
+
+## Profiling functions and memory in context
+
+A program is made up of many single statements, and sometimes timing these statements in context is more important than timing them on their own. This section compares single-shot and repeated micro-benchmarks, profiles the chapter's nested `sum_of_lists()` workload with `cProfile` and `pstats`, inspects list memory overhead, and plots where runtime goes.
+
+### Exercise 1
+
+Add a new Python code chunk to `work.qmd` that measures `sum(range(100))` once with a high-resolution wall-clock timer and compares that against the per-call average across `10,000` repetitions using `timeit`, displaying both microsecond values (rounded to `2` decimal places) in a one-row DataFrame. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: profiling-functions-and-memory-in-context-1
+#| echo: false
+learnr2::question(
+  "Add a new Python code chunk to work.qmd that measures sum(range(100)) once with a high-resolution wall-clock timer and compares that against the per-call average across 10,000 repetitions using timeit, displaying both microsecond values (rounded to 2 decimal places) in a one-row DataFrame. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: profiling-functions-and-memory-in-context-1-answer
+#| echo: true
+t0 = perf_counter()
+sum(range(100))
+single_us = (perf_counter() - t0) * 1e6
+mean_us = timeit.timeit("sum(range(100))", number=10_000) / 10_000 * 1e6
+
+pd.DataFrame({
+    "single_call_us": [round(single_us, 2)],
+    "timeit_mean_us": [round(mean_us, 2)]
+})
+```
+
+###
+
+Note that because this operation is so fast, `%timeit` automatically does a large number of repetitions. Disabling background garbage collection and averaging across `10,000` runs filters out single-call clock overhead that inflates a lone `perf_counter()` reading.
+
+### Exercise 2
+
+Repeating a statement backfires when the code mutates its input in place. Replace the code in that working chunk to generate `50,000` random floats (`seed 42`) as a Python list and display a three-row DataFrame comparing the runtime in milliseconds (rounded to `3` decimal places) of sorting an unsorted copy once, sorting that already-sorted list once, and averaging `100` repeated in-place sorts on the same list. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: profiling-functions-and-memory-in-context-2
+#| echo: false
+learnr2::question(
+  "Repeating a statement backfires when the code mutates its input in place. Replace the code in that working chunk to generate 50,000 random floats (seed 42) as a Python list and display a three-row DataFrame comparing the runtime in milliseconds (rounded to 3 decimal places) of sorting an unsorted copy once, sorting that already-sorted list once, and averaging 100 repeated in-place sorts on the same list. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: profiling-functions-and-memory-in-context-2-answer
+#| echo: true
+rng = np.random.default_rng(42)
+raw = rng.random(50_000).tolist()
+
+fresh = raw.copy()
+t0 = perf_counter()
+fresh.sort()
+unsorted_ms = (perf_counter() - t0) * 1000
+
+t1 = perf_counter()
+fresh.sort()
+presorted_ms = (perf_counter() - t1) * 1000
+
+rep = raw.copy()
+repeated_ms = timeit.timeit(lambda: rep.sort(), number=100) / 100 * 1000
+
+pd.DataFrame({
+    "case": ["Single unsorted sort", "Single pre-sorted sort", "100x repeated sort mean"],
+    "runtime_ms": [round(unsorted_ms, 3), round(presorted_ms, 3), round(repeated_ms, 3)]
+})
+```
+
+###
+
+Sometimes repeating an operation is not the best option. Because the first `.sort()` call orders the `50,000` floats in place, the remaining `99` repetitions only scan an already-sorted list via Python's Timsort and understate true sorting time by more than an order of magnitude.
+
+### Exercise 3
+
+Now implement the chapter's `sum_of_lists(n)` workload, which loops `i` across `0` through `4`, constructs `[j ^ (j >> i) for j in range(n)]`, and adds each list's sum to a running total. Replace the code in the working chunk to evaluate `sum_of_lists(n)` at `10`, `100`, `1_000`, `10_000`, and `50_000` and return those exact totals in a five-row DataFrame. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: profiling-functions-and-memory-in-context-3
+#| echo: false
+learnr2::question(
+  "Now implement the chapter's sum_of_lists(n) workload, which loops i across 0 through 4, constructs [j ^ (j >> i) for j in range(n)], and adds each list's sum to a running total. Replace the code in the working chunk to evaluate sum_of_lists(n) at 10, 100, 1_000, 10_000, and 50_000 and return those exact totals in a five-row DataFrame. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: profiling-functions-and-memory-in-context-3-answer
+#| echo: true
+def sum_of_lists(n):
+    total = 0
+    for i in range(5):
+        L = [j ^ (j >> i) for j in range(n)]
+        total += sum(L)
+    return total
+
+sizes = [10, 100, 1_000, 10_000, 50_000]
+pd.DataFrame({
+    "n": sizes,
+    "total": [sum_of_lists(n) for n in sizes]
+})
+```
+
+###
+
+The deterministic sums grow roughly quadratically with `n`, climbing from `192` at `n = 10` to `211,713,248` at `n = 10,000` and `5,279,697,760` at `n = 50,000`. Checking these exact outputs gives you a reference invariant before changing any code for speed.
+
+### Exercise 4
+
+Profile `sum_of_lists(100_000)` using Python's deterministic profiler (the engine behind **IPython**'s `%prun` magic). Replace the code in the working chunk to capture call counts, self time (`tottime_ms`), and cumulative time (`cumtime_ms`) for `sum_of_lists(100_000)` in a DataFrame sorted from largest to smallest cumulative time, omitting the profiler's own `disable` hook. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: profiling-functions-and-memory-in-context-4
+#| echo: false
+learnr2::question(
+  "Profile sum_of_lists(100_000) using Python's deterministic profiler (the engine behind IPython's %prun magic). Replace the code in the working chunk to capture call counts, self time (tottime_ms), and cumulative time (cumtime_ms) for sum_of_lists(100_000) in a DataFrame sorted from largest to smallest cumulative time, omitting the profiler's own disable hook. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: profiling-functions-and-memory-in-context-4-answer
+#| echo: true
+def sum_of_lists(n):
+    total = 0
+    for i in range(5):
+        L = [j ^ (j >> i) for j in range(n)]
+        total += sum(L)
+    return total
+
+pr = cProfile.Profile()
+pr.enable()
+sum_of_lists(100_000)
+pr.disable()
+
+rows = [
+    {
+        "function": func[2],
+        "ncalls": nc,
+        "tottime_ms": round(tt * 1000, 2),
+        "cumtime_ms": round(ct * 1000, 2),
+    }
+    for func, (_, nc, tt, ct, _) in pstats.Stats(pr).stats.items()
+    if "disable" not in func[2]
+]
+pd.DataFrame(rows).sort_values("cumtime_ms", ascending=False).reset_index(drop=True)
+```
+
+###
+
+The function-by-function profiling of `%prun` is useful, but sometimes it's more convenient to have a line-by-line profile report. Because Python 3.12+ inlines list comprehensions (`PEP 709`) directly into the enclosing function rather than creating a separate `<listcomp>` frame, `sum_of_lists()` absorbs over `90%` of cumulative time in `1` call while the `5` calls to built-in `sum()` take under `10%`.
+
+### Exercise 5
+
+When an external line profiler (`%lprun`) is unavailable, factoring inner operations into small helper functions lets `cProfile` isolate each stage. Replace the code in the working chunk to split the `n = 50,000` workload into separate helpers for single-value XOR (`j ^ (j >> shift)`), list construction, maximum lookup, and pass-summary string formatting inside an outer driver function, returning a DataFrame of `function`, `ncalls`, `tottime_ms`, `cumtime_ms`, and `cum_pct` sorted by cumulative time. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: profiling-functions-and-memory-in-context-5
+#| echo: false
+learnr2::question(
+  "When an external line profiler (%lprun) is unavailable, factoring inner operations into small helper functions lets cProfile isolate each stage. Replace the code in the working chunk to split the n = 50,000 workload into separate helpers for single-value XOR (j ^ (j >> shift)), list construction, maximum lookup, and pass-summary string formatting inside an outer driver function, returning a DataFrame of function, ncalls, tottime_ms, cumtime_ms, and cum_pct sorted by cumulative time. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: profiling-functions-and-memory-in-context-5-answer
+#| echo: true
+def xor_shift_value(j, shift):
+    return j ^ (j >> shift)
+
+def build_xor_list(n, shift):
+    return [xor_shift_value(j, shift) for j in range(n)]
+
+def max_entry(values):
+    return max(values)
+
+def format_pass_label(shift, subtotal, peak):
+    return f"shift={shift}: sum={subtotal}, max={peak}"
+
+def sum_of_lists_detailed(n):
+    total = 0
+    labels = []
+    for i in range(5):
+        L = build_xor_list(n, i)
+        subtotal = sum(L)
+        peak = max_entry(L)
+        labels.append(format_pass_label(i, subtotal, peak))
+        total += subtotal
+    return total, labels
+
+pr = cProfile.Profile()
+pr.enable()
+sum_of_lists_detailed(50_000)
+pr.disable()
+
+raw_stats = pstats.Stats(pr).stats
+top_ct = max(ct for _, (_, _, _, ct, _) in raw_stats.items())
+rows = [
+    {
+        "function": func[2],
+        "ncalls": nc,
+        "tottime_ms": round(tt * 1000, 2),
+        "cumtime_ms": round(ct * 1000, 2),
+        "cum_pct": round(ct / top_ct * 100, 1),
+    }
+    for func, (_, nc, tt, ct, _) in raw_stats.items()
+    if "disable" not in func[2]
+]
+pd.DataFrame(rows).sort_values("cumtime_ms", ascending=False).reset_index(drop=True)
+```
+
+###
+
+`build_xor_list()` accounts for over `90%` of cumulative runtime across its `5` calls and dispatches `250,000` calls to `xor_shift_value()`, whereas `5` calls each to `max()`, `sum()`, string formatting, and `list.append()` together take under `10%`.
+
+### Exercise 6
+
+Look at the `cProfile` summary table on your rendered page. Explain the difference between `tottime_ms` and `cumtime_ms`, and state which inner operation dominates runtime.
+
+```{r}
+#| label: profiling-functions-and-memory-in-context-6
+#| echo: false
+learnr2::question(
+  "Look at the cProfile summary table on your rendered page. Explain the difference between tottime_ms and cumtime_ms, and state which inner operation dominates runtime.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+Self time (`tottime_ms`) counts only execution inside a function's own body excluding subcalls, whereas cumulative time (`cumtime_ms`) includes all time spent in functions it calls. Here the outer driver spans `100%` of cumulative time with almost zero self time, while `build_xor_list()` and its `250,000` inner `xor_shift_value()` calls consume over `90%` of total runtime.
+
+###
+
+By Amdahl's law, even making `format_pass_label()` and `sum()` infinitely fast would trim less than `5%` off overall runtime because list construction holds the bottleneck.
+
+### Exercise 7
+
+Test what happens when you eliminate those `250,000` inner Python function calls while keeping every other helper identical. Replace the code in the working chunk to profile both the nested `xor_shift_value()` version and an inlined version that computes `j ^ (j >> shift)` directly inside `build_xor_list()` at `n = 50_000`, displaying each version's exact `total`, profiler `total_calls`, and `runtime_ms` in a two-row DataFrame. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: profiling-functions-and-memory-in-context-7
+#| echo: false
+learnr2::question(
+  "Test what happens when you eliminate those 250,000 inner Python function calls while keeping every other helper identical. Replace the code in the working chunk to profile both the nested xor_shift_value() version and an inlined version that computes j ^ (j >> shift) directly inside build_xor_list() at n = 50_000, displaying each version's exact total, profiler total_calls, and runtime_ms in a two-row DataFrame. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: profiling-functions-and-memory-in-context-7-answer
+#| echo: true
+def xor_shift_value(j, shift):
+    return j ^ (j >> shift)
+
+def max_entry(values):
+    return max(values)
+
+def format_pass_label(shift, subtotal, peak):
+    return f"shift={shift}: sum={subtotal}, max={peak}"
+
+def run_nested(n):
+    def build_list(m, s):
+        return [xor_shift_value(j, s) for j in range(m)]
+    total = 0
+    for i in range(5):
+        L = build_list(n, i)
+        subtotal = sum(L)
+        format_pass_label(i, subtotal, max_entry(L))
+        total += subtotal
+    return total
+
+def run_inlined(n):
+    def build_list(m, s):
+        return [j ^ (j >> s) for j in range(m)]
+    total = 0
+    for i in range(5):
+        L = build_list(n, i)
+        subtotal = sum(L)
+        format_pass_label(i, subtotal, max_entry(L))
+        total += subtotal
+    return total
+
+comparison = []
+for name, fn in [("Nested helper call", run_nested), ("Inlined XOR expression", run_inlined)]:
+    pr = cProfile.Profile()
+    pr.enable()
+    ans = fn(50_000)
+    pr.disable()
+    st = pstats.Stats(pr)
+    comparison.append({
+        "version": name,
+        "total": ans,
+        "total_calls": st.total_calls,
+        "runtime_ms": round(st.total_tt * 1000, 2),
+    })
+pd.DataFrame(comparison)
+```
+
+###
+
+Removing the inner call overhead drops `total_calls` by `250,000` (from `250,027` down to `27`) while preserving the exact `5,279,697,760` result and cutting runtime to roughly a third.
+
+### Exercise 8
+
+Now examine memory overhead (the concept behind **IPython**'s `%memit` magic) on a single `100,000`-integer XOR list `L = [j ^ (j >> 1) for j in range(100_000)]` compared with `np.array(L, dtype=np.int64)`. Replace the code in the working chunk to compute a four-row DataFrame reporting kilobytes (`bytes / 1024`, rounded to `1` decimal place) for the shallow list pointer buffer (`sys.getsizeof(L)`), all `100,000` boxed Python `int` objects, their combined list footprint, and the contiguous **NumPy** `int64` array. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: profiling-functions-and-memory-in-context-8
+#| echo: false
+learnr2::question(
+  "Now examine memory overhead (the concept behind IPython's %memit magic) on a single 100,000-integer XOR list L = [j ^ (j >> 1) for j in range(100_000)] compared with np.array(L, dtype=np.int64). Replace the code in the working chunk to compute a four-row DataFrame reporting kilobytes (bytes / 1024, rounded to 1 decimal place) for the shallow list pointer buffer (sys.getsizeof(L)), all 100,000 boxed Python int objects, their combined list footprint, and the contiguous NumPy int64 array. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: profiling-functions-and-memory-in-context-8-answer
+#| echo: true
+L = [j ^ (j >> 1) for j in range(100_000)]
+arr = np.array(L, dtype=np.int64)
+
+shallow_kb = sys.getsizeof(L) / 1024
+boxed_kb = sum(sys.getsizeof(x) for x in L) / 1024
+
+pd.DataFrame({
+    "component": [
+        "Shallow list pointers",
+        "100,000 boxed ints",
+        "Combined Python list",
+        "NumPy int64 array",
+    ],
+    "kilobytes": [
+        round(shallow_kb, 1),
+        round(boxed_kb, 1),
+        round(shallow_kb + boxed_kb, 1),
+        round(sys.getsizeof(arr) / 1024, 1),
+    ]
+})
+```
+
+###
+
+Another aspect of profiling is the amount of memory an operation uses. Calling `sys.getsizeof(L)` reports only `782.2` KB for the `8`-byte pointer array, hiding `2,734.4` KB of `28`-byte Python `int` objects that bring the true list total to `3,516.6` KB—`4.5` times the `781.4` KB **NumPy** `int64` buffer.
+
+### Exercise 9
+
+Check how releasing intermediate lists per iteration (`del L`, as in the chapter's `%mprun` demo) lowers peak live allocation across `5` passes at `n = 100,000`. Replace the code in the working chunk to compare deep list megabytes (`bytes / 1024**2`, rounded to `2` decimal places) when retaining all `5` lists simultaneously inside an outer list versus holding only a single pass's list `L` at a time. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: profiling-functions-and-memory-in-context-9
+#| echo: false
+learnr2::question(
+  "Check how releasing intermediate lists per iteration (del L, as in the chapter's %mprun demo) lowers peak live allocation across 5 passes at n = 100,000. Replace the code in the working chunk to compare deep list megabytes (bytes / 1024**2, rounded to 2 decimal places) when retaining all 5 lists simultaneously inside an outer list versus holding only a single pass's list L at a time. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: profiling-functions-and-memory-in-context-9-answer
+#| echo: true
+def deep_list_bytes(lst):
+    return sys.getsizeof(lst) + sum(sys.getsizeof(x) for x in lst)
+
+all_five = [[j ^ (j >> i) for j in range(100_000)] for i in range(5)]
+retained_mb = (sys.getsizeof(all_five) + sum(deep_list_bytes(sub) for sub in all_five)) / (1024 ** 2)
+single_pass_mb = max(deep_list_bytes([j ^ (j >> i) for j in range(100_000)]) for i in range(5)) / (1024 ** 2)
+
+pd.DataFrame({
+    "strategy": ["Retain all 5 lists", "Release L each pass (del L)"],
+    "peak_list_mb": [round(retained_mb, 2), round(single_pass_mb, 2)]
+})
+```
+
+###
+
+Keeping all `5` lists alive consumes `17.17` MB of pointers and boxed integers simultaneously, whereas reducing and discarding each pass caps peak list memory fivefold lower at `3.43` MB.
+
+### Exercise 10
+
+Return to the `cProfile` profile of the six-function `sum_of_lists_detailed(50_000)` pipeline and visualize its runtime distribution. Replace the code in the working chunk to draw a rough horizontal bar chart comparing cumulative time and self time in milliseconds across the six main profiled functions. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: profiling-functions-and-memory-in-context-10
+#| echo: false
+learnr2::question(
+  "Return to the cProfile profile of the six-function sum_of_lists_detailed(50_000) pipeline and visualize its runtime distribution. Replace the code in the working chunk to draw a rough horizontal bar chart comparing cumulative time and self time in milliseconds across the six main profiled functions. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: profiling-functions-and-memory-in-context-10-answer
+#| echo: true
+#| fig-alt: "Rough horizontal grouped bar chart of cumulative time and self time in milliseconds for six functions in sum_of_lists_detailed(50,000), showing build_xor_list and xor_shift_value dominating execution."
+def xor_shift_value(j, shift):
+    return j ^ (j >> shift)
+
+def build_xor_list(n, shift):
+    return [xor_shift_value(j, shift) for j in range(n)]
+
+def max_entry(values):
+    return max(values)
+
+def format_pass_label(shift, subtotal, peak):
+    return f"shift={shift}: sum={subtotal}, max={peak}"
+
+def sum_of_lists_detailed(n):
+    total = 0
+    labels = []
+    for i in range(5):
+        L = build_xor_list(n, i)
+        subtotal = sum(L)
+        peak = max_entry(L)
+        labels.append(format_pass_label(i, subtotal, peak))
+        total += subtotal
+    return total, labels
+
+pr = cProfile.Profile()
+pr.enable()
+sum_of_lists_detailed(50_000)
+pr.disable()
+
+keep = {
+    "sum_of_lists_detailed",
+    "build_xor_list",
+    "xor_shift_value",
+    "max_entry",
+    "<built-in method builtins.max>",
+    "<built-in method builtins.sum>",
+}
+rows = [
+    {"fn": func[2], "self_ms": tt * 1000, "cum_ms": ct * 1000}
+    for func, (_, _, tt, ct, _) in pstats.Stats(pr).stats.items()
+    if func[2] in keep
+]
+df_prof = pd.DataFrame(rows).sort_values("cum_ms", ascending=True)
+
+fig, ax = plt.subplots(figsize=(7, 4.2))
+y = np.arange(len(df_prof))
+ax.barh(y + 0.18, df_prof["cum_ms"], height=0.35, label="Cumulative (ms)")
+ax.barh(y - 0.18, df_prof["self_ms"], height=0.35, label="Self (ms)")
+ax.set_yticks(y)
+ax.set_yticklabels(df_prof["fn"])
+ax.legend()
+plt.show()
+```
+
+###
+
+Placing cumulative and self bars side by side separates pure orchestrators like `sum_of_lists_detailed()`, whose bar is almost entirely delegated subcalls, from leaf functions like `xor_shift_value()`, whose two bars have identical length.
+
+### Exercise 11
+
+Polish the profiling chart in that working chunk for publication: format readable function labels that include exact call counts (such as `build_xor_list() (5 calls)` and `xor_shift_value() (250,000 calls)`), add a Title-Case title, a concise subtitle stating the `>90%` list-construction takeaway, human-readable axis labels with units (`ms`), a bottom `Source:` caption naming `cProfile` at `n = 50,000`, a light vertical grid, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: profiling-functions-and-memory-in-context-11
+#| echo: false
+learnr2::question(
+  "Polish the profiling chart in that working chunk for publication: format readable function labels that include exact call counts (such as build_xor_list() (5 calls) and xor_shift_value() (250,000 calls)), add a Title-Case title, a concise subtitle stating the >90% list-construction takeaway, human-readable axis labels with units (ms), a bottom Source: caption naming cProfile at n = 50,000, a light vertical grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: profiling-functions-and-memory-in-context-11-answer
+#| echo: true
+#| fig-alt: "Polished horizontal grouped bar chart of cumulative and self execution time in milliseconds across six profiled functions in sum_of_lists_detailed(50,000), showing build_xor_list() (5 calls) and xor_shift_value() (250,000 calls) consuming over 90% of cumulative runtime while built-in max() and sum() stay near a few milliseconds."
+def xor_shift_value(j, shift):
+    return j ^ (j >> shift)
+
+def build_xor_list(n, shift):
+    return [xor_shift_value(j, shift) for j in range(n)]
+
+def max_entry(values):
+    return max(values)
+
+def format_pass_label(shift, subtotal, peak):
+    return f"shift={shift}: sum={subtotal}, max={peak}"
+
+def sum_of_lists_detailed(n):
+    total = 0
+    labels = []
+    for i in range(5):
+        L = build_xor_list(n, i)
+        subtotal = sum(L)
+        peak = max_entry(L)
+        labels.append(format_pass_label(i, subtotal, peak))
+        total += subtotal
+    return total, labels
+
+pr = cProfile.Profile()
+pr.enable()
+sum_of_lists_detailed(50_000)
+pr.disable()
+
+label_map = {
+    "sum_of_lists_detailed": "sum_of_lists_detailed()",
+    "build_xor_list": "build_xor_list()",
+    "xor_shift_value": "xor_shift_value()",
+    "max_entry": "max_entry()",
+    "<built-in method builtins.max>": "Built-in max()",
+    "<built-in method builtins.sum>": "Built-in sum()",
+}
+rows = []
+for func, (_, nc, tt, ct, _) in pstats.Stats(pr).stats.items():
+    raw_name = func[2]
+    if raw_name in label_map:
+        call_txt = "1 call" if nc == 1 else f"{nc:,} calls"
+        rows.append({
+            "label": f"{label_map[raw_name]} ({call_txt})",
+            "self_ms": tt * 1000,
+            "cum_ms": ct * 1000,
+        })
+df_plot = pd.DataFrame(rows).sort_values("cum_ms", ascending=True).reset_index(drop=True)
+
+fig, ax = plt.subplots(figsize=(7.5, 4.6))
+y = np.arange(len(df_plot))
+h = 0.36
+ax.barh(y + h / 2, df_plot["cum_ms"], height=h, color="#2b5c8f", label="Cumulative Time (includes subcalls)")
+ax.barh(y - h / 2, df_plot["self_ms"], height=h, color="#e07b39", label="Self Time (function body only)")
+ax.set_yticks(y)
+ax.set_yticklabels(df_plot["label"])
+fig.suptitle("Function Runtime Breakdown of sum_of_lists_detailed()", fontsize=13, fontweight="bold", y=0.98)
+ax.set_title("List construction and 250,000 inner calls take over 90% of runtime", fontsize=9.6, color="#444444", pad=10)
+ax.set_xlabel("Execution Time (ms)")
+ax.set_ylabel("Profiled Function (with call count)")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, axis="x", alpha=0.3)
+ax.legend(frameon=False, loc="lower right")
+fig.text(0.01, 0.01, "Source: Python cProfile deterministic profile (n = 50,000 across 5 shift passes)", fontsize=8.5, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Including call counts right on the y-axis labels makes the cause of the bottleneck unmistakable: `250,000` interpreted Python calls and five `50,000`-element list allocations dwarf five compiled C passes through `max()` and `sum()`.
+
+### Exercise 12
+
+Look at your finished `cProfile` breakdown graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: profiling-functions-and-memory-in-context-12
+#| echo: false
+learnr2::question(
+  "Look at your finished cProfile breakdown graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This horizontal grouped bar chart compares cumulative time and self time in milliseconds across six functions profiled during `sum_of_lists_detailed(50_000)`. The outer wrapper spans `100%` of cumulative time with almost zero self time, while `build_xor_list()` (`5` calls) and `xor_shift_value()` (`250,000` calls) account for over `90%` of total runtime compared with just a few milliseconds for built-in `max()` and `sum()`.
+
+###
+
+For deeply nested call graphs, **[SnakeViz](https://jiffyclub.github.io/snakeviz/)** renders saved `pstats` profiles as interactive browser icicle plots where bar width encodes cumulative time.
+
+### Exercise 13
+
+Stage `work.qmd`, commit with the message below, and push to GitHub:
+
+```default
+Add cProfile runtime breakdown for sum_of_lists
+```
+
+In the bash Terminal, run `git log --oneline -3`.
+
+CP/CR.
+
+```{r}
+#| label: profiling-functions-and-memory-in-context-13
+#| echo: false
+learnr2::question(
+  "Stage work.qmd, commit with the message \"Add cProfile runtime breakdown for sum_of_lists\", and push to GitHub. In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+timing-and-profiling $ git log --oneline -3
+c81d4f2 Add cProfile runtime breakdown for sum_of_lists
+3e90a1b Initial setup with work.qmd and .gitignore
+```
+
+###
+
+Committing after completing your first finished graphic creates a clean checkpoint before you add scaling benchmarks in a second chunk.
+
+## Scaling benchmarks for lookups and vectorization
+
+Profiling a single `n` locates the slowest function, while benchmarking across orders of magnitude shows how an implementation scales as inputs grow. This section compares `O(n)` list scans against `O(1)` hash-set lookups and pure-Python loops against **NumPy** vectorization, checks conversion and integer-overflow traps, and builds a log-scale scaling chart.
+
+### Exercise 1
+
+Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that builds `list(range(50_000))` and `set(range(50_000))`, draws `100` random query integers on `[0, 100_000)` (`seed 42`), verifies both containers find the exact same hit count, and displays a one-row DataFrame with `hits`, `list_100q_ms`, `set_100q_ms`, and `speedup`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: scaling-benchmarks-for-lookups-and-vectorization-1
+#| echo: false
+learnr2::question(
+  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that builds list(range(50_000)) and set(range(50_000)), draws 100 random query integers on [0, 100_000) (seed 42), verifies both containers find the exact same hit count, and displays a one-row DataFrame with hits, list_100q_ms, set_100q_ms, and speedup. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: scaling-benchmarks-for-lookups-and-vectorization-1-answer
+#| echo: true
+rng = np.random.default_rng(42)
+items_list = list(range(50_000))
+items_set = set(items_list)
+queries = rng.integers(0, 100_000, size=100).tolist()
+
+hits = sum(q in items_list for q in queries)
+assert hits == sum(q in items_set for q in queries)
+
+list_ms = timeit.timeit(lambda: [q in items_list for q in queries], number=3) / 3 * 1000
+set_ms = timeit.timeit(lambda: [q in items_set for q in queries], number=50) / 50 * 1000
+
+pd.DataFrame({
+    "hits": [hits],
+    "list_100q_ms": [round(list_ms, 3)],
+    "set_100q_ms": [round(set_ms, 4)],
+    "speedup": [round(list_ms / set_ms, 1)]
+})
+```
+
+###
+
+Both containers find `48` hits out of `100` queries, yet scanning `items_list` linearly across `52` misses and `48` partial scans takes tens of milliseconds while `items_set` resolves all `100` hash probes in a few microseconds—thousands of times faster.
+
+### Exercise 2
+
+Converting a `list` into a `set` is not free: Python must hash all `50,000` elements and allocate an open-addressed hash table. Replace the code in this second chunk to measure `set(items_list)` construction time in milliseconds alongside single-lookup times and container sizes (`sys.getsizeof()` in KB), reporting a five-row metric table that includes the breakeven query count where building a `set` pays off. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: scaling-benchmarks-for-lookups-and-vectorization-2
+#| echo: false
+learnr2::question(
+  "Converting a list into a set is not free: Python must hash all 50,000 elements and allocate an open-addressed hash table. Replace the code in this second chunk to measure set(items_list) construction time in milliseconds alongside single-lookup times and container sizes (sys.getsizeof() in KB), reporting a five-row metric table that includes the breakeven query count where building a set pays off. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: scaling-benchmarks-for-lookups-and-vectorization-2-answer
+#| echo: true
+rng = np.random.default_rng(42)
+items_list = list(range(50_000))
+items_set = set(items_list)
+queries = rng.integers(0, 100_000, size=100).tolist()
+
+build_ms = timeit.timeit(lambda: set(items_list), number=20) / 20 * 1000
+one_list_ms = timeit.timeit(lambda: [q in items_list for q in queries], number=3) / (3 * 100) * 1000
+one_set_ms = timeit.timeit(lambda: [q in items_set for q in queries], number=50) / (50 * 100) * 1000
+breakeven = build_ms / (one_list_ms - one_set_ms)
+
+pd.DataFrame({
+    "metric": [
+        "Build set(items_list) (ms)",
+        "Single list lookup (ms)",
+        "Breakeven query count",
+        "List container size (KB)",
+        "Set container size (KB)",
+    ],
+    "value": [
+        round(build_ms, 3),
+        round(one_list_ms, 4),
+        round(breakeven, 1),
+        round(sys.getsizeof(items_list) / 1024, 1),
+        round(sys.getsizeof(items_set) / 1024, 1),
+    ]
+})
+```
+
+###
+
+For a one-off `x in items_list` check, scanning the `390.7` KB list directly beats spending several list-scan equivalents constructing a `2,048.2` KB hash table (`5.2` times larger), whereas from roughly half a dozen lookups onward `set` wins decisively.
+
+### Exercise 3
+
+Now benchmark `50` membership queries (`seed 42` on `[0, 200_000)`) across five collection sizes: `200`, `1_000`, `5_000`, `25_000`, and `100_000`. Replace the code in the second chunk to record the best per-batch runtime from `timeit.repeat()` for `list` and `set` at each `n` and display `n`, `list_50q_ms`, `set_50q_ms`, and `speedup`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: scaling-benchmarks-for-lookups-and-vectorization-3
+#| echo: false
+learnr2::question(
+  "Now benchmark 50 membership queries (seed 42 on [0, 200_000)) across five collection sizes: 200, 1_000, 5_000, 25_000, and 100_000. Replace the code in the second chunk to record the best per-batch runtime from timeit.repeat() for list and set at each n and display n, list_50q_ms, set_50q_ms, and speedup. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: scaling-benchmarks-for-lookups-and-vectorization-3-answer
+#| echo: true
+rng = np.random.default_rng(42)
+sizes = [200, 1_000, 5_000, 25_000, 100_000]
+queries = rng.integers(0, 200_000, size=50).tolist()
+
+rows = []
+for n in sizes:
+    lst = list(range(n))
+    st_c = set(lst)
+    lms = min(timeit.repeat(lambda: [q in lst for q in queries], repeat=2, number=1)) * 1000
+    sms = min(timeit.repeat(lambda: [q in st_c for q in queries], repeat=3, number=15)) / 15 * 1000
+    rows.append({
+        "n": n,
+        "list_50q_ms": round(lms, 3),
+        "set_50q_ms": round(sms, 4),
+        "speedup": round(lms / sms, 1),
+    })
+pd.DataFrame(rows)
+```
+
+###
+
+When `n` multiplies `500`-fold from `200` to `100,000`, `list_50q_ms` climbs roughly `500`-fold from around a tenth of a millisecond into tens of milliseconds, while `set_50q_ms` stays nearly constant near `0.002` ms.
+
+### Exercise 4
+
+Turn to vectorizing the chapter's bitwise XOR calculation `sum([j ^ (j >> 1) for j in range(n)])` in **NumPy** at `n = 100_000`. Replace the code in the second chunk to verify exact agreement between pure Python and `int64` **NumPy** vectorization and check what happens if an `int32` accumulator is used instead, returning a three-row DataFrame with `implementation`, `total`, and `matches_python`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: scaling-benchmarks-for-lookups-and-vectorization-4
+#| echo: false
+learnr2::question(
+  "Turn to vectorizing the chapter's bitwise XOR calculation sum([j ^ (j >> 1) for j in range(n)]) in NumPy at n = 100_000. Replace the code in the second chunk to verify exact agreement between pure Python and int64 NumPy vectorization and check what happens if an int32 accumulator is used instead, returning a three-row DataFrame with implementation, total, and matches_python. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: scaling-benchmarks-for-lookups-and-vectorization-4-answer
+#| echo: true
+n = 100_000
+py_total = sum([j ^ (j >> 1) for j in range(n)])
+
+j32 = np.arange(n, dtype=np.int32)
+np_int32_total = int((j32 ^ (j32 >> 1)).sum(dtype=np.int32))
+
+j64 = np.arange(n, dtype=np.int64)
+np_int64_total = int((j64 ^ (j64 >> 1)).sum())
+
+pd.DataFrame({
+    "implementation": [
+        "Python arbitrary-precision int",
+        "NumPy int32 accumulator",
+        "NumPy int64 accumulator",
+    ],
+    "total": [py_total, np_int32_total, np_int64_total],
+    "matches_python": [True, np_int32_total == py_total, np_int64_total == py_total]
+})
+```
+
+###
+
+Because the true sum `6,046,127,792` exceeds the signed `32`-bit limit (`2,147,483,647`), `int32` silently wraps modulo `2**32` to a positive impostor `1,751,160,496` without raising an error! Checking optimized code against a slow reference catches fixed-width overflow immediately.
+
+### Exercise 5
+
+Now vectorize the entire five-pass `sum_of_lists(50_000)` function from Topic 1 using `int64` **NumPy** arrays and compare its output and runtime against pure-Python `sum_of_lists(50_000)`. Replace the code in the second chunk to display a two-row DataFrame with `method`, `total`, and `runtime_ms`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: scaling-benchmarks-for-lookups-and-vectorization-5
+#| echo: false
+learnr2::question(
+  "Now vectorize the entire five-pass sum_of_lists(50_000) function from Topic 1 using int64 NumPy arrays and compare its output and runtime against pure-Python sum_of_lists(50_000). Replace the code in the second chunk to display a two-row DataFrame with method, total, and runtime_ms. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: scaling-benchmarks-for-lookups-and-vectorization-5-answer
+#| echo: true
+def sum_of_lists_py(n):
+    total = 0
+    for i in range(5):
+        L = [j ^ (j >> i) for j in range(n)]
+        total += sum(L)
+    return total
+
+def sum_of_lists_np(n):
+    j = np.arange(n, dtype=np.int64)
+    shifts = np.arange(5, dtype=np.int64)[:, None]
+    return int(np.sum(j ^ (j >> shifts)))
+
+py_ms = min(timeit.repeat(lambda: sum_of_lists_py(50_000), repeat=2, number=1)) * 1000
+np_ms = min(timeit.repeat(lambda: sum_of_lists_np(50_000), repeat=3, number=10)) / 10 * 1000
+
+pd.DataFrame({
+    "method": ["Pure-Python sum_of_lists()", "Broadcasted NumPy int64"],
+    "total": [sum_of_lists_py(50_000), sum_of_lists_np(50_000)],
+    "runtime_ms": [round(py_ms, 3), round(np_ms, 3)]
+})
+```
+
+###
+
+Both implementations return the exact integer `5,279,697,760`, while replacing five `50,000`-element Python list comprehensions with compiled `int64` array operations cuts runtime from tens of milliseconds down to well under two milliseconds.
+
+### Exercise 6
+
+Benchmark single-pass Python XOR summation (`sum([j ^ (j >> 1) for j in range(n)])`) against `int64` **NumPy** vectorization across `n` in `[200, 1_000, 5_000, 25_000, 100_000]`. Replace the code in the second chunk to display `n`, `py_xor_ms`, `np_xor_ms`, and `vec_speedup`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: scaling-benchmarks-for-lookups-and-vectorization-6
+#| echo: false
+learnr2::question(
+  "Benchmark single-pass Python XOR summation (sum([j ^ (j >> 1) for j in range(n)])) against int64 NumPy vectorization across n in [200, 1_000, 5_000, 25_000, 100_000]. Replace the code in the second chunk to display n, py_xor_ms, np_xor_ms, and vec_speedup. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: scaling-benchmarks-for-lookups-and-vectorization-6-answer
+#| echo: true
+sizes = [200, 1_000, 5_000, 25_000, 100_000]
+rows = []
+for n in sizes:
+    pms = min(timeit.repeat(lambda m=n: sum([j ^ (j >> 1) for j in range(m)]), repeat=2, number=1)) * 1000
+    nms = min(timeit.repeat(lambda m=n: int(np.sum(np.arange(m, dtype=np.int64) ^ (np.arange(m, dtype=np.int64) >> 1))), repeat=3, number=10)) / 10 * 1000
+    rows.append({
+        "n": n,
+        "py_xor_ms": round(pms, 3),
+        "np_xor_ms": round(nms, 3),
+        "vec_speedup": round(pms / nms, 1),
+    })
+pd.DataFrame(rows)
+```
+
+###
+
+At `n = 200`, allocating `np.arange()` buffers leaves **NumPy** barely faster than a pure-Python comprehension, whereas at `n = 25,000` and `100,000` compiled C vectorization runs several dozen times faster.
+
+### Exercise 7
+
+Combine all four series (`50` list lookups, `50` set lookups, Python XOR sum, and **NumPy** `int64` XOR sum) across `sizes = [200, 1_000, 5_000, 25_000, 100_000]` into a single five-row DataFrame so both optimization families sit side by side. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: scaling-benchmarks-for-lookups-and-vectorization-7
+#| echo: false
+learnr2::question(
+  "Combine all four series (50 list lookups, 50 set lookups, Python XOR sum, and NumPy int64 XOR sum) across sizes = [200, 1_000, 5_000, 25_000, 100_000] into a single five-row DataFrame so both optimization families sit side by side. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: scaling-benchmarks-for-lookups-and-vectorization-7-answer
+#| echo: true
+rng = np.random.default_rng(42)
+sizes = [200, 1_000, 5_000, 25_000, 100_000]
+queries = rng.integers(0, 200_000, size=50).tolist()
+
+rows = []
+for n in sizes:
+    lst = list(range(n))
+    st_c = set(lst)
+    lms = min(timeit.repeat(lambda: [q in lst for q in queries], repeat=2, number=1)) * 1000
+    sms = min(timeit.repeat(lambda: [q in st_c for q in queries], repeat=3, number=15)) / 15 * 1000
+    pms = min(timeit.repeat(lambda m=n: sum([j ^ (j >> 1) for j in range(m)]), repeat=2, number=1)) * 1000
+    nms = min(timeit.repeat(lambda m=n: int(np.sum(np.arange(m, dtype=np.int64) ^ (np.arange(m, dtype=np.int64) >> 1))), repeat=3, number=10)) / 10 * 1000
+    rows.append({
+        "n": n,
+        "list_50q_ms": round(lms, 3),
+        "set_50q_ms": round(sms, 4),
+        "py_xor_ms": round(pms, 3),
+        "np_xor_ms": round(nms, 3),
+    })
+pd.DataFrame(rows)
+```
+
+###
+
+Side-by-side timings distinguish an asymptotic shift (`set_50q_ms` stays flat while `list_50q_ms` scales with `n`) from a constant-factor speedup (`np_xor_ms` still grows with `n`, just at a much smaller per-element cost than `py_xor_ms`).
+
+### Exercise 8
+
+Look at the combined benchmark table on your rendered page. Contrast how the `set` versus `list` speedup changes with `n` compared with the **NumPy** versus Python XOR speedup.
+
+```{r}
+#| label: scaling-benchmarks-for-lookups-and-vectorization-8
+#| echo: false
+learnr2::question(
+  "Look at the combined benchmark table on your rendered page. Contrast how the set versus list speedup changes with n compared with the NumPy versus Python XOR speedup.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+As `n` increases from `200` to `100,000`, `list` lookup time grows linearly while `set` lookup time stays nearly constant at a few microseconds, causing the hash-set speedup to grow without bound into the tens of thousands. By contrast, both the Python XOR loop and **NumPy** vectorization perform `O(n)` work across all `n` elements, so **NumPy**'s advantage approaches a bounded constant factor of several dozen times on large inputs.
+
+###
+
+Whenever an algorithm repeatedly searches a collection, switching from `O(n)` to `O(1)` saves far more time at scale than vectorizing an `O(n)` scan.
+
+### Exercise 9
+
+Quantify the empirical scaling exponent of each series before plotting: on base-10 log axes (`n >= 1_000`, after fixed tiny-input dispatch overhead subsides), an `O(n)` routine has a linear slope near `1.0` and an `O(1)` routine has a slope near `0.0`. Replace the code in the second chunk to fit a straight line to `log10(time_ms)` against `log10(n)` across `1_000` through `100_000` for all four series and display their estimated slopes rounded to `2` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: scaling-benchmarks-for-lookups-and-vectorization-9
+#| echo: false
+learnr2::question(
+  "Quantify the empirical scaling exponent of each series before plotting: on base-10 log axes (n >= 1_000, after fixed tiny-input dispatch overhead subsides), an O(n) routine has a linear slope near 1.0 and an O(1) routine has a slope near 0.0. Replace the code in the second chunk to fit a straight line to log10(time_ms) against log10(n) across 1_000 through 100_000 for all four series and display their estimated slopes rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: scaling-benchmarks-for-lookups-and-vectorization-9-answer
+#| echo: true
+rng = np.random.default_rng(42)
+sizes = [1_000, 5_000, 25_000, 100_000]
+queries = rng.integers(0, 200_000, size=50).tolist()
+
+series = {"List Lookup": [], "Set Lookup": [], "Python XOR Loop": [], "NumPy int64 XOR": []}
+for n in sizes:
+    lst = list(range(n))
+    st_c = set(lst)
+    series["List Lookup"].append(min(timeit.repeat(lambda: [q in lst for q in queries], repeat=2, number=1)) * 1000)
+    series["Set Lookup"].append(min(timeit.repeat(lambda: [q in st_c for q in queries], repeat=3, number=15)) / 15 * 1000)
+    series["Python XOR Loop"].append(min(timeit.repeat(lambda m=n: sum([j ^ (j >> 1) for j in range(m)]), repeat=2, number=1)) * 1000)
+    series["NumPy int64 XOR"].append(min(timeit.repeat(lambda m=n: int(np.sum(np.arange(m, dtype=np.int64) ^ (np.arange(m, dtype=np.int64) >> 1))), repeat=3, number=10)) / 10 * 1000)
+
+log_n = np.log10(sizes)
+pd.DataFrame({
+    "routine": list(series.keys()),
+    "empirical_log_slope": [round(float(np.polyfit(log_n, np.log10(vals), 1)[0]), 2) for vals in series.values()],
+    "theoretical_order": ["O(n)", "O(1)", "O(n)", "O(n)"],
+})
+```
+
+###
+
+List lookup and the pure-Python XOR loop both show empirical slopes right around `1.0` while `Set Lookup` stays near `0.0`, and **NumPy** sits slightly below `1.0` between `1,000` and `100,000` because fixed Python-to-C call overhead still accounts for part of its sub-millisecond runtime at `n = 1,000`.
+
+### Exercise 10
+
+Replace the code in the second chunk to draw a rough log-log line plot of all four benchmark series across `sizes = [200, 1_000, 5_000, 25_000, 100_000]`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: scaling-benchmarks-for-lookups-and-vectorization-10
+#| echo: false
+learnr2::question(
+  "Replace the code in the second chunk to draw a rough log-log line plot of all four benchmark series across sizes = [200, 1_000, 5_000, 25_000, 100_000]. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: scaling-benchmarks-for-lookups-and-vectorization-10-answer
+#| echo: true
+#| fig-alt: "Rough log-log line plot of runtime in milliseconds against problem size n from 200 to 100,000 for list lookups, set lookups, Python XOR loop, and NumPy int64 XOR vectorization."
+rng = np.random.default_rng(42)
+sizes = [200, 1_000, 5_000, 25_000, 100_000]
+queries = rng.integers(0, 200_000, size=50).tolist()
+list_ms, set_ms, py_ms, np_ms = [], [], [], []
+for n in sizes:
+    lst = list(range(n))
+    st_c = set(lst)
+    list_ms.append(min(timeit.repeat(lambda: [q in lst for q in queries], repeat=2, number=1)) * 1000)
+    set_ms.append(min(timeit.repeat(lambda: [q in st_c for q in queries], repeat=3, number=15)) / 15 * 1000)
+    py_ms.append(min(timeit.repeat(lambda m=n: sum([j ^ (j >> 1) for j in range(m)]), repeat=2, number=1)) * 1000)
+    np_ms.append(min(timeit.repeat(lambda m=n: int(np.sum(np.arange(m, dtype=np.int64) ^ (np.arange(m, dtype=np.int64) >> 1))), repeat=3, number=10)) / 10 * 1000)
+
+fig, ax = plt.subplots(figsize=(7, 4.2))
+ax.plot(sizes, list_ms, marker="o", label="List 50 lookups")
+ax.plot(sizes, set_ms, marker="o", label="Set 50 lookups")
+ax.plot(sizes, py_ms, marker="s", label="Python XOR loop")
+ax.plot(sizes, np_ms, marker="s", label="NumPy int64 XOR")
+ax.set_xscale("log")
+ax.set_yscale("log")
+ax.legend()
+plt.show()
+```
+
+###
+
+Log-log axes display five orders of magnitude in execution time simultaneously, contrasting the flat `O(1)` set curve at the bottom against the climbing `O(n)` lines above it.
+
+### Exercise 11
+
+Polish the scaling graphic in that second chunk into a finished chart: pair each baseline and optimized routine visually (solid versus dashed lines in matched colors for Lookups and for XOR Summation), add a Title-Case title, a concise subtitle stating both scaling takeaways, human-readable axis labels with units (`ms, log scale`), a bottom `Source:` caption noting `timeit` across `n = 200` to `100,000` (`seed 42`), a major-tick grid, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: scaling-benchmarks-for-lookups-and-vectorization-11
+#| echo: false
+learnr2::question(
+  "Polish the scaling graphic in that second chunk into a finished chart: pair each baseline and optimized routine visually (solid versus dashed lines in matched colors for Lookups and for XOR Summation), add a Title-Case title, a concise subtitle stating both scaling takeaways, human-readable axis labels with units (ms, log scale), a bottom Source: caption noting timeit across n = 200 to 100,000 (seed 42), a major-tick grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: scaling-benchmarks-for-lookups-and-vectorization-11-answer
+#| echo: true
+#| fig-alt: "Finished log-log scaling chart of execution time in milliseconds from n = 200 to 100,000 pairing solid baseline lines with dashed optimized lines: Set Membership stays flat near 0.002 ms (O(1)) while List Membership climbs linearly past 30 ms (O(n)), and NumPy int64 XOR runs over 30 times faster than the pure-Python XOR loop at large n."
+rng = np.random.default_rng(42)
+sizes = [200, 1_000, 5_000, 25_000, 100_000]
+queries = rng.integers(0, 200_000, size=50).tolist()
+list_ms, set_ms, py_ms, np_ms = [], [], [], []
+for n in sizes:
+    lst = list(range(n))
+    st_c = set(lst)
+    list_ms.append(min(timeit.repeat(lambda: [q in lst for q in queries], repeat=2, number=1)) * 1000)
+    set_ms.append(min(timeit.repeat(lambda: [q in st_c for q in queries], repeat=3, number=15)) / 15 * 1000)
+    py_ms.append(min(timeit.repeat(lambda m=n: sum([j ^ (j >> 1) for j in range(m)]), repeat=2, number=1)) * 1000)
+    np_ms.append(min(timeit.repeat(lambda m=n: int(np.sum(np.arange(m, dtype=np.int64) ^ (np.arange(m, dtype=np.int64) >> 1))), repeat=3, number=10)) / 10 * 1000)
+
+fig, ax = plt.subplots(figsize=(7.5, 4.7))
+ax.plot(sizes, list_ms, marker="o", linewidth=2.1, color="#1f618d", linestyle="-", label="List Membership (50 queries, O(n))")
+ax.plot(sizes, set_ms, marker="o", linewidth=2.1, color="#1f618d", linestyle="--", label="Set Membership (50 queries, O(1))")
+ax.plot(sizes, py_ms, marker="s", linewidth=2.1, color="#c0392b", linestyle="-", label="Python Loop XOR Sum (O(n))")
+ax.plot(sizes, np_ms, marker="s", linewidth=2.1, color="#c0392b", linestyle="--", label="NumPy int64 XOR Sum (O(n))")
+ax.set_xscale("log")
+ax.set_yscale("log")
+fig.suptitle("Execution Time Scaling for Lookups and Vectorized Arithmetic", fontsize=13, fontweight="bold", y=0.98)
+ax.set_title("Hash sets keep lookups O(1), while NumPy cuts O(n) loop time over 30x", fontsize=9.6, color="#444444", pad=10)
+ax.set_xlabel("Problem Size n (number of elements, log scale)")
+ax.set_ylabel("Execution Time per Run (ms, log scale)")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, which="major", alpha=0.3)
+ax.legend(frameon=False, loc="upper left", fontsize=8.8)
+fig.text(0.01, 0.01, "Source: Local Python timeit benchmarks across n = 200 to 100,000 (seed 42)", fontsize=8.5, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Color-coding by task and dashing the optimized alternative encodes two visual comparisons on one plot: diverging blue slopes show an asymptotic improvement from `O(n)` to `O(1)`, while vertically shifted red slopes show a compiled constant-factor speedup.
+
+### Exercise 12
+
+Look at your finished scaling graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: scaling-benchmarks-for-lookups-and-vectorization-12
+#| echo: false
+learnr2::question(
+  "Look at your finished scaling graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This log-log chart plots execution time in milliseconds on the vertical axis against input size `n` from `200` to `100,000` on the horizontal axis for two paired benchmarks: `50` membership lookups (`list` versus `set`) and bitwise XOR summation (Python loop versus **NumPy** `int64` vectorization). Set membership stays flat near `0.002` ms (`O(1)`) while list scans climb linearly into tens of milliseconds (`O(n)`), and **NumPy** cuts `O(n)` XOR runtime by more than `30` times at large `n`.
+
+###
+
+Pairing deterministic profiling (`cProfile`) with multi-size timing (`timeit`) keeps optimization disciplined: measure where time goes first, verify exact outputs, and check scaling across realistic input sizes.
+
+## Summary
+
+This tutorial covered [Profiling and Timing Code](https://jakevdp.github.io/PythonDataScienceHandbook/01.07-timing-and-profiling.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **IPython** magic commands and Python's standard timing, `cProfile`, and memory tools pinpoint execution bottlenecks, and how **NumPy**, **pandas**, and **Matplotlib** quantify and visualize algorithmic scaling.
+
+For further reading, consult the [Python Profilers Reference](https://docs.python.org/3/library/profile.html) for deterministic call profiling with `cProfile` and `pstats`, and the [IPython Built-in Magic Commands Guide](https://ipython.readthedocs.io/en/stable/interactive/magics.html) for interactive options on `%timeit`, `%time`, and `%prun`.
+
+Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
+
+### Exercise 1
+
+Render `work.qmd` one last time and inspect `work.html` in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub.
+
+Open your `timing-and-profiling` repo on GitHub, click `work.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render work.qmd one last time and inspect work.html in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub. Open your timing-and-profiling repo on GitHub, click work.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-username/timing-and-profiling/blob/main/work.qmd
+```
+
+###
+
+Linking directly to `work.qmd` on GitHub preserves the reproducible source code for every profile table and scaling benchmark.
+
+### Exercise 2
+
+Publish `work.qmd` to GitHub Pages by running this command in the bash Terminal:
+
+```bash
+quarto publish gh-pages work.qmd
+```
+
+Paste the published URL of your page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish work.qmd to GitHub Pages by running quarto publish gh-pages work.qmd in the bash Terminal. Paste the published URL of your page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-username.github.io/timing-and-profiling/work.html
+```
+
+###
+
+Publishing `work.qmd` shares your `cProfile` breakdown and scaling comparison as a standalone HTML report anyone can inspect in a browser.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "timing-and-profiling")
+```

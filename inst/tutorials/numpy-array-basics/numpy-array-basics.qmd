@@ -1,0 +1,1211 @@
+---
+title: "The Basics of NumPy Arrays"
+subtitle: "Array attributes, indexing, no-copy slice views, reshaping, concatenation, and splitting on handwritten digit images."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 9
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(out.width = "90%")
+library(reticulate)
+```
+
+```{python}
+#| label: setup-py
+#| include: false
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+
+digits = load_digits()
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [The Basics of NumPy Arrays](https://jakevdp.github.io/PythonDataScienceHandbook/02.02-the-basics-of-numpy-arrays.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[NumPy](https://numpy.org/doc/stable/)** stores array metadata, indexes and slices multidimensional buffers as zero-copy views, and reshapes, concatenates, and splits handwritten digit images from **[Scikit-Learn](https://scikit-learn.org/stable/)** for summary tables in **[pandas](https://pandas.pydata.org/docs/)** and graphics in **[Matplotlib](https://matplotlib.org/stable/)**. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `numpy-array-basics`. If you are not, create one and then connect to it.
+
+Create a new file, `work.qmd`, with the title `"The Basics of NumPy Arrays"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render work.qmd
+```
+
+Open `work.html` with Live Server (right-click it in the Explorer -> **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `work_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`.
+
+CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named numpy-array-basics. If you are not, create one and then connect to it. Create a new file, work.qmd, with the title \"The Basics of NumPy Arrays\" and your name as the author. In a bash Terminal, render it: quarto render work.qmd Open work.html with Live Server (right-click it in the Explorer -> Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with work_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+work_files
+```
+
+###
+
+Keeping `work_files` out of Git prevents Quarto's generated HTML support assets from cluttering your commit history.
+
+### Exercise 2
+
+Add a Python code chunk to `work.qmd` that imports `numpy as np`, `pandas as pd`, `matplotlib.pyplot as plt`, and `load_digits` from `sklearn.datasets`, and loads `digits = load_digits()`. Add `execute: echo: false` to the YAML header so code stays hidden in `work.html`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a Python code chunk to work.qmd that imports numpy as np, pandas as pd, matplotlib.pyplot as plt, and load_digits from sklearn.datasets, and loads digits = load_digits(). Add execute: echo: false to the YAML header so code stays hidden in work.html. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+
+digits = load_digits()
+```
+
+###
+
+Bundled inside **Scikit-Learn**, `load_digits()` supplies `1,797` grayscale `8` by `8` scans of handwritten numerals (`0` through `9`) completely offline as **NumPy** arrays.
+
+## Array attributes, indexing, and slice views
+
+Every **NumPy** array wraps a typed, contiguous block of memory alongside metadata describing its dimensions, element type, and byte stride. This section inspects array attributes and memory footprints, practices single-element and strided slicing, tests how slice views mutate parent arrays unless copied, and compares pixel brightness across sliced quadrants of handwritten digits.
+
+### Exercise 1
+
+Add a new Python code chunk to `work.qmd` that initializes a reproducible random generator with seed `1701`, draws random integers from `0` to `9` into a 1D array `x1` of length `6`, a 2D array `x2` of shape `(3, 4)`, and a 3D array `x3` of shape `(3, 4, 5)`, and displays a DataFrame summarizing each array's `ndim`, `shape`, `size`, `dtype`, `itemsize`, and `nbytes`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: array-attributes-indexing-and-slice-views-1
+#| echo: false
+learnr2::question(
+  "Add a new Python code chunk to work.qmd that initializes a reproducible random generator with seed 1701, draws random integers from 0 to 9 into a 1D array x1 of length 6, a 2D array x2 of shape (3, 4), and a 3D array x3 of shape (3, 4, 5), and displays a DataFrame summarizing each array's ndim, shape, size, dtype, itemsize, and nbytes. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: array-attributes-indexing-and-slice-views-1-answer
+#| echo: true
+rng = np.random.default_rng(1701)
+arrays = {
+    "x1": rng.integers(10, size=6),
+    "x2": rng.integers(10, size=(3, 4)),
+    "x3": rng.integers(10, size=(3, 4, 5)),
+}
+pd.DataFrame([
+    {
+        "array": name,
+        "ndim": arr.ndim,
+        "shape": str(arr.shape),
+        "size": arr.size,
+        "dtype": str(arr.dtype),
+        "itemsize": arr.itemsize,
+        "nbytes": arr.nbytes,
+    }
+    for name, arr in arrays.items()
+])
+```
+
+###
+
+In every row, total buffer bytes `nbytes` equals element count `size` multiplied by bytes per element `itemsize` (`60 * 8 = 480` bytes for `x3`).
+
+### Exercise 2
+
+Replace the code in that working chunk to take `digits.images`, cast it to unsigned 8-bit integers (`np.uint8`), and display a two-row DataFrame comparing `ndim`, `shape`, `size`, `dtype`, `itemsize`, and `nbytes` between `digits.images` and the `uint8` version. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: array-attributes-indexing-and-slice-views-2
+#| echo: false
+learnr2::question(
+  "Replace the code in that working chunk to take digits.images, cast it to unsigned 8-bit integers (np.uint8), and display a two-row DataFrame comparing ndim, shape, size, dtype, itemsize, and nbytes between digits.images and the uint8 version. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: array-attributes-indexing-and-slice-views-2-answer
+#| echo: true
+imgs = digits.images
+imgs_u8 = imgs.astype(np.uint8)
+pd.DataFrame([
+    {
+        "version": label,
+        "ndim": arr.ndim,
+        "shape": str(arr.shape),
+        "size": arr.size,
+        "dtype": str(arr.dtype),
+        "itemsize": arr.itemsize,
+        "nbytes": arr.nbytes,
+    }
+    for label, arr in [("digits.images", imgs), ("uint8 cast", imgs_u8)]
+])
+```
+
+###
+
+Even though every pixel intensity in this dataset is a whole number between `0` and `16`, **Scikit-Learn** stores all `115,008` pixels as `8`-byte `float64` values (`920,064` bytes), consuming eight times as much RAM as `uint8` (`115,008` bytes).
+
+### Exercise 3
+
+If you are familiar with Python's standard list indexing, indexing in NumPy will feel quite familiar. Replace the code in the working chunk to recreate `x1` (length `6`) and `x2` (`3` by `4`) with seed `1701`, print both arrays, and display a DataFrame of selected single elements accessed via zero-based and negative indices: first and fifth entries of `x1`, last two entries of `x1` from the right, and `(0, 0)`, `(2, 0)`, and `(2, -1)` of `x2`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: array-attributes-indexing-and-slice-views-3
+#| echo: false
+learnr2::question(
+  "If you are familiar with Python's standard list indexing, indexing in NumPy will feel quite familiar. Replace the code in the working chunk to recreate x1 (length 6) and x2 (3 by 4) with seed 1701, print both arrays, and display a DataFrame of selected single elements accessed via zero-based and negative indices: first and fifth entries of x1, last two entries of x1 from the right, and (0, 0), (2, 0), and (2, -1) of x2. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: array-attributes-indexing-and-slice-views-3-answer
+#| echo: true
+rng = np.random.default_rng(1701)
+x1 = rng.integers(10, size=6)
+x2 = rng.integers(10, size=(3, 4))
+print("x1:", x1)
+print("x2:\n", x2)
+pd.DataFrame({
+    "expression": ["x1[0]", "x1[4]", "x1[-1]", "x1[-2]", "x2[0, 0]", "x2[2, 0]", "x2[2, -1]"],
+    "value": [int(x1[0]), int(x1[4]), int(x1[-1]), int(x1[-2]), int(x2[0, 0]), int(x2[2, 0]), int(x2[2, -1])],
+})
+```
+
+###
+
+Comma-separated coordinates like `x2[2, -1]` jump directly to row `2`, final column (`9`) in a single offset calculation rather than chaining nested list lookups.
+
+### Exercise 4
+
+Replace the code in the working chunk to recreate `x1` with seed `1701`, save a copy of its starting values, assign `3.14159` to its first slot and `9.99` to its last slot, and display a six-row DataFrame comparing `before`, `after`, and `dtype`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: array-attributes-indexing-and-slice-views-4
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to recreate x1 with seed 1701, save a copy of its starting values, assign 3.14159 to its first slot and 9.99 to its last slot, and display a six-row DataFrame comparing before, after, and dtype. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: array-attributes-indexing-and-slice-views-4-answer
+#| echo: true
+rng = np.random.default_rng(1701)
+x1 = rng.integers(10, size=6)
+before = x1.copy()
+x1[0] = 3.14159
+x1[-1] = 9.99
+pd.DataFrame({
+    "index": range(6),
+    "before": before,
+    "after": x1,
+    "dtype": str(x1.dtype),
+})
+```
+
+###
+
+Keep in mind that, unlike Python lists, NumPy arrays have a fixed type. This means, for example, that if you attempt to insert a floating-point value into an integer array, the value will be silently truncated.
+
+### Exercise 5
+
+Just as we can use square brackets to access individual array elements, we can also use them to access subarrays with the *slice* notation, marked by the colon (`:`) character. Replace the code in the working chunk to extract row `4` of the first digit image (`digits.images[0, 4, :]`, a handwritten `0`) and display a DataFrame showing the full `8`-pixel row alongside its first four pixels, last four pixels, even-indexed pixels, odd-indexed pixels, and reversed order. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: array-attributes-indexing-and-slice-views-5
+#| echo: false
+learnr2::question(
+  "Just as we can use square brackets to access individual array elements, we can also use them to access subarrays with the slice notation, marked by the colon (:) character. Replace the code in the working chunk to extract row 4 of the first digit image (digits.images[0, 4, :], a handwritten 0) and display a DataFrame showing the full 8-pixel row alongside its first four pixels, last four pixels, even-indexed pixels, odd-indexed pixels, and reversed order. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: array-attributes-indexing-and-slice-views-5-answer
+#| echo: true
+row4 = digits.images[0, 4, :]
+pd.DataFrame({
+    "slice": ["Full row", "First four", "Last four", "Even indices", "Odd indices", "Reversed"],
+    "pixels": [
+        row4[:].astype(int).tolist(),
+        row4[:4].astype(int).tolist(),
+        row4[4:].astype(int).tolist(),
+        row4[::2].astype(int).tolist(),
+        row4[1::2].astype(int).tolist(),
+        row4[::-1].astype(int).tolist(),
+    ],
+})
+```
+
+###
+
+Notice the two bright strokes `[0, 5, 8, 0, 0, 9, 8, 0]` separated by zeros `[0, 0]` across the hollow center of the numeral `0`, while `[::-1]` swaps the default start and stop endpoints to reverse `[0, 8, 9, 0, 0, 8, 5, 0]`.
+
+### Exercise 6
+
+Multidimensional slices let us audit spatial regions across the entire image cube at once. Replace the code in the working chunk to slice three regions across all `1,797` images — the leftmost column (`col 0`), the rightmost column (`col 7`), and the central `4` by `4` core (`rows 2-5`, `cols 2-5`) — and print a DataFrame showing each slice's `shape`, mean intensity (rounded to `3` decimals), maximum intensity, and percentage of zero pixels (rounded to `2` decimals). Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: array-attributes-indexing-and-slice-views-6
+#| echo: false
+learnr2::question(
+  "Multidimensional slices let us audit spatial regions across the entire image cube at once. Replace the code in the working chunk to slice three regions across all 1,797 images — the leftmost column (col 0), the rightmost column (col 7), and the central 4 by 4 core (rows 2-5, cols 2-5) — and print a DataFrame showing each slice's shape, mean intensity (rounded to 3 decimals), maximum intensity, and percentage of zero pixels (rounded to 2 decimals). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: array-attributes-indexing-and-slice-views-6-answer
+#| echo: true
+imgs = digits.images
+regions = {
+    "Leftmost column (col 0)": imgs[:, :, 0],
+    "Rightmost column (col 7)": imgs[:, :, -1],
+    "Central 4x4 core": imgs[:, 2:6, 2:6],
+}
+pd.DataFrame([
+    {
+        "region": name,
+        "shape": str(sub.shape),
+        "mean_intensity": round(float(sub.mean()), 3),
+        "max_intensity": float(sub.max()),
+        "pct_zero": round(float((sub == 0).mean() * 100), 2),
+    }
+    for name, sub in regions.items()
+])
+```
+
+###
+
+Look at that border quirk: `99.81%` of pixels in column `0` and `97.34%` in column `7` are pure zero (`0.003` and `0.111` mean intensity), whereas the central `4` by `4` patch averages `8.312` with only `21.38%` zeros because the preprocessed digits were centered inside an `8` by `8` bounding box.
+
+### Exercise 7
+
+Unlike Python list slices, NumPy array slices are returned as *views* rather than *copies* of the array data. Verify this behavior in the working chunk: make two fresh copies of `digits.images[0]`, overwrite the top-left `4` by `4` subarray with `16.0` via a direct slice on the first parent and via `.copy()` on the second parent, and print a three-row DataFrame comparing pixel `(0, 0)` and overall mean intensity (rounded to `2` decimals) across the untouched original and both parent arrays. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: array-attributes-indexing-and-slice-views-7
+#| echo: false
+learnr2::question(
+  "Unlike Python list slices, NumPy array slices are returned as views rather than copies of the array data. Verify this behavior in the working chunk: make two fresh copies of digits.images[0], overwrite the top-left 4 by 4 subarray with 16.0 via a direct slice on the first parent and via .copy() on the second parent, and print a three-row DataFrame comparing pixel (0, 0) and overall mean intensity (rounded to 2 decimals) across the untouched original and both parent arrays. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: array-attributes-indexing-and-slice-views-7-answer
+#| echo: true
+orig = digits.images[0]
+parent_view = orig.copy()
+parent_copy = orig.copy()
+
+sub_view = parent_view[:4, :4]
+sub_view[:, :] = 16.0
+
+sub_copy = parent_copy[:4, :4].copy()
+sub_copy[:, :] = 16.0
+
+pd.DataFrame([
+    {"array": "Original image", "pixel_0_0": float(orig[0, 0]), "mean_intensity": round(float(orig.mean()), 2)},
+    {"array": "Parent after slice view edit", "pixel_0_0": float(parent_view[0, 0]), "mean_intensity": round(float(parent_view.mean()), 2)},
+    {"array": "Parent after .copy() edit", "pixel_0_0": float(parent_copy[0, 0]), "mean_intensity": round(float(parent_copy.mean()), 2)},
+])
+```
+
+###
+
+Writing `16.0` into `sub_view` overwrote the top-left quarter of `parent_view` in memory, lifting its `(0, 0)` corner from `0.0` to `16.0` and its overall mean from `4.59` to `7.31`, whereas `parent_copy` stayed untouched at `0.0` and `4.59`.
+
+### Exercise 8
+
+In your own words, explain why editing a **NumPy** slice alters the original array and when you should call `copy()`.
+
+```{r}
+#| label: array-attributes-indexing-and-slice-views-8
+#| echo: false
+learnr2::question(
+  "In your own words, explain why editing a NumPy slice alters the original array and when you should call copy().",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+A **NumPy** slice returns a view that points to the exact same memory buffer as the parent array rather than duplicating its elements. Assigning new values through that view mutates the parent array in place, so you should call `copy()` whenever you want to modify a subarray without changing the original dataset.
+
+###
+
+Zero-copy views let **NumPy** inspect patches of gigabyte-scale satellite or medical images instantaneously without allocating extra memory.
+
+### Exercise 9
+
+Now slice all `1,797` digit images into four `4` by `4` quadrants — Top-Left (`rows 0-3`, `cols 0-3`), Top-Right (`rows 0-3`, `cols 4-7`), Bottom-Left (`rows 4-7`, `cols 0-3`), and Bottom-Right (`rows 4-7`, `cols 4-7`) — and replace the code in the working chunk to display a `10`-row DataFrame of mean pixel intensity (rounded to `2` decimals) in each quadrant for digit classes `0` through `9`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: array-attributes-indexing-and-slice-views-9
+#| echo: false
+learnr2::question(
+  "Now slice all 1,797 digit images into four 4 by 4 quadrants — Top-Left (rows 0-3, cols 0-3), Top-Right (rows 0-3, cols 4-7), Bottom-Left (rows 4-7, cols 0-3), and Bottom-Right (rows 4-7, cols 4-7) — and replace the code in the working chunk to display a 10-row DataFrame of mean pixel intensity (rounded to 2 decimals) in each quadrant for digit classes 0 through 9. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: array-attributes-indexing-and-slice-views-9-answer
+#| echo: true
+imgs, y = digits.images, digits.target
+quads = {
+    "Top-Left": imgs[:, :4, :4],
+    "Top-Right": imgs[:, :4, 4:],
+    "Bottom-Left": imgs[:, 4:, :4],
+    "Bottom-Right": imgs[:, 4:, 4:],
+}
+df_quads = pd.DataFrame({"digit": range(10)})
+for name, sub in quads.items():
+    df_quads[name] = [round(float(sub[y == d].mean()), 2) for d in range(10)]
+df_quads
+```
+
+###
+
+Four simple slice views already separate numeral shapes: digit `6` leaves its Top-Right quadrant nearly blank (`1.58`) while filling Bottom-Right (`6.95`), whereas digit `7` concentrates ink in Top-Right (`7.01`) and drops to `3.39` in Bottom-Right.
+
+### Exercise 10
+
+Replace the code in the working chunk to draw a rough grouped bar chart comparing mean pixel intensity across the four sliced quadrants for digit classes `0` through `9`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: array-attributes-indexing-and-slice-views-10
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to draw a rough grouped bar chart comparing mean pixel intensity across the four sliced quadrants for digit classes 0 through 9. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: array-attributes-indexing-and-slice-views-10-answer
+#| echo: true
+#| fig-alt: "Grouped bar chart of mean pixel intensity across four 4x4 quadrants for handwritten digits 0 through 9, highlighting low top-right intensity on digit 6 and high top-right intensity on digit 7."
+imgs, y = digits.images, digits.target
+quads = {
+    "Top-Left": imgs[:, :4, :4],
+    "Top-Right": imgs[:, :4, 4:],
+    "Bottom-Left": imgs[:, 4:, :4],
+    "Bottom-Right": imgs[:, 4:, 4:],
+}
+
+x = np.arange(10)
+width = 0.2
+fig, ax = plt.subplots(figsize=(7.5, 4.2))
+for idx, (name, sub) in enumerate(quads.items()):
+    means = [sub[y == d].mean() for d in range(10)]
+    ax.bar(x + (idx - 1.5) * width, means, width=width, label=name)
+ax.set_xticks(x)
+ax.legend()
+plt.show()
+```
+
+###
+
+Symmetric digits like `0` and `8` keep all four bars clustered around `4.5` to `5.5`, while asymmetric digits (`5`, `6`, `7`, and `9`) show dramatic gaps between quadrants.
+
+### Exercise 11
+
+Polish the grouped bar chart in that working chunk for publication: add a Title-Case title, a subtitle stating the main quadrant-asymmetry takeaway with concrete numbers, human-readable axis labels with units, a bottom `Source:` caption noting `n = 1,797` `8x8` images, subtle horizontal grid lines, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: array-attributes-indexing-and-slice-views-11
+#| echo: false
+learnr2::question(
+  "Polish the grouped bar chart in that working chunk for publication: add a Title-Case title, a subtitle stating the main quadrant-asymmetry takeaway with concrete numbers, human-readable axis labels with units, a bottom Source: caption noting n = 1,797 8x8 images, subtle horizontal grid lines, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: array-attributes-indexing-and-slice-views-11-answer
+#| echo: true
+#| fig-alt: "Polished grouped bar chart of mean pixel intensity (0-16 grayscale scale) across Top-Left, Top-Right, Bottom-Left, and Bottom-Right 4x4 quadrants for handwritten digits 0 through 9 (n = 1,797), showing digit 6 dropping to 1.58 in Top-Right versus 6.95 in Bottom-Right while digit 7 peaks at 7.01 in Top-Right."
+imgs, y = digits.images, digits.target
+quads = {
+    "Top-Left": imgs[:, :4, :4],
+    "Top-Right": imgs[:, :4, 4:],
+    "Bottom-Left": imgs[:, 4:, :4],
+    "Bottom-Right": imgs[:, 4:, 4:],
+}
+
+x = np.arange(10)
+width = 0.19
+colors = ["#2b5c8f", "#d95f02", "#7570b3", "#1b9e77"]
+
+fig, ax = plt.subplots(figsize=(7.8, 4.6))
+for idx, ((name, sub), color) in enumerate(zip(quads.items(), colors)):
+    means = [sub[y == d].mean() for d in range(10)]
+    ax.bar(x + (idx - 1.5) * width, means, width=width, color=color, label=name)
+
+fig.suptitle("Mean Pixel Intensity Across Sliced Image Quadrants by Digit Class", fontsize=12.5, fontweight="bold", y=0.98)
+ax.set_title("Digit 6 leaves Top-Right nearly empty (1.58 vs. 6.95 Bottom-Right), whereas 7 peaks in Top-Right (7.01)", fontsize=9.4, color="#444444", pad=10)
+ax.set_xlabel("Handwritten Digit Class (0-9)")
+ax.set_ylabel("Mean Pixel Intensity (0-16 grayscale units)")
+ax.set_xticks(x)
+ax.set_ylim(0, 8.4)
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, axis="y", alpha=0.3)
+ax.legend(frameon=False, ncol=4, loc="upper center")
+fig.text(0.01, 0.01, "Source: Scikit-Learn load_digits() optical recognition dataset (n = 1,797 8x8 grayscale images)", fontsize=8.5, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Every bar in this chart comes from a zero-copy `[:, r0:r1, c0:c1]` slice view over the `3`D image cube, summarizing `115,008` pixels without allocating a single intermediate subarray buffer.
+
+### Exercise 12
+
+Look at your finished quadrant-intensity graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: array-attributes-indexing-and-slice-views-12
+#| echo: false
+learnr2::question(
+  "Look at your finished quadrant-intensity graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This grouped bar chart compares mean pixel intensity on the `0` to `16` grayscale scale across four `4` by `4` quadrants for handwritten digits `0` through `9` across `1,797` images. Symmetric digits like `0` and `8` have balanced intensity near `5` across all four corners, whereas `6` drops to `1.58` in the Top-Right against `6.95` in the Bottom-Right and `7` peaks at `7.01` in the Top-Right.
+
+###
+
+Notice how `9` mirrors `6` upside down: `9` leaves Bottom-Left sparse (`2.45`) while packing ink into Top-Right (`6.25`).
+
+### Exercise 13
+
+Stage `work.qmd`, commit with the message below, and push to GitHub:
+
+```default
+Add NumPy slice view analysis and quadrant intensity plot
+```
+
+In the bash Terminal, run `git log --oneline -3`.
+
+CP/CR.
+
+```{r}
+#| label: array-attributes-indexing-and-slice-views-13
+#| echo: false
+learnr2::question(
+  "Stage work.qmd, commit with the message \"Add NumPy slice view analysis and quadrant intensity plot\", and push to GitHub. In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+numpy-array-basics $ git log --oneline -3
+8f2a9c1 Add NumPy slice view analysis and quadrant intensity plot
+3e10b4d Initial setup with work.qmd and .gitignore
+```
+
+###
+
+Saving a clean commit after Topic 1 keeps your quadrant graphic intact while you build a second analysis chunk below it.
+
+## Reshaping, concatenating, and splitting arrays
+
+NumPy also provides tools to combine multiple arrays into one, and to conversely split a single array into multiple arrays. Alongside reshaping and axis insertion, these structural operations translate seamlessly between `2`D spatial image grids and `1`D feature vectors, letting us compare row-by-row and column-by-column pixel profiles across numeral classes.
+
+### Exercise 1
+
+Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that reshapes `digits.images` from `(1797, 8, 8)` into `(1797, 64)` in two ways — directly on the contiguous cube and after swapping each image's row and column axes — and displays a two-row DataFrame reporting the resulting `shape`, whether all values match `digits.data`, and whether memory is shared with `digits.images`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: reshaping-concatenating-and-splitting-arrays-1
+#| echo: false
+learnr2::question(
+  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that reshapes digits.images from (1797, 8, 8) into (1797, 64) in two ways — directly on the contiguous cube and after swapping each image's row and column axes — and displays a two-row DataFrame reporting the resulting shape, whether all values match digits.data, and whether memory is shared with digits.images. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: reshaping-concatenating-and-splitting-arrays-1-answer
+#| echo: true
+imgs, data = digits.images, digits.data
+flat_row_major = imgs.reshape(1797, -1)
+flat_transposed = imgs.transpose(0, 2, 1).reshape(1797, -1)
+
+pd.DataFrame([
+    {
+        "operation": "Row-major reshape",
+        "shape": str(flat_row_major.shape),
+        "matches_digits_data": bool(np.array_equal(flat_row_major, data)),
+        "shares_memory": bool(np.shares_memory(imgs, flat_row_major)),
+    },
+    {
+        "operation": "Transposed then reshape",
+        "shape": str(flat_transposed.shape),
+        "matches_digits_data": bool(np.array_equal(flat_transposed, data)),
+        "shares_memory": bool(np.shares_memory(imgs, flat_transposed)),
+    },
+])
+```
+
+###
+
+Passing `-1` tells `reshape()` to infer `64` automatically from `115,008 / 1,797`, returning a zero-copy view (`shares_memory = True`) when memory stays contiguous in row-major order and allocating a fresh copy (`False`) only when transposing breaks contiguity.
+
+### Exercise 2
+
+Machine-learning tables often ship only flattened rows like `digits.data` without an accompanying `images` cube. Replace the code in this second chunk to reshape the first `64`-element row of `digits.data` back into an `8` by `8` grid, print whether it shares memory with `digits.data`, and display the integer grid as a labeled DataFrame (`Row 0` to `Row 7`, `Col 0` to `Col 7`). Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: reshaping-concatenating-and-splitting-arrays-2
+#| echo: false
+learnr2::question(
+  "Machine-learning tables often ship only flattened rows like digits.data without an accompanying images cube. Replace the code in this second chunk to reshape the first 64-element row of digits.data back into an 8 by 8 grid, print whether it shares memory with digits.data, and display the integer grid as a labeled DataFrame (Row 0 to Row 7, Col 0 to Col 7). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: reshaping-concatenating-and-splitting-arrays-2-answer
+#| echo: true
+grid0 = digits.data[0].reshape(8, 8)
+print("Shares memory with digits.data:", np.shares_memory(digits.data, grid0))
+pd.DataFrame(
+    grid0.astype(int),
+    index=[f"Row {r}" for r in range(8)],
+    columns=[f"Col {c}" for c in range(8)],
+)
+```
+
+###
+
+Unfolding the `64` flat features back into `8` rows by `8` columns reveals the oval ring of high values (`11` to `15`) surrounding zeros `[0, 0]` in the middle of digit `0`, still viewing `digits.data` without copying bytes.
+
+### Exercise 3
+
+Converting a `1`D vector into a `2`D row or column matrix comes up constantly when aligning summary profiles with `2`D grids. Replace the code in that chunk to compute the `8`-element overall row-mean vector across all `1,797` images and display a five-row DataFrame comparing `ndim` and `shape` for the original `1`D vector alongside row-vector and column-vector conversions using both `reshape()` and `np.newaxis`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: reshaping-concatenating-and-splitting-arrays-3
+#| echo: false
+learnr2::question(
+  "Converting a 1D vector into a 2D row or column matrix comes up constantly when aligning summary profiles with 2D grids. Replace the code in that chunk to compute the 8-element overall row-mean vector across all 1,797 images and display a five-row DataFrame comparing ndim and shape for the original 1D vector alongside row-vector and column-vector conversions using both reshape() and np.newaxis. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: reshaping-concatenating-and-splitting-arrays-3-answer
+#| echo: true
+row_prof = digits.images.mean(axis=(0, 2))
+variants = [
+    ("1D vector", row_prof),
+    ("Row matrix via reshape", row_prof.reshape((1, 8))),
+    ("Row matrix via np.newaxis", row_prof[np.newaxis, :]),
+    ("Column matrix via reshape", row_prof.reshape((8, 1))),
+    ("Column matrix via np.newaxis", row_prof[:, np.newaxis]),
+]
+pd.DataFrame([
+    {"form": label, "ndim": arr.ndim, "shape": str(arr.shape)}
+    for label, arr in variants
+])
+```
+
+###
+
+Placing `np.newaxis` in the first index promotes `(8,)` to a `(1, 8)` row matrix, while placing it in the second index creates an `(8, 1)` column matrix without typing out the vector's length.
+
+### Exercise 4
+
+Replace the code in that chunk to filter all images of digit `0` (`178` images) and digit `1` (`182` images), join the two `3`D subsets along `axis=0` into a combined batch, join the first `0` image and first `1` image side by side along `axis=1`, and display a four-row DataFrame of shapes and mean pixel intensities (rounded to `2` decimals). Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: reshaping-concatenating-and-splitting-arrays-4
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk to filter all images of digit 0 (178 images) and digit 1 (182 images), join the two 3D subsets along axis=0 into a combined batch, join the first 0 image and first 1 image side by side along axis=1, and display a four-row DataFrame of shapes and mean pixel intensities (rounded to 2 decimals). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: reshaping-concatenating-and-splitting-arrays-4-answer
+#| echo: true
+zeros = digits.images[digits.target == 0]
+ones = digits.images[digits.target == 1]
+batch_01 = np.concatenate([zeros, ones], axis=0)
+pair_canvas = np.concatenate([zeros[0], ones[0]], axis=1)
+
+pd.DataFrame([
+    {"array": "Digit 0 subset", "shape": str(zeros.shape), "mean_intensity": round(float(zeros.mean()), 2)},
+    {"array": "Digit 1 subset", "shape": str(ones.shape), "mean_intensity": round(float(ones.mean()), 2)},
+    {"array": "Combined batch (axis=0)", "shape": str(batch_01.shape), "mean_intensity": round(float(batch_01.mean()), 2)},
+    {"array": "Side-by-side pair (axis=1)", "shape": str(pair_canvas.shape), "mean_intensity": round(float(pair_canvas.mean()), 2)},
+])
+```
+
+###
+
+Joining along `axis=0` stacks the sample counts (`178 + 182 = 360` images of shape `(360, 8, 8)`), whereas joining two `(8, 8)` grids along `axis=1` doubles the width into an `(8, 16)` side-by-side canvas.
+
+### Exercise 5
+
+When arrays have mixed dimensions or varying widths, horizontal and vertical stack helpers read more clearly than explicit axis numbers. Replace the code in that chunk to compute the `8` by `8` average image for digit `0` and digit `1`, join them horizontally with an `8` by `2` zero-filled separator column in between, stack a `1`D `18`-element zero border row across the top, and print both intermediate and final shapes alongside the top five rows of the first `10` columns (rounded to `1` decimal). Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: reshaping-concatenating-and-splitting-arrays-5
+#| echo: false
+learnr2::question(
+  "When arrays have mixed dimensions or varying widths, horizontal and vertical stack helpers read more clearly than explicit axis numbers. Replace the code in that chunk to compute the 8 by 8 average image for digit 0 and digit 1, join them horizontally with an 8 by 2 zero-filled separator column in between, stack a 1D 18-element zero border row across the top, and print both intermediate and final shapes alongside the top five rows of the first 10 columns (rounded to 1 decimal). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: reshaping-concatenating-and-splitting-arrays-5-answer
+#| echo: true
+mean_0 = digits.images[digits.target == 0].mean(axis=0)
+mean_1 = digits.images[digits.target == 1].mean(axis=0)
+horiz = np.hstack([mean_0, np.zeros((8, 2)), mean_1])
+banner = np.vstack([np.zeros(18), horiz])
+print("Horizontal strip shape:", horiz.shape, "| Padded banner shape:", banner.shape)
+pd.DataFrame(np.round(banner[:5, :10], 1))
+```
+
+###
+
+`np.hstack()` combined three `2`D blocks of widths `8`, `2`, and `8` into `(8, 18)`, and `np.vstack()` automatically promoted the `1`D `(18,)` header vector to prepend row `0` (`(9, 18)`).
+
+### Exercise 6
+
+Splitting reverses concatenation by slicing at index cutpoints. Replace the code in that chunk to compute the `8`-element overall column-mean profile across all `1,797` images, split it at indices `[2, 6]` into left-margin (`cols 0-1`), center-stroke (`cols 2-5`), and right-margin (`cols 6-7`) subarrays, and display a three-row DataFrame showing each segment's column count, average intensity, and rounded values. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: reshaping-concatenating-and-splitting-arrays-6
+#| echo: false
+learnr2::question(
+  "Splitting reverses concatenation by slicing at index cutpoints. Replace the code in that chunk to compute the 8-element overall column-mean profile across all 1,797 images, split it at indices [2, 6] into left-margin (cols 0-1), center-stroke (cols 2-5), and right-margin (cols 6-7) subarrays, and display a three-row DataFrame showing each segment's column count, average intensity, and rounded values. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: reshaping-concatenating-and-splitting-arrays-6-answer
+#| echo: true
+col_means = digits.images.mean(axis=(0, 1))
+left_margin, center_stroke, right_margin = np.split(col_means, [2, 6])
+pd.DataFrame([
+    {
+        "segment": "Left margin (cols 0-1)",
+        "n_cols": len(left_margin),
+        "mean_intensity": round(float(left_margin.mean()), 2),
+        "col_means": np.round(left_margin, 2).tolist(),
+    },
+    {
+        "segment": "Center stroke (cols 2-5)",
+        "n_cols": len(center_stroke),
+        "mean_intensity": round(float(center_stroke.mean()), 2),
+        "col_means": np.round(center_stroke, 2).tolist(),
+    },
+    {
+        "segment": "Right margin (cols 6-7)",
+        "n_cols": len(right_margin),
+        "mean_intensity": round(float(right_margin.mean()), 2),
+        "col_means": np.round(right_margin, 2).tolist(),
+    },
+])
+```
+
+###
+
+Notice that *N* split points leads to *N* + 1 subarrays. Passing two cutpoints `[2, 6]` produced three segments and revealed that center columns `2` through `5` average `8.75` grayscale units — roughly nine times brighter than the left (`0.77`) and right (`1.27`) two-column margins.
+
+### Exercise 7
+
+Apply `2`D vertical and horizontal splits across every numeral class. Replace the code in that chunk to compute the `8` by `8` mean image for each digit `0` through `9`, split each grid vertically at row `4` into upper and lower halves and horizontally at column `4` into left and right halves, and display a `10`-row DataFrame with image count, upper mean, lower mean, `upper_minus_lower`, and `right_minus_left` (all means rounded to `2` decimals). Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: reshaping-concatenating-and-splitting-arrays-7
+#| echo: false
+learnr2::question(
+  "Apply 2D vertical and horizontal splits across every numeral class. Replace the code in that chunk to compute the 8 by 8 mean image for each digit 0 through 9, split each grid vertically at row 4 into upper and lower halves and horizontally at column 4 into left and right halves, and display a 10-row DataFrame with image count, upper mean, lower mean, upper_minus_lower, and right_minus_left (all means rounded to 2 decimals). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: reshaping-concatenating-and-splitting-arrays-7-answer
+#| echo: true
+rows = []
+for d in range(10):
+    sub = digits.images[digits.target == d]
+    m_img = sub.mean(axis=0)
+    upper, lower = np.vsplit(m_img, [4])
+    left, right = np.hsplit(m_img, [4])
+    rows.append({
+        "digit": d,
+        "n_images": len(sub),
+        "upper_mean": round(float(upper.mean()), 2),
+        "lower_mean": round(float(lower.mean()), 2),
+        "upper_minus_lower": round(float(upper.mean() - lower.mean()), 2),
+        "right_minus_left": round(float(right.mean() - left.mean()), 2),
+    })
+pd.DataFrame(rows)
+```
+
+###
+
+Vertical and horizontal half-splits create compact shape signatures: digit `6` is strongly bottom-heavy (`upper_minus_lower = -3.09`), digit `9` is top-heavy (`+2.00`) and right-heavy (`+1.80`), and digit `3` leans strongly right (`+2.27`) where its two stacked curves meet.
+
+### Exercise 8
+
+Look at the ten-row split-difference table on your rendered page. Describe what this table shows.
+
+```{r}
+#| label: reshaping-concatenating-and-splitting-arrays-8
+#| echo: false
+learnr2::question(
+  "Look at the ten-row split-difference table on your rendered page. Describe what this table shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This table summarizes how pixel intensity divides between the upper and lower halves and between the right and left halves across all `10` handwritten digit classes (`174` to `183` images per class). Digit `0` is nearly balanced vertically (`+0.03`), whereas `6` is heavily weighted toward the lower half (`-3.09`), `9` toward the upper-right (`+2.00` vertically and `+1.80` horizontally), and `3` toward the right half (`+2.27`).
+
+###
+
+Even two coarse spatial features (`upper_minus_lower` and `right_minus_left`) cleanly separate numerals like `6`, `9`, and `3` before any machine-learning model is trained.
+
+### Exercise 9
+
+Prepare the exact spatial profiles for four contrasting numeral shapes: `0` (hollow oval), `1` (central vertical stroke), `4` (mid-row crossbar), and `7` (top horizontal bar). Replace the code in that chunk to compute each selected class's `8` row means and `8` column means, convert them to `(8, 1)` column vectors, stack them horizontally with `np.hstack()`, and display an `8`-row DataFrame indexed `0` through `7` (rounded to `2` decimals). Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: reshaping-concatenating-and-splitting-arrays-9
+#| echo: false
+learnr2::question(
+  "Prepare the exact spatial profiles for four contrasting numeral shapes: 0 (hollow oval), 1 (central vertical stroke), 4 (mid-row crossbar), and 7 (top horizontal bar). Replace the code in that chunk to compute each selected class's 8 row means and 8 column means, convert them to (8, 1) column vectors, stack them horizontally with np.hstack(), and display an 8-row DataFrame indexed 0 through 7 (rounded to 2 decimals). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: reshaping-concatenating-and-splitting-arrays-9-answer
+#| echo: true
+selected = [0, 1, 4, 7]
+cols, names = [], []
+for d in selected:
+    sub = digits.images[digits.target == d]
+    cols.append(sub.mean(axis=(0, 2))[:, np.newaxis])
+    cols.append(sub.mean(axis=(0, 1))[:, np.newaxis])
+    names.extend([f"d{d}_row", f"d{d}_col"])
+
+pd.DataFrame(np.round(np.hstack(cols), 2), columns=names)
+```
+
+###
+
+Look at `d0_col` versus `d1_col`: digit `0` peaks twice at columns `2` (`10.73`) and `5` (`9.29`) with a dip at column `4` (`6.29`), whereas digit `1` rises to a single central spire at column `4` (`13.26`), and `d4_row` peaks sharply at row `4` (`8.14`) along its horizontal crossbar.
+
+### Exercise 10
+
+Replace the code in that chunk to draw a rough two-panel (`1` by `2`) line plot showing mean pixel intensity by row position (`0` to `7`) in the left panel and by column position (`0` to `7`) in the right panel for digits `0`, `1`, `4`, and `7`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: reshaping-concatenating-and-splitting-arrays-10
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk to draw a rough two-panel (1 by 2) line plot showing mean pixel intensity by row position (0 to 7) in the left panel and by column position (0 to 7) in the right panel for digits 0, 1, 4, and 7. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: reshaping-concatenating-and-splitting-arrays-10-answer
+#| echo: true
+#| fig-alt: "Two-panel line plot of mean pixel intensity across rows 0 to 7 (left) and columns 0 to 7 (right) for handwritten digits 0, 1, 4, and 7, showing digit 4 peaking at row 4 and digit 0 forming a double peak across columns 2 and 5."
+pos = np.arange(8)
+fig, (ax_r, ax_c) = plt.subplots(1, 2, figsize=(8.0, 4.0), sharey=True)
+for d in [0, 1, 4, 7]:
+    sub = digits.images[digits.target == d]
+    ax_r.plot(pos, sub.mean(axis=(0, 2)), marker="o", label=f"Digit {d}")
+    ax_c.plot(pos, sub.mean(axis=(0, 1)), marker="o", label=f"Digit {d}")
+ax_r.set_xlabel("Row Index")
+ax_c.set_xlabel("Column Index")
+ax_c.legend()
+plt.show()
+```
+
+###
+
+Placing row and column profiles on a shared vertical scale makes the contrast between horizontal strokes (left panel) and vertical strokes (right panel) immediately legible.
+
+### Exercise 11
+
+Polish that two-panel line plot into a finished graphic: add a Title-Case overall title, clear panel subtitles stating each axis's main takeaway (`Digit 4 peaks at row 4; 7 peaks at rows 1 and 4` and `Digit 0 forms a twin wall peak; 1 spires at col 4`), human-readable axis labels with units, integer ticks `0` through `7`, a bottom `Source:` caption noting `n = 720` images across the four classes (out of `1,797`), subtle grids, and hidden top and right spines on both panels. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: reshaping-concatenating-and-splitting-arrays-11
+#| echo: false
+learnr2::question(
+  "Polish that two-panel line plot into a finished graphic: add a Title-Case overall title, clear panel subtitles stating each axis's main takeaway (Digit 4 peaks at row 4; 7 peaks at rows 1 and 4 and Digit 0 forms a twin wall peak; 1 spires at col 4), human-readable axis labels with units, integer ticks 0 through 7, a bottom Source: caption noting n = 720 images across the four classes (out of 1,797), subtle grids, and hidden top and right spines on both panels. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: reshaping-concatenating-and-splitting-arrays-11-answer
+#| echo: true
+#| fig-alt: "Polished two-panel line chart of mean pixel intensity (0-16 grayscale units) by row index (left) and column index (right) for digits 0, 1, 4, and 7 (n = 720 of 1,797 images), showing digit 4 peaking at row 4 (8.14), digit 0 forming twin column peaks at columns 2 (10.73) and 5 (9.29), and digit 1 reaching 13.26 at column 4."
+pos = np.arange(8)
+palette = {0: "#2b5c8f", 1: "#d95f02", 4: "#1b9e77", 7: "#7570b3"}
+
+fig, (ax_r, ax_c) = plt.subplots(1, 2, figsize=(8.2, 4.6), sharey=True)
+for d, color in palette.items():
+    sub = digits.images[digits.target == d]
+    ax_r.plot(pos, sub.mean(axis=(0, 2)), marker="o", linewidth=2, color=color, label=f"Digit {d}")
+    ax_c.plot(pos, sub.mean(axis=(0, 1)), marker="s", linewidth=2, color=color, label=f"Digit {d}")
+
+fig.suptitle("Mean Pixel Intensity by Row and Column Position Across Digit Classes", fontsize=12.5, fontweight="bold", y=0.98)
+ax_r.set_title("Row profile: 4 peaks at crossbar row 4 (8.14)", fontsize=9.5, color="#444444", pad=8)
+ax_c.set_title("Column profile: 0 splits into twin walls; 1 spires at col 4 (13.26)", fontsize=9.5, color="#444444", pad=8)
+ax_r.set_xlabel("Row Index (0 = top, 7 = bottom)")
+ax_c.set_xlabel("Column Index (0 = left, 7 = right)")
+ax_r.set_ylabel("Mean Pixel Intensity (0-16 grayscale units)")
+
+for ax in (ax_r, ax_c):
+    ax.set_xticks(pos)
+    ax.set_ylim(0, 14.5)
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.grid(True, alpha=0.3)
+
+ax_c.legend(frameon=False, loc="upper right")
+fig.text(0.01, 0.01, "Source: Scikit-Learn load_digits() dataset (n = 720 8x8 images across classes 0, 1, 4, and 7; 1,797 total)", fontsize=8.5, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.92])
+plt.show()
+```
+
+###
+
+Notice how every curve in the right panel starts at `0.00` to `0.02` in column `0` and returns near `0.00` to `0.27` in column `7`, visually confirming the empty-border quirk we uncovered via `3`D slicing in Topic 1.
+
+### Exercise 12
+
+Look at your finished row-and-column profile graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: reshaping-concatenating-and-splitting-arrays-12
+#| echo: false
+learnr2::question(
+  "Look at your finished row-and-column profile graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This two-panel line chart plots mean pixel intensity from `0` to `16` across row positions `0` through `7` on the left and column positions `0` through `7` on the right for `720` handwritten images of digits `0`, `1`, `4`, and `7`. In the row panel, digit `4` peaks sharply at row `4` (`8.14`) while `7` peaks near the top (`6.61` at row `1`) and middle (`6.82` at row `4`), and in the column panel, digit `0` forms two wall peaks at columns `2` (`10.73`) and `5` (`9.29`) whereas digit `1` rises to a single central peak at column `4` (`13.26`).
+
+###
+
+Projecting `2`D images onto row and column profiles is a classic optical character recognition technique known as horizontal and vertical projection histograms.
+
+## Summary
+
+This tutorial covered [The Basics of NumPy Arrays](https://jakevdp.github.io/PythonDataScienceHandbook/02.02-the-basics-of-numpy-arrays.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **NumPy** stores array metadata, indexes and slices multidimensional buffers as zero-copy views, and reshapes, concatenates, and splits handwritten digit images from **Scikit-Learn** for summary tables in **pandas** and graphics in **Matplotlib**.
+
+For further reading, consult the [NumPy Indexing on ndarrays Guide](https://numpy.org/doc/stable/user/basics.indexing.html) for slice views and dimensional indexing rules, and the [NumPy Array Manipulation Routines Reference](https://numpy.org/doc/stable/reference/routines.array-manipulation.html) for the full catalog of reshaping, stacking, and splitting functions.
+
+Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
+
+### Exercise 1
+
+Render `work.qmd` one last time and inspect `work.html` in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub.
+
+Open your `numpy-array-basics` repo on GitHub, click `work.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render work.qmd one last time and inspect work.html in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub. Open your numpy-array-basics repo on GitHub, click work.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-username/numpy-array-basics/blob/main/work.qmd
+```
+
+###
+
+Linking directly to `work.qmd` on GitHub preserves the reproducible **NumPy** pipeline behind every summary table and graphic.
+
+### Exercise 2
+
+Publish `work.qmd` to GitHub Pages by running this command in the bash Terminal:
+
+```bash
+quarto publish gh-pages work.qmd
+```
+
+Paste the published URL of your page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish work.qmd to GitHub Pages by running quarto publish gh-pages work.qmd in the bash Terminal. Paste the published URL of your page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-username.github.io/numpy-array-basics/work.html
+```
+
+###
+
+Publishing `work.qmd` shares your handwritten-digit **NumPy** exploration as a fast, standalone HTML report.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "numpy-array-basics")
+```

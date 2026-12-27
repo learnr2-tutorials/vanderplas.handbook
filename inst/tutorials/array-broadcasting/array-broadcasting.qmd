@@ -1,0 +1,1103 @@
+---
+title: "Computation on Arrays: Broadcasting"
+subtitle: "Shape-alignment rules, zero-copy two-dimensional grids, and z-score standardization of daily Seattle weather."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 12
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(out.width = "90%")
+library(reticulate)
+dir.create("data", showWarnings = FALSE)
+file.copy(
+  system.file("tutorials", "boolean-arrays-and-masks", "data", "Seattle2014.csv", package = "vanderplas.handbook"),
+  "data"
+)
+```
+
+```{python}
+#| label: setup-py
+#| include: false
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+seattle = pd.read_csv("data/Seattle2014.csv")
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Computation on Arrays: Broadcasting](https://jakevdp.github.io/PythonDataScienceHandbook/02.05-computation-on-arrays-broadcasting.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[NumPy](https://numpy.org/doc/stable/)** aligns arrays of different shapes without copying memory, how outer coordinate grids evaluate two-dimensional surfaces for **[Matplotlib](https://matplotlib.org/stable/)**, and how column-wise broadcasting standardizes daily weather records in **[pandas](https://pandas.pydata.org/docs/)**. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `array-broadcasting`. If you are not, create one and then connect to it.
+
+Create a new file, `work.qmd`, with the title `"Computation on Arrays: Broadcasting"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render work.qmd
+```
+
+Open `work.html` with Live Server (right-click it in the Explorer -> **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `work_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named array-broadcasting. If you are not, create one and then connect to it. Create a new file, work.qmd, with the title \"Computation on Arrays: Broadcasting\" and your name as the author. In a bash Terminal, render it: quarto render work.qmd Open work.html with Live Server (right-click it in the Explorer -> Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with work_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+work_files
+```
+
+###
+
+Listing `work_files` in `.gitignore` keeps Quarto's generated HTML asset folder out of Git history so your commits stay focused on `work.qmd`.
+
+### Exercise 2
+
+Add a Python code chunk to `work.qmd` that imports `numpy as np`, `pandas as pd`, and `matplotlib.pyplot as plt`. Add `execute: echo: false` to the YAML header so code stays hidden in `work.html`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a Python code chunk to work.qmd that imports numpy as np, pandas as pd, and matplotlib.pyplot as plt. Add execute: echo: false to the YAML header so code stays hidden in work.html. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+```
+
+###
+
+Importing **NumPy**, **pandas**, and **Matplotlib** at the top of `work.qmd` makes array math, tabular summaries, and plotting available to every chunk below.
+
+### Exercise 3
+
+Create a `data` directory at the top level of the `array-broadcasting` repo. In the bash Terminal, run `ls`.
+
+CP/CR.
+
+```{r}
+#| label: introduction-3
+#| echo: false
+learnr2::question(
+  "Create a data directory at the top level of the array-broadcasting repo. In the bash Terminal, run ls. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+array-broadcasting $ ls
+data  work.html  work.qmd  work_files
+```
+
+###
+
+Storing downloaded CSV inputs inside `data/` keeps raw measurements separate from your Quarto source file.
+
+## Rules of broadcasting and two-dimensional grids
+
+**NumPy** compares operand shapes from the trailing axis leftward using three deterministic steps: prepend `1`s to the lower-rank shape until both tuples have equal length, expand any length-`1` axis to match the partner operand's size, and raise `ValueError` whenever an axis has two unequal sizes above `1`. This section tests each step, verifies that broadcast views allocate zero duplicate storage, and evaluates a two-dimensional spatial surface across a fine grid.
+
+### Exercise 1
+
+Add a new Python code chunk to `work.qmd` that creates a `2` by `3` integer matrix `M` of ones and a `1`D vector `a = np.arange(3)`, computes `M + a`, and displays `M + a` as a labeled DataFrame (`Row 0` and `Row 1`, `Col 0` to `Col 2`) after printing the shapes of `M`, `a`, and `M + a`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: rules-of-broadcasting-and-two-dimensional-grids-1
+#| echo: false
+learnr2::question(
+  "Add a new Python code chunk to work.qmd that creates a 2 by 3 integer matrix M of ones and a 1D vector a = np.arange(3), computes M + a, and displays M + a as a labeled DataFrame (Row 0 and Row 1, Col 0 to Col 2) after printing the shapes of M, a, and M + a. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: rules-of-broadcasting-and-two-dimensional-grids-1-answer
+#| echo: true
+M = np.ones((2, 3), dtype=int)
+a = np.arange(3)
+result = M + a
+print("Shapes -> M:", M.shape, "| a:", a.shape, "| M + a:", result.shape)
+pd.DataFrame(result, index=["Row 0", "Row 1"], columns=["Col 0", "Col 1", "Col 2"])
+```
+
+###
+
+Here the one-dimensional array `a` is stretched, or broadcasted, across the second dimension in order to match the shape of `M`. Left-padding `(3,)` to `(1, 3)` and expanding axis `0` from `1` to `2` produces `[1, 2, 3]` in both rows.
+
+### Exercise 2
+
+Both operands can expand simultaneously when one is a column vector and the other is a row vector. Replace the code in that working chunk to create `x = np.arange(4)` and `y = np.arange(3)`, reshape them with `x[:, np.newaxis]` (`(4, 1)`) and `y[np.newaxis, :]` (`(1, 3)`), and display their outer sum `x[:, np.newaxis] + y[np.newaxis, :]` as a `4` by `3` DataFrame. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: rules-of-broadcasting-and-two-dimensional-grids-2
+#| echo: false
+learnr2::question(
+  "Both operands can expand simultaneously when one is a column vector and the other is a row vector. Replace the code in that working chunk to create x = np.arange(4) and y = np.arange(3), reshape them with x[:, np.newaxis] ((4, 1)) and y[np.newaxis, :] ((1, 3)), and display their outer sum x[:, np.newaxis] + y[np.newaxis, :] as a 4 by 3 DataFrame. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: rules-of-broadcasting-and-two-dimensional-grids-2-answer
+#| echo: true
+x = np.arange(4)
+y = np.arange(3)
+outer_sum = x[:, np.newaxis] + y[np.newaxis, :]
+print("Shapes -> col:", x[:, np.newaxis].shape, "| row:", y[np.newaxis, :].shape, "| outer:", outer_sum.shape)
+pd.DataFrame(
+    outer_sum,
+    index=[f"x={v}" for v in x],
+    columns=[f"y={v}" for v in y]
+)
+```
+
+###
+
+Expanding `(4, 1)` across `3` columns and `(1, 3)` down `4` rows computes all `12` pairwise sums from `0` to `5` in a single vectorized call.
+
+### Exercise 3
+
+Check whether **NumPy** actually duplicates those stretched vectors in RAM. Replace the code in the working chunk to create `1,000`-element `float64` coordinate vectors `x_col = np.linspace(0, 5, 1000)[:, np.newaxis]` and `y_row = np.linspace(0, 5, 1000)[np.newaxis, :]`, inspect their broadcast views with `np.broadcast_arrays()`, and print a DataFrame comparing input `nbytes`, broadcast `shape`, byte `strides`, and the byte size of a dense `1,000` by `1,000` `float64` matrix. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: rules-of-broadcasting-and-two-dimensional-grids-3
+#| echo: false
+learnr2::question(
+  "Check whether NumPy actually duplicates those stretched vectors in RAM. Replace the code in the working chunk to create 1,000-element float64 coordinate vectors x_col = np.linspace(0, 5, 1000)[:, np.newaxis] and y_row = np.linspace(0, 5, 1000)[np.newaxis, :], inspect their broadcast views with np.broadcast_arrays(), and print a DataFrame comparing input nbytes, broadcast shape, byte strides, and the byte size of a dense 1,000 by 1,000 float64 matrix. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: rules-of-broadcasting-and-two-dimensional-grids-3-answer
+#| echo: true
+x_col = np.linspace(0, 5, 1000)[:, np.newaxis]
+y_row = np.linspace(0, 5, 1000)[np.newaxis, :]
+bx, by = np.broadcast_arrays(x_col, y_row)
+pd.DataFrame({
+    "array": ["x_col view", "y_row view", "Dense (1000, 1000)"],
+    "shape": [str(bx.shape), str(by.shape), "(1000, 1000)"],
+    "strides_bytes": [str(bx.strides), str(by.strides), "(8000, 8)"],
+    "backing_bytes": [x_col.nbytes, y_row.nbytes, 1000 * 1000 * 8]
+})
+```
+
+###
+
+This way of thinking about broadcasting may raise questions about its efficiency in terms of memory use, but worry not: NumPy broadcasting does not actually copy the broadcasted values in memory. Setting the stretched axis stride to `0` bytes rereads the same `8,000`-byte buffer `1,000` times instead of allocating `8,000,000` bytes up front.
+
+### Exercise 4
+
+Now trigger an incompatible-shape failure. Replace the code in the working chunk to create a `3` by `2` ones matrix `M` and `a = np.arange(3)`, catch the `ValueError` from `M + a` inside a `try` / `except ValueError` block, and print a one-row DataFrame recording `M.shape`, `a.shape`, the left-padded shape `(1, 3)`, and the exact error text. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: rules-of-broadcasting-and-two-dimensional-grids-4
+#| echo: false
+learnr2::question(
+  "Now trigger an incompatible-shape failure. Replace the code in the working chunk to create a 3 by 2 ones matrix M and a = np.arange(3), catch the ValueError from M + a inside a try / except ValueError block, and print a one-row DataFrame recording M.shape, a.shape, the left-padded shape (1, 3), and the exact error text. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: rules-of-broadcasting-and-two-dimensional-grids-4-answer
+#| echo: true
+M = np.ones((3, 2))
+a = np.arange(3)
+try:
+    _ = M + a
+    err_msg = "No error"
+except ValueError as err:
+    err_msg = str(err).strip()
+
+pd.DataFrame({
+    "M_shape": [str(M.shape)],
+    "a_shape": [str(a.shape)],
+    "padded_a_shape": ["(1, 3)"],
+    "error": [err_msg]
+})
+```
+
+###
+
+Note the potential confusion here: you could imagine making `a` and `M` compatible by, say, padding `a`'s shape with ones on the right rather than the left. But this is not how the broadcasting rules work!
+
+### Exercise 5
+
+Fix that alignment explicitly by inserting a trailing length-`1` axis with `a[:, np.newaxis]`, and verify that broadcasting works identically on another binary universal function, `np.logaddexp()`, which evaluates $\log(\exp(u) + \exp(v))$ without overflow. Replace the code in the working chunk to display a three-row DataFrame showing both columns of `M + a[:, np.newaxis]` and `np.logaddexp(M, a[:, np.newaxis])` rounded to `4` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: rules-of-broadcasting-and-two-dimensional-grids-5
+#| echo: false
+learnr2::question(
+  "Fix that alignment explicitly by inserting a trailing length-1 axis with a[:, np.newaxis], and verify that broadcasting works identically on another binary universal function, np.logaddexp(), which evaluates log(exp(u) + exp(v)) without overflow. Replace the code in the working chunk to display a three-row DataFrame showing both columns of M + a[:, np.newaxis] and np.logaddexp(M, a[:, np.newaxis]) rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: rules-of-broadcasting-and-two-dimensional-grids-5-answer
+#| echo: true
+M = np.ones((3, 2))
+a = np.arange(3)
+added = M + a[:, np.newaxis]
+lse = np.round(np.logaddexp(M, a[:, np.newaxis]), 4)
+pd.DataFrame({
+    "a_col": a,
+    "sum_col0": added[:, 0],
+    "sum_col1": added[:, 1],
+    "logaddexp_col0": lse[:, 0],
+    "logaddexp_col1": lse[:, 1]
+})
+```
+
+###
+
+Also notice that while we've been focusing on the `+` operator here, these broadcasting rules apply to *any* binary ufunc. Reshaping `a` from `(3,)` to `(3, 1)` aligns its `3` entries with the `3` rows of `M`, yielding `[1.3133, 1.6931, 2.3133]` down both columns of `np.logaddexp()`.
+
+### Exercise 6
+
+In your own words, explain why adding shapes `(3, 2)` and `(3,)` raises a `ValueError` in **NumPy** and how `a[:, np.newaxis]` fixes it.
+
+```{r}
+#| label: rules-of-broadcasting-and-two-dimensional-grids-6
+#| echo: false
+learnr2::question(
+  "In your own words, explain why adding shapes (3, 2) and (3,) raises a ValueError in NumPy and how a[:, np.newaxis] fixes it.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+**NumPy** always pads a lower-dimensional array with `1`s on the left, turning `(3,)` into `(1, 3)`, whose trailing dimension `3` clashes with the trailing dimension `2` of `(3, 2)`. Indexing with `a[:, np.newaxis]` places the length-`1` axis on the right to form `(3, 1)`, which stretches cleanly across the `2` columns to `(3, 2)`.
+
+###
+
+Explicit `np.newaxis` indexing makes row-wise versus column-wise intent unmistakable in multi-step numerical pipelines.
+
+### Exercise 7
+
+One place that broadcasting often comes in handy is in displaying images based on two-dimensional functions. In `imshow()`, axis `0` (rows) runs vertically along `y` while axis `1` (columns) runs horizontally along `x`. Replace the code in the working chunk to build `grid = np.linspace(0, 5, 200)`, orient `x = grid[np.newaxis, :]` (`(1, 200)`) and `y = grid[:, np.newaxis]` (`(200, 1)`), evaluate $z = \sin(x)^{10} + \cos(10 + yx)\cos(x)$, and print a DataFrame with `z.shape`, its global min, global max, mean, and the min and max along the `x = 0` column (`z[:, 0]`) and `y = 0` row (`z[0, :]`), rounded to `4` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: rules-of-broadcasting-and-two-dimensional-grids-7
+#| echo: false
+learnr2::question(
+  "One place that broadcasting often comes in handy is in displaying images based on two-dimensional functions. In imshow(), axis 0 (rows) runs vertically along y while axis 1 (columns) runs horizontally along x. Replace the code in the working chunk to build grid = np.linspace(0, 5, 200), orient x = grid[np.newaxis, :] ((1, 200)) and y = grid[:, np.newaxis] ((200, 1)), evaluate z = sin(x)**10 + cos(10 + y * x) * cos(x), and print a DataFrame with z.shape, its global min, global max, mean, and the min and max along the x = 0 column (z[:, 0]) and y = 0 row (z[0, :]), rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: rules-of-broadcasting-and-two-dimensional-grids-7-answer
+#| echo: true
+grid = np.linspace(0, 5, 200)
+x = grid[np.newaxis, :]
+y = grid[:, np.newaxis]
+z = np.sin(x) ** 10 + np.cos(10 + y * x) * np.cos(x)
+pd.DataFrame({
+    "metric": [
+        "Grid shape",
+        "Global min",
+        "Global max",
+        "Grid mean",
+        "x=0 column min",
+        "x=0 column max",
+        "y=0 row max"
+    ],
+    "value": [
+        str(z.shape),
+        f"{z.min():.4f}",
+        f"{z.max():.4f}",
+        f"{z.mean():.4f}",
+        f"{z[:, 0].min():.4f}",
+        f"{z[:, 0].max():.4f}",
+        f"{z[0, :].max():.4f}"
+    ]
+})
+```
+
+###
+
+Along `x = 0` (column `0`), $y \cdot 0 = 0$ makes $z = \cos(10) = -0.8391$ constant across all `200` rows, confirming that `x` runs across columns and `y` runs down rows! Swapping `x[:, np.newaxis]` and `y[np.newaxis, :]` without transposing `z.T` would rotate the image by `90` degrees and misplace that constant boundary onto the bottom edge.
+
+### Exercise 8
+
+Notice another quirk in that table: `z` reaches `1.0509` at the top end yet stops right at `-0.9999` at the bottom end. Replace the code in the working chunk to locate the `(x, y)` coordinates of `z`'s global minimum and global maximum with `np.unravel_index()` and print a two-row DataFrame decomposing `z` at both points into `sin(x)**10` and `cos(10 + y * x) * cos(x)`, rounded to `4` decimal places (`2` decimal places for `x` and `y`). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: rules-of-broadcasting-and-two-dimensional-grids-8
+#| echo: false
+learnr2::question(
+  "Notice another quirk in that table: z reaches 1.0509 at the top end yet stops right at -0.9999 at the bottom end. Replace the code in the working chunk to locate the (x, y) coordinates of z's global minimum and global maximum with np.unravel_index() and print a two-row DataFrame decomposing z at both points into sin(x)**10 and cos(10 + y * x) * cos(x), rounded to 4 decimal places (2 decimal places for x and y). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: rules-of-broadcasting-and-two-dimensional-grids-8-answer
+#| echo: true
+grid = np.linspace(0, 5, 200)
+x = grid[np.newaxis, :]
+y = grid[:, np.newaxis]
+z = np.sin(x) ** 10 + np.cos(10 + y * x) * np.cos(x)
+min_r, min_c = np.unravel_index(z.argmin(), z.shape)
+max_r, max_c = np.unravel_index(z.argmax(), z.shape)
+
+pd.DataFrame({
+    "extrema": ["Global minimum", "Global maximum"],
+    "x": [round(float(grid[min_c]), 2), round(float(grid[max_c]), 2)],
+    "y": [round(float(grid[min_r]), 2), round(float(grid[max_r]), 2)],
+    "z": [round(float(z[min_r, min_c]), 4), round(float(z[max_r, max_c]), 4)],
+    "sin_x_pow10": [
+        round(float(np.sin(grid[min_c]) ** 10), 4),
+        round(float(np.sin(grid[max_c]) ** 10), 4)
+    ],
+    "cos_product": [
+        round(float(np.cos(10 + grid[min_r] * grid[min_c]) * np.cos(grid[min_c])), 4),
+        round(float(np.cos(10 + grid[max_r] * grid[max_c]) * np.cos(grid[max_c])), 4)
+    ]
+})
+```
+
+###
+
+Because the exponent `10` is even, $\sin(x)^{10} \ge 0$ everywhere and can never deepen a negative trough below `-1.0000` (reached along $x \approx \pi \approx 3.14$, `y = 2.81`). Near `(x = 4.82, y = 1.83)` just off the ridge $x = 3\pi/2 \approx 4.71$, $\sin(x)^{10} = 0.9394$ and the cosine product `0.1115` add constructively to push `z` up to `1.0509`.
+
+### Exercise 9
+
+Replace the code in the working chunk to draw a rough heatmap of `z` on `[0, 5]` by `[0, 5]` using `imshow()` with `origin="lower"`, `extent=[0, 5, 0, 5]`, and a colorbar. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: rules-of-broadcasting-and-two-dimensional-grids-9
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to draw a rough heatmap of z on [0, 5] by [0, 5] using imshow() with origin=\"lower\", extent=[0, 5, 0, 5], and a colorbar. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: rules-of-broadcasting-and-two-dimensional-grids-9-answer
+#| echo: true
+#| fig-alt: "Two-dimensional heatmap of z = sin(x)^10 + cos(10 + y*x)*cos(x) over x and y from 0 to 5, showing vertical ridges near x = 1.57 and x = 4.71 and curved interference bands whose frequency rises with x."
+grid = np.linspace(0, 5, 200)
+x = grid[np.newaxis, :]
+y = grid[:, np.newaxis]
+z = np.sin(x) ** 10 + np.cos(10 + y * x) * np.cos(x)
+
+fig, ax = plt.subplots(figsize=(6.4, 4.8))
+im = ax.imshow(z, origin="lower", extent=[0, 5, 0, 5], aspect="auto")
+fig.colorbar(im, ax=ax)
+plt.show()
+```
+
+###
+
+Two bright vertical ridges appear at $x = \pi/2 \approx 1.57$ and $x = 3\pi/2 \approx 4.71$ where $\cos(x) = 0$ silences the `y`-dependent ripples, while hyperbolic $\cos(10 + yx)$ bands pack tighter as `x` increases.
+
+### Exercise 10
+
+Polish that spatial heatmap in the working chunk into a finished graphic: mark the global minimum (`(3.14, 2.81)`) and global maximum (`(4.82, 1.83)`) on the surface, label the colorbar `"Function Value z"`, add a Title-Case title, a subtitle stating the range (`-1.00` to `+1.05`) and ridge geometry, human-readable `x` and `y` axis labels in radians, a `Source:` caption noting the `200` by `200` broadcast grid, a subtle grid, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: rules-of-broadcasting-and-two-dimensional-grids-10
+#| echo: false
+learnr2::question(
+  "Polish that spatial heatmap in the working chunk into a finished graphic: mark the global minimum ((3.14, 2.81)) and global maximum ((4.82, 1.83)) on the surface, label the colorbar \"Function Value z\", add a Title-Case title, a subtitle stating the range (-1.00 to +1.05) and ridge geometry, human-readable x and y axis labels in radians, a Source: caption noting the 200 by 200 broadcast grid, a subtle grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: rules-of-broadcasting-and-two-dimensional-grids-10-answer
+#| echo: true
+#| fig-alt: "Polished 200 by 200 spatial heatmap of z = sin(x)^10 + cos(10 + y*x)*cos(x) over x and y in [0, 5] radians with labeled colorbar, marked global minimum (-1.00 at x=3.14, y=2.81) and global maximum (+1.05 at x=4.82, y=1.83), vertical ridges near pi/2 and 3*pi/2, and hyperbolic cosine ripples."
+grid = np.linspace(0, 5, 200)
+x = grid[np.newaxis, :]
+y = grid[:, np.newaxis]
+z = np.sin(x) ** 10 + np.cos(10 + y * x) * np.cos(x)
+min_r, min_c = np.unravel_index(z.argmin(), z.shape)
+max_r, max_c = np.unravel_index(z.argmax(), z.shape)
+
+fig, ax = plt.subplots(figsize=(7.2, 4.8))
+im = ax.imshow(z, origin="lower", extent=[0, 5, 0, 5], cmap="viridis", aspect="auto")
+cbar = fig.colorbar(im, ax=ax, pad=0.02)
+cbar.set_label("Function Value z")
+ax.scatter([grid[min_c]], [grid[min_r]], color="white", edgecolor="black", s=55, zorder=4, label=f"Min ({z[min_r, min_c]:.2f})")
+ax.scatter([grid[max_c]], [grid[max_r]], color="#e74c3c", edgecolor="white", s=65, marker="^", zorder=4, label=f"Max (+{z[max_r, max_c]:.2f})")
+fig.suptitle("Broadcast Evaluation of a Two-Dimensional Trigonometric Surface", fontsize=12.8, fontweight="bold", y=0.98)
+ax.set_title("Even-power ridges near x = 1.57 and 4.71 bound z to [-1.00, +1.05] across 40,000 grid points", fontsize=9.5, color="#444444", pad=10)
+ax.set_xlabel("Horizontal Coordinate x (radians)")
+ax.set_ylabel("Vertical Coordinate y (radians)")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, color="white", alpha=0.25, linewidth=0.6)
+ax.legend(loc="upper left", frameon=True, framealpha=0.85, fontsize=8.5)
+fig.text(0.01, 0.01, "Source: Analytical surface z = sin(x)^10 + cos(10 + y*x)*cos(x) on a 200x200 NumPy broadcast grid", fontsize=8.3, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Evaluating all `40,000` grid cells from two `200`-element coordinate vectors avoids nested Python loops completely while mapping out both vertical ridges and hyperbolic interference fringes.
+
+### Exercise 11
+
+Look at your finished two-dimensional surface graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: rules-of-broadcasting-and-two-dimensional-grids-11
+#| echo: false
+learnr2::question(
+  "Look at your finished two-dimensional surface graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This heatmap plots $z = \sin(x)^{10} + \cos(10 + yx)\cos(x)$ across `x` and `y` from `0` to `5` radians on a `200` by `200` broadcast grid, with color indicating `z` from `-1.00` to `+1.05`. Two bright vertical ridges stand near `x = 1.57` and `x = 4.71`, while curved bands oscillate between them, reaching a trough of `-1.00` at `(3.14, 2.81)` and a peak of `+1.05` at `(4.82, 1.83)`.
+
+###
+
+Whenever a two-dimensional field combines one-dimensional coordinate vectors, checking a known analytic slice such as `x = 0` verifies that `imshow()` axes were not transposed.
+
+### Exercise 12
+
+Stage `work.qmd`, commit with the message below, and push to GitHub:
+
+```default
+Add NumPy broadcasting rules and 2D spatial surface plot
+```
+
+In the bash Terminal, run `git log --oneline -3`.
+
+CP/CR.
+
+```{r}
+#| label: rules-of-broadcasting-and-two-dimensional-grids-12
+#| echo: false
+learnr2::question(
+  "Stage work.qmd, commit with the message \"Add NumPy broadcasting rules and 2D spatial surface plot\", and push to GitHub. In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+array-broadcasting $ git log --oneline -3
+8f3c219 Add NumPy broadcasting rules and 2D spatial surface plot
+3d04a11 Initial setup with work.qmd and .gitignore
+```
+
+###
+
+Recording a clean commit after finishing Topic 1 protects your surface graphic before you add empirical weather analysis below it.
+
+## Standardizing daily Seattle weather via broadcasting
+
+Statistical models in **[Scikit-Learn](https://scikit-learn.org/stable/)** expect feature matrices where observations form rows and variables form columns, often centered to mean `0` and scaled to standard deviation `1`. Subtracting `X.mean(axis=0)` and dividing by `X.std(axis=0)` broadcasts two `(4,)` summary vectors across all `365` daily rows of `Seattle2014.csv` in one expression, putting temperature, wind speed, and rainfall onto a shared standard-deviation scale.
+
+### Exercise 1
+
+Download `Seattle2014.csv` from `https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/boolean-arrays-and-masks/data/Seattle2014.csv` and save it as `data/Seattle2014.csv`. In the bash Terminal, run `ls data`.
+
+CP/CR.
+
+```{r}
+#| label: standardizing-daily-seattle-weather-via-broadcasting-1
+#| echo: false
+learnr2::question(
+  "Download Seattle2014.csv from https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/boolean-arrays-and-masks/data/Seattle2014.csv and save it as data/Seattle2014.csv. In the bash Terminal, run ls data. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+array-broadcasting $ ls data
+Seattle2014.csv
+```
+
+###
+
+`Seattle2014.csv` contains `365` daily meteorological observations recorded in `2014` at Seattle-Tacoma International Airport by NOAA's Global Historical Climatology Network.
+
+### Exercise 2
+
+Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that reads `data/Seattle2014.csv` with `pd.read_csv()`, parses the integer `DATE` column (`YYYYMMDD`) into a `date` column with `pd.to_datetime()`, and prints the DataFrame's shape alongside the first five rows of `date`, `TMAX`, `TMIN`, `AWND`, and `PRCP`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: standardizing-daily-seattle-weather-via-broadcasting-2
+#| echo: false
+learnr2::question(
+  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that reads data/Seattle2014.csv with pd.read_csv(), parses the integer DATE column (YYYYMMDD) into a date column with pd.to_datetime(), and prints the DataFrame's shape alongside the first five rows of date, TMAX, TMIN, AWND, and PRCP. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: standardizing-daily-seattle-weather-via-broadcasting-2-answer
+#| echo: true
+seattle = pd.read_csv("data/Seattle2014.csv")
+seattle["date"] = pd.to_datetime(seattle["DATE"].astype(str), format="%Y%m%d")
+print("Shape:", seattle.shape)
+seattle[["date", "TMAX", "TMIN", "AWND", "PRCP"]].head(5)
+```
+
+###
+
+Look closely at row `1` (`2014-01-02`), where `TMAX` reads `106`, `AWND` reads `32`, and `PRCP` reads `41`! NOAA GHCN-Daily stores all four columns as integers in **tenths** of physical units (`10.6` degrees Celsius, `3.2` meters per second, and `4.1` millimeters of rain) so archives avoid decimal points.
+
+### Exercise 3
+
+Extract those four weather columns as a `365` by `4` floating-point **NumPy** matrix `X_raw`, divide by the scalar `10.0` via broadcasting (`X = X_raw / 10.0`) to convert into physical units (`°C`, `°C`, `m/s`, `mm`), and replace the code in that chunk to print a four-row summary DataFrame of column means, standard deviations, minimums, and maximums rounded to `2` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: standardizing-daily-seattle-weather-via-broadcasting-3
+#| echo: false
+learnr2::question(
+  "Extract those four weather columns as a 365 by 4 floating-point NumPy matrix X_raw, divide by the scalar 10.0 via broadcasting (X = X_raw / 10.0) to convert into physical units (°C, °C, m/s, mm), and replace the code in that chunk to print a four-row summary DataFrame of column means, standard deviations, minimums, and maximums rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: standardizing-daily-seattle-weather-via-broadcasting-3-answer
+#| echo: true
+seattle = pd.read_csv("data/Seattle2014.csv")
+cols = ["TMAX", "TMIN", "AWND", "PRCP"]
+X = seattle[cols].to_numpy(dtype=float) / 10.0
+pd.DataFrame({
+    "feature": ["TMAX (°C)", "TMIN (°C)", "AWND (m/s)", "PRCP (mm)"],
+    "mean": np.round(X.mean(axis=0), 2),
+    "sd": np.round(X.std(axis=0), 2),
+    "min": np.round(X.min(axis=0), 2),
+    "max": np.round(X.max(axis=0), 2)
+})
+```
+
+###
+
+Seattle's `2014` daily highs averaged `17.00` °C (spanning `-1.60` °C to `35.60` °C), while rainfall averaged `3.38` mm per day (`1,232.8` mm over the year) with a standard deviation of `6.77` mm that is double its mean because dry days cluster at `0.00` mm and storms reach `46.70` mm.
+
+### Exercise 4
+
+Center all four columns simultaneously by subtracting `X.mean(axis=0)` (shape `(4,)`) from `X` (shape `(365, 4)`). Replace the code in that chunk to compute `X_centered = X - X.mean(axis=0)` and print a DataFrame showing each column's centered mean in scientific notation alongside its centered standard deviation rounded to `2` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: standardizing-daily-seattle-weather-via-broadcasting-4
+#| echo: false
+learnr2::question(
+  "Center all four columns simultaneously by subtracting X.mean(axis=0) (shape (4,)) from X (shape (365, 4)). Replace the code in that chunk to compute X_centered = X - X.mean(axis=0) and print a DataFrame showing each column's centered mean in scientific notation alongside its centered standard deviation rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: standardizing-daily-seattle-weather-via-broadcasting-4-answer
+#| echo: true
+seattle = pd.read_csv("data/Seattle2014.csv")
+cols = ["TMAX", "TMIN", "AWND", "PRCP"]
+X = seattle[cols].to_numpy(dtype=float) / 10.0
+X_centered = X - X.mean(axis=0)
+print("Shapes -> X:", X.shape, "| X.mean(axis=0):", X.mean(axis=0).shape, "| X_centered:", X_centered.shape)
+pd.DataFrame({
+    "feature": cols,
+    "centered_mean": [f"{v:.2e}" for v in X_centered.mean(axis=0)],
+    "centered_sd": np.round(X_centered.std(axis=0), 2)
+})
+```
+
+###
+
+To within machine precision, the mean is now zero. Centering alone leaves standard deviations ranging fivefold from `1.44` m/s (`AWND`) to `7.26` °C (`TMAX`) across incompatible physical units.
+
+### Exercise 5
+
+Complete column-wise z-score standardization via broadcasting with `Z = (X - X.mean(axis=0)) / X.std(axis=0)`, and compare `Z` against standardizing the unscaled tenths matrix `X_raw` directly. Replace the code in that chunk to print a four-row DataFrame with each column's z-score mean, z-score standard deviation, minimum z-score, maximum z-score, and maximum absolute difference from `Z_raw`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: standardizing-daily-seattle-weather-via-broadcasting-5
+#| echo: false
+learnr2::question(
+  "Complete column-wise z-score standardization via broadcasting with Z = (X - X.mean(axis=0)) / X.std(axis=0), and compare Z against standardizing the unscaled tenths matrix X_raw directly. Replace the code in that chunk to print a four-row DataFrame with each column's z-score mean, z-score standard deviation, minimum z-score, maximum z-score, and maximum absolute difference from Z_raw. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: standardizing-daily-seattle-weather-via-broadcasting-5-answer
+#| echo: true
+seattle = pd.read_csv("data/Seattle2014.csv")
+cols = ["TMAX", "TMIN", "AWND", "PRCP"]
+X_raw = seattle[cols].to_numpy(dtype=float)
+X = X_raw / 10.0
+Z = (X - X.mean(axis=0)) / X.std(axis=0)
+Z_raw = (X_raw - X_raw.mean(axis=0)) / X_raw.std(axis=0)
+pd.DataFrame({
+    "feature": cols,
+    "z_mean": np.round(Z.mean(axis=0), 6),
+    "z_sd": np.round(Z.std(axis=0), 6),
+    "z_min": np.round(Z.min(axis=0), 2),
+    "z_max": np.round(Z.max(axis=0), 2),
+    "max_diff_vs_raw": [f"{v:.2e}" for v in np.abs(Z - Z_raw).max(axis=0)]
+})
+```
+
+###
+
+Dividing by `X.std(axis=0)` cancels the `1/10` unit scaling factor down to `1.78e-15` and sets every column's mean to `0.0` and SD to `1.0`. Standardized units immediately reveal skew: `TMAX` spans symmetrically from `-2.56` to `+2.56` SD, whereas `PRCP` hits a floor at `-0.50` SD on dry days and shoots to `+6.40` SD during heavy rain!
+
+### Exercise 6
+
+Look at the four-row z-score summary table on your rendered page. Describe what this table shows, including why `PRCP` has such an asymmetric z-score range compared with temperature.
+
+```{r}
+#| label: standardizing-daily-seattle-weather-via-broadcasting-6
+#| echo: false
+learnr2::question(
+  "Look at the four-row z-score summary table on your rendered page. Describe what this table shows, including why PRCP has such an asymmetric z-score range compared with temperature.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This table shows that column-wise broadcasting gives `TMAX`, `TMIN`, `AWND`, and `PRCP` each a mean of `0.0` and standard deviation of `1.0`, matching raw-tenths standardization to machine precision. While temperatures span roughly `-2.95` to `+2.56` standard deviations, rainfall cannot drop below `0` mm (`-0.50` SD) on dry days and spikes to `+6.40` SD on the wettest day.
+
+###
+
+Any non-negative variable whose standard deviation exceeds its mean has a hard lower z-score floor above `-1.0` SD (`-3.38 / 6.77 = -0.50` SD).
+
+### Exercise 7
+
+Find which weather variable produced the single most extreme daily z-scores in Seattle during `2014`. Replace the code in that chunk to compute each day's largest absolute anomaly across the four columns (`np.abs(Z).max(axis=1)`) and its winning column (`np.abs(Z).argmax(axis=1)`), displaying the top five most extreme days of `2014` with date, dominant feature, physical measurement, and signed z-score. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: standardizing-daily-seattle-weather-via-broadcasting-7
+#| echo: false
+learnr2::question(
+  "Find which weather variable produced the single most extreme daily z-scores in Seattle during 2014. Replace the code in that chunk to compute each day's largest absolute anomaly across the four columns (np.abs(Z).max(axis=1)) and its winning column (np.abs(Z).argmax(axis=1)), displaying the top five most extreme days of 2014 with date, dominant feature, physical measurement, and signed z-score. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: standardizing-daily-seattle-weather-via-broadcasting-7-answer
+#| echo: true
+seattle = pd.read_csv("data/Seattle2014.csv")
+seattle["date"] = pd.to_datetime(seattle["DATE"].astype(str), format="%Y%m%d")
+cols = ["TMAX", "TMIN", "AWND", "PRCP"]
+X = seattle[cols].to_numpy(dtype=float) / 10.0
+Z = (X - X.mean(axis=0)) / X.std(axis=0)
+
+col_idx = np.abs(Z).argmax(axis=1)
+rows_idx = np.arange(len(Z))
+(
+    pd.DataFrame({
+        "date": seattle["date"].dt.strftime("%Y-%m-%d"),
+        "dominant_feature": np.array(cols)[col_idx],
+        "physical_value": np.round(X[rows_idx, col_idx], 1),
+        "z_score": np.round(Z[rows_idx, col_idx], 2),
+        "abs_z": np.abs(Z).max(axis=1)
+    })
+    .sort_values("abs_z", ascending=False)
+    .drop(columns="abs_z")
+    .head(5)
+    .reset_index(drop=True)
+)
+```
+
+###
+
+All five most extreme daily anomalies of `2014` belong to `PRCP`, topped by `46.7` mm of rain on `2014-03-05` (`+6.40` SD) and four other Pacific storms above `+4.23` SD! By contrast, the windiest day (`2014-01-11`, `8.8` m/s) reached `+3.76` SD and the coldest morning (`2014-02-06`, `-6.0` °C) reached `-2.95` SD.
+
+### Exercise 8
+
+Smooth out day-to-day storm noise to examine seasonal regimes across all four variables on one dimensionless scale. Replace the code in that chunk to wrap `Z` in a `date`-indexed DataFrame, compute a `30`-day centered rolling mean (`rolling(30, center=True, min_periods=15).mean()`), and print each feature's lowest and highest `30`-day rolling standardized anomaly alongside the dates on which they occurred. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: standardizing-daily-seattle-weather-via-broadcasting-8
+#| echo: false
+learnr2::question(
+  "Smooth out day-to-day storm noise to examine seasonal regimes across all four variables on one dimensionless scale. Replace the code in that chunk to wrap Z in a date-indexed DataFrame, compute a 30-day centered rolling mean (rolling(30, center=True, min_periods=15).mean()), and print each feature's lowest and highest 30-day rolling standardized anomaly alongside the dates on which they occurred. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: standardizing-daily-seattle-weather-via-broadcasting-8-answer
+#| echo: true
+seattle = pd.read_csv("data/Seattle2014.csv")
+seattle["date"] = pd.to_datetime(seattle["DATE"].astype(str), format="%Y%m%d")
+cols = ["TMAX", "TMIN", "AWND", "PRCP"]
+X = seattle[cols].to_numpy(dtype=float) / 10.0
+Z = (X - X.mean(axis=0)) / X.std(axis=0)
+
+roll30 = pd.DataFrame(Z, columns=cols, index=seattle["date"]).rolling(30, center=True, min_periods=15).mean()
+pd.DataFrame({
+    "feature": cols,
+    "min_30d_z": [round(float(roll30[c].min()), 2) for c in cols],
+    "min_date": [roll30[c].idxmin().strftime("%Y-%m-%d") for c in cols],
+    "max_30d_z": [round(float(roll30[c].max()), 2) for c in cols],
+    "max_date": [roll30[c].idxmax().strftime("%Y-%m-%d") for c in cols]
+})
+```
+
+###
+
+Late February (`2014-02-20` to `2014-02-24`) marks both the windiest and wettest `30`-day window of the year (`+0.98` SD for `AWND` and `PRCP`) right after deep winter cold (`-1.27` SD `TMAX` on `2014-02-10`). Midsummer flips that pattern: `TMAX` peaks at `+1.45` SD on `2014-07-21` while `PRCP` drops to `-0.48` SD on `2014-07-06`, almost touching the `-0.50` SD zero-rain bound across `30` consecutive days.
+
+### Exercise 9
+
+Replace the code in that chunk to draw a rough line plot of all four `30`-day centered rolling standardized anomaly series across `2014` on a single set of axes with a legend. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: standardizing-daily-seattle-weather-via-broadcasting-9
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk to draw a rough line plot of all four 30-day centered rolling standardized anomaly series across 2014 on a single set of axes with a legend. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: standardizing-daily-seattle-weather-via-broadcasting-9-answer
+#| echo: true
+#| fig-alt: "Line plot of 30-day rolling standardized anomalies across 2014 in Seattle for TMAX, TMIN, AWND, and PRCP, showing temperatures rising from below -1 SD in winter to above +1.2 SD in summer while wind and rainfall peak near +1 SD in late February and stay negative in summer."
+seattle = pd.read_csv("data/Seattle2014.csv")
+seattle["date"] = pd.to_datetime(seattle["DATE"].astype(str), format="%Y%m%d")
+cols = ["TMAX", "TMIN", "AWND", "PRCP"]
+X = seattle[cols].to_numpy(dtype=float) / 10.0
+Z = (X - X.mean(axis=0)) / X.std(axis=0)
+roll30 = pd.DataFrame(Z, columns=cols, index=seattle["date"]).rolling(30, center=True, min_periods=15).mean()
+
+fig, ax = plt.subplots(figsize=(7.2, 4.2))
+for c in cols:
+    ax.plot(roll30.index, roll30[c], label=c)
+ax.legend()
+plt.show()
+```
+
+###
+
+Putting degrees Celsius, meters per second, and millimeters onto a common z-score axis lets four incompatible instruments share one vertical scale without high-magnitude `TMAX` numbers dwarfing `AWND`.
+
+### Exercise 10
+
+Polish that seasonal anomaly chart in the working chunk into a finished graphic: use readable legend labels (`Daily High Temp`, `Daily Low Temp`, `Wind Speed`, `Precipitation`), add a dashed zero reference line for the `2014` annual average, format monthly tick labels (`Jan` through `Dec`), add a Title-Case title, a takeaway subtitle contrasting Seattle's warm dry summer against its cool wet windy winter, human-readable axis labels with units, a `Source:` caption citing NOAA GHCN-Daily (`n = 365` days), a light grid, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: standardizing-daily-seattle-weather-via-broadcasting-10
+#| echo: false
+learnr2::question(
+  "Polish that seasonal anomaly chart in the working chunk into a finished graphic: use readable legend labels (Daily High Temp, Daily Low Temp, Wind Speed, Precipitation), add a dashed zero reference line for the 2014 annual average, format monthly tick labels (Jan through Dec), add a Title-Case title, a takeaway subtitle contrasting Seattle's warm dry summer against its cool wet windy winter, human-readable axis labels with units, a Source: caption citing NOAA GHCN-Daily (n = 365 days), a light grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: standardizing-daily-seattle-weather-via-broadcasting-10-answer
+#| echo: true
+#| fig-alt: "Polished line chart of 30-day centered rolling standardized weather anomalies in Seattle across 2014, showing Daily High Temp and Daily Low Temp peaking at +1.45 SD and +1.28 SD in July-August while Precipitation and Wind Speed peak together at +0.98 SD in late February and drop below zero through summer."
+seattle = pd.read_csv("data/Seattle2014.csv")
+seattle["date"] = pd.to_datetime(seattle["DATE"].astype(str), format="%Y%m%d")
+cols = ["TMAX", "TMIN", "AWND", "PRCP"]
+X = seattle[cols].to_numpy(dtype=float) / 10.0
+Z = (X - X.mean(axis=0)) / X.std(axis=0)
+roll30 = pd.DataFrame(Z, columns=cols, index=seattle["date"]).rolling(30, center=True, min_periods=15).mean()
+
+series_meta = [
+    ("TMAX", "Daily High Temp", "#c0392b", "-"),
+    ("TMIN", "Daily Low Temp", "#e67e22", "--"),
+    ("PRCP", "Precipitation", "#2980b9", "-"),
+    ("AWND", "Wind Speed", "#2c3e50", ":")
+]
+month_starts = pd.date_range("2014-01-01", "2014-12-01", freq="MS")
+
+fig, ax = plt.subplots(figsize=(7.4, 4.6))
+ax.axhline(0, color="#666666", linewidth=1.0, linestyle="--", alpha=0.7)
+for code, label, color, style in series_meta:
+    ax.plot(roll30.index, roll30[code], label=label, color=color, linestyle=style, linewidth=2.0)
+
+ax.set_xticks(month_starts)
+ax.set_xticklabels(["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])
+fig.suptitle("Rolling Standardized Weather Anomalies in Seattle (2014)", fontsize=13, fontweight="bold", y=0.98)
+ax.set_title("Midsummer warmth (+1.45 SD) pairs with near-zero rain (-0.48 SD), reversing late February's wet windy peak (+0.98 SD)", fontsize=9.2, color="#444444", pad=10)
+ax.set_xlabel("Month in 2014")
+ax.set_ylabel("30-Day Rolling Anomaly (SD from 2014 Mean)")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, alpha=0.3)
+ax.legend(frameon=False, ncol=2, loc="upper left", fontsize=8.8)
+fig.text(0.01, 0.01, "Source: NOAA GHCN-Daily Seattle-Tacoma International Airport (Seattle2014.csv, n = 365 days)", fontsize=8.3, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Standardizing with `(X - X.mean(axis=0)) / X.std(axis=0)` turns four heterogeneous weather sensors into comparable anomaly curves that capture the Pacific Northwest's Mediterranean-style dry summer and stormy winter at a glance.
+
+### Exercise 11
+
+Look at your finished rolling standardized weather anomalies graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: standardizing-daily-seattle-weather-via-broadcasting-11
+#| echo: false
+learnr2::question(
+  "Look at your finished rolling standardized weather anomalies graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This line chart plots `30`-day centered rolling z-score anomalies across `2014` in Seattle for daily high temperature, daily low temperature, precipitation, and wind speed relative to each variable's annual mean. High and low temperatures climb from around `-1.3` SD in February to `+1.45` SD and `+1.28` SD in July and August, whereas rainfall and wind speed peak together at `+0.98` SD in late February and stay below average throughout summer.
+
+###
+
+Column-wise z-score broadcasting is the exact transformation computed inside `StandardScaler` in **Scikit-Learn** before fitting regularized regressions, principal components, or distance-based clusters.
+
+## Summary
+
+This tutorial covered [Computation on Arrays: Broadcasting](https://jakevdp.github.io/PythonDataScienceHandbook/02.05-computation-on-arrays-broadcasting.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **NumPy** aligns arrays of different shapes without copying memory, how outer coordinate grids evaluate two-dimensional surfaces for **Matplotlib**, and how column-wise broadcasting standardizes daily weather records in **pandas**.
+
+For further reading, consult the [NumPy Broadcasting User Guide](https://numpy.org/doc/stable/user/basics.broadcasting.html) for multi-axis shape rules and worked diagrams, and [`numpy.broadcast_arrays()`](https://numpy.org/doc/stable/reference/generated/numpy.broadcast_arrays.html) for inspecting zero-copy broadcast views directly.
+
+Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
+
+### Exercise 1
+
+Render `work.qmd` one last time and inspect `work.html` in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub.
+
+Open your `array-broadcasting` repo on GitHub, click `work.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render work.qmd one last time and inspect work.html in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub. Open your array-broadcasting repo on GitHub, click work.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-username/array-broadcasting/blob/main/work.qmd
+```
+
+###
+
+Sharing the GitHub URL to `work.qmd` documents every array reshaping and standardization step behind your two graphics.
+
+### Exercise 2
+
+Publish `work.qmd` to GitHub Pages by running this command in the bash Terminal:
+
+```bash
+quarto publish gh-pages work.qmd
+```
+
+Paste the published URL of your page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish work.qmd to GitHub Pages by running quarto publish gh-pages work.qmd in the bash Terminal. Paste the published URL of your page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-username.github.io/array-broadcasting/work.html
+```
+
+###
+
+Publishing `work.qmd` to GitHub Pages hosts your rendered two-dimensional surface and Seattle weather report at a public URL.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "array-broadcasting")
+```

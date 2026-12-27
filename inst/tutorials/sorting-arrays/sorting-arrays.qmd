@@ -1,0 +1,1233 @@
+---
+title: "Sorting Arrays"
+subtitle: "Fast NumPy sorting, linear-time partitioning, and vectorized nearest-neighbor graphs via broadcasting."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 15
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(out.width = "90%")
+library(reticulate)
+```
+
+```{python}
+#| label: setup-py
+#| include: false
+from time import perf_counter
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Sorting Arrays](https://jakevdp.github.io/PythonDataScienceHandbook/02.08-sorting.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[NumPy](https://numpy.org/doc/stable/)** sorts arrays in `O(N log N)` time, how partial partitioning locates extreme values in `O(N)` time, and how broadcasting and index partitioning build nearest-neighbor networks with **[pandas](https://pandas.pydata.org/docs/)** and **[Matplotlib](https://matplotlib.org/stable/)**. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `sorting-arrays`. If you are not, create one and then connect to it.
+
+Create a new file, `work.qmd`, with the title `"Sorting Arrays"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render work.qmd
+```
+
+Open `work.html` with Live Server (right-click it in the Explorer -> **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `work_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named sorting-arrays. If you are not, create one and then connect to it. Create a new file, work.qmd, with the title \"Sorting Arrays\" and your name as the author. In a bash Terminal, render it: quarto render work.qmd Open work.html with Live Server (right-click it in the Explorer -> Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with work_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+work_files
+```
+
+###
+
+Python has a couple of built-in functions and methods for sorting lists and other iterable objects. Keeping `work_files` in `.gitignore` prevents Quarto's generated HTML assets from cluttering your repository history.
+
+### Exercise 2
+
+Add a Python code chunk to `work.qmd` that imports `numpy as np`, `pandas as pd`, `matplotlib.pyplot as plt`, and `perf_counter` from `time`. Add `execute: echo: false` to the YAML header so code stays hidden in `work.html`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a Python code chunk to work.qmd that imports numpy as np, pandas as pd, matplotlib.pyplot as plt, and perf_counter from time. Add execute: echo: false to the YAML header so code stays hidden in work.html. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+from time import perf_counter
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+```
+
+###
+
+Because Python lists hold heterogeneous object pointers, general-purpose list sorting inspects every boxed value at runtime. **NumPy** operates directly on typed C buffers and eliminates that per-element dispatch cost.
+
+## Fast sorting and partial partitioning
+
+Classical quadratic algorithms such as selection sort scan the remaining unsorted tail on every pass and perform `O(N^2)` comparisons, whereas **NumPy**'s compiled sorting routines run in `O(N log N)` time and its selection-based partitioning routines run in `O(N)` time. This section compares out-of-place and in-place sorting, recovers rank order via index arrays, sorts across two-dimensional axes, and benchmarks all three complexity classes across growing array lengths.
+
+### Exercise 1
+
+Add a new Python code chunk to `work.qmd` that defines a quadratic `selection_sort()` function (repeatedly swapping slot `i` with the minimum entry from index `i` onward) and prints a DataFrame comparing `x = np.array([2, 1, 4, 3, 5])` across Python's `sorted()`, your `selection_sort()`, **NumPy**'s `np.sort()`, and `x` afterward. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: fast-sorting-and-partial-partitioning-1
+#| echo: false
+learnr2::question(
+  "Add a new Python code chunk to work.qmd that defines a quadratic selection_sort() function (repeatedly swapping slot i with the minimum entry from index i onward) and prints a DataFrame comparing x = np.array([2, 1, 4, 3, 5]) across Python's sorted(), your selection_sort(), NumPy's np.sort(), and x afterward. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: fast-sorting-and-partial-partitioning-1-answer
+#| echo: true
+def selection_sort(arr):
+    out = arr.tolist()
+    n = len(out)
+    for i in range(n):
+        min_idx = i
+        for j in range(i + 1, n):
+            if out[j] < out[min_idx]:
+                min_idx = j
+        out[i], out[min_idx] = out[min_idx], out[i]
+    return np.array(out)
+
+x = np.array([2, 1, 4, 3, 5])
+pd.DataFrame({
+    "stage": ["Original x", "Python sorted(x)", "Selection sort", "NumPy np.sort(x)", "x afterward"],
+    "values": [
+        x.tolist(),
+        [int(v) for v in sorted(x)],
+        selection_sort(x).tolist(),
+        np.sort(x).tolist(),
+        x.tolist()
+    ]
+})
+```
+
+###
+
+All three routines return `[1, 2, 3, 4, 5]` while leaving `x` untouched at `[2, 1, 4, 3, 5]`. Under the hood, `selection_sort()` performs `N * (N - 1) / 2` pairwise checks (`10` checks for `5` numbers, but `500,000` checks for `1,000` numbers), whereas `np.sort()` uses an `O(N log N)` introsort algorithm in compiled code.
+
+### Exercise 2
+
+Replace the code in that working chunk to contrast copying via `np.sort()` against mutating an array in place via `.sort()` on two identical copies of `[2, 1, 4, 3, 5]`, printing each call's return value alongside the array's state afterward. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: fast-sorting-and-partial-partitioning-2
+#| echo: false
+learnr2::question(
+  "Replace the code in that working chunk to contrast copying via np.sort() against mutating an array in place via .sort() on two identical copies of [2, 1, 4, 3, 5], printing each call's return value alongside the array's state afterward. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: fast-sorting-and-partial-partitioning-2-answer
+#| echo: true
+x_copy = np.array([2, 1, 4, 3, 5])
+out_copy = np.sort(x_copy)
+
+x_inplace = np.array([2, 1, 4, 3, 5])
+out_inplace = x_inplace.sort()
+
+pd.DataFrame({
+    "operation": ["np.sort(x_copy)", "x_inplace.sort()"],
+    "return_value": [out_copy.tolist(), out_inplace],
+    "array_after": [x_copy.tolist(), x_inplace.tolist()]
+})
+```
+
+###
+
+Just like `list.sort()` in base Python, `x_inplace.sort()` reorders the buffer in place and returns `None`, so writing `x = x.sort()` overwrites your array variable with `None`! Use `.sort()` only as a standalone statement when avoiding an extra allocation matters.
+
+### Exercise 3
+
+Replace the code in the working chunk to compute indirect sort indices on `x = np.array([2, 1, 4, 3, 5])` with `np.argsort()`, displaying a five-row DataFrame with `rank` (`1` to `5`), `original_index`, and the fancy-indexed `sorted_value`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: fast-sorting-and-partial-partitioning-3
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to compute indirect sort indices on x = np.array([2, 1, 4, 3, 5]) with np.argsort(), displaying a five-row DataFrame with rank (1 to 5), original_index, and the fancy-indexed sorted_value. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: fast-sorting-and-partial-partitioning-3-answer
+#| echo: true
+x = np.array([2, 1, 4, 3, 5])
+idx = np.argsort(x)
+pd.DataFrame({
+    "rank": np.arange(1, len(x) + 1),
+    "original_index": idx,
+    "sorted_value": x[idx]
+})
+```
+
+###
+
+The first element of this result gives the index of the smallest element, the second value gives the index of the second smallest, and so on. Passing `idx` (`[1, 0, 3, 2, 4]`) into any aligned array reorders companion labels or coordinates without detaching them from `x`.
+
+### Exercise 4
+
+Replace the code in the working chunk to generate a `4` by `6` integer matrix `X` with values on `[0, 10)` using seed `42`, and print `X` alongside `np.sort(X, axis=0)` and `np.sort(X, axis=1)`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: fast-sorting-and-partial-partitioning-4
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to generate a 4 by 6 integer matrix X with values on [0, 10) using seed 42, and print X alongside np.sort(X, axis=0) and np.sort(X, axis=1). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: fast-sorting-and-partial-partitioning-4-answer
+#| echo: true
+rng = np.random.default_rng(42)
+X = rng.integers(0, 10, (4, 6))
+print("Original X:\n", X)
+print("\nColumn-sorted (axis=0):\n", np.sort(X, axis=0))
+print("\nRow-sorted (axis=1):\n", np.sort(X, axis=1))
+```
+
+###
+
+Keep in mind that this treats each row or column as an independent array, and any relationships between the row or column values will be lost! In `Original X`, row `0` pairs `0` in column `0` with `7` in column `1`, whereas `np.sort(X, axis=0)` pairs `0` in column `0` with `4` from row `3` in column `1`.
+
+### Exercise 5
+
+In your own words, explain what `np.sort(X, axis=0)` and `np.sort(X, axis=1)` each do to a two-dimensional array, and why neither preserves full records across rows or columns.
+
+```{r}
+#| label: fast-sorting-and-partial-partitioning-5
+#| echo: false
+learnr2::question(
+  "In your own words, explain what np.sort(X, axis=0) and np.sort(X, axis=1) each do to a two-dimensional array, and why neither preserves full records across rows or columns.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+Setting `axis=0` sorts every column independently from top to bottom, while setting `axis=1` sorts every row independently from left to right. Because each column or row moves its own elements without moving neighboring columns or rows, cross-column pairings inside a record are broken.
+
+###
+
+To sort an entire table by column `0` while keeping complete rows intact, compute `idx = np.argsort(X[:, 0])` and slice `X[idx]` instead of calling `np.sort(X, axis=0)`.
+
+### Exercise 6
+
+Replace the code in the working chunk to partition `x = np.array([7, 2, 3, 1, 6, 5, 4])` at slot `3` with `np.partition()` and `np.argpartition()`, and also partition an `80`-element random integer array (seed `42`, range `0` to `999`) at slot `3` to count how many adjacent pairs in the right partition remain out of ascending order. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: fast-sorting-and-partial-partitioning-6
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to partition x = np.array([7, 2, 3, 1, 6, 5, 4]) at slot 3 with np.partition() and np.argpartition(), and also partition an 80-element random integer array (seed 42, range 0 to 999) at slot 3 to count how many adjacent pairs in the right partition remain out of ascending order. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: fast-sorting-and-partial-partitioning-6-answer
+#| echo: true
+x = np.array([7, 2, 3, 1, 6, 5, 4])
+part_idx = np.argpartition(x, 3)
+
+rng = np.random.default_rng(42)
+big = rng.integers(0, 1000, 80)
+big_part = np.partition(big, 3)
+right_inversions = int(np.sum(big_part[3:-1] > big_part[4:]))
+
+pd.DataFrame({
+    "check": [
+        "np.partition(x, 3)",
+        "np.argpartition(x, 3)",
+        "big_part[:4] (3 smallest + pivot)",
+        "Minimum of big_part[4:]",
+        "Unsorted adjacent drops in big_part[3:]"
+    ],
+    "result": [
+        np.partition(x, 3).tolist(),
+        part_idx.tolist(),
+        big_part[:4].tolist(),
+        int(big_part[4:].min()),
+        right_inversions
+    ]
+})
+```
+
+###
+
+Sometimes we're not interested in sorting the entire array, but simply want to find the *k* smallest values in the array. Within the two partitions, the elements have arbitrary order. On modern CPUs, vectorized SIMD blocks happen to leave tiny `7`-element arrays ordered, yet the `80`-element test exposes `27` downward jumps on the right while still guaranteeing the `3` smallest values (`43`, `63`, `67`) sit left of the pivot (`76`).
+
+### Exercise 7
+
+Replace the code in the working chunk to partition each row of the `4` by `6` matrix `X` (seed `42`, integers `0` to `9`) at `K = 2` using both `np.partition(X, 2, axis=1)` and `np.argpartition(X, 2, axis=1)`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: fast-sorting-and-partial-partitioning-7
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to partition each row of the 4 by 6 matrix X (seed 42, integers 0 to 9) at K = 2 using both np.partition(X, 2, axis=1) and np.argpartition(X, 2, axis=1). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: fast-sorting-and-partial-partitioning-7-answer
+#| echo: true
+rng = np.random.default_rng(42)
+X = rng.integers(0, 10, (4, 6))
+print("Row-partitioned values (K=2, axis=1):\n", np.partition(X, 2, axis=1))
+print("\nRow-partitioned column indices (K=2, axis=1):\n", np.argpartition(X, 2, axis=1))
+```
+
+###
+
+The result is an array where the first two slots in each row contain the smallest values from that row, with the remaining values filling the remaining slots. In row `2` (`[7, 7, 7, 7, 5, 1]`), `np.argpartition()` places column indices `5` and `4` first, pointing directly to `1` and `5`.
+
+### Exercise 8
+
+Now measure the asymptotic gap across `O(N^2)`, `O(N log N)`, and `O(N)`. Replace the code in the working chunk to time `selection_sort()` (for `n <= 800`, recording `np.nan` above `800`), `np.sort()`, and `np.partition(arr, 10)` across array sizes `100`, `300`, `800`, `10_000`, and `100_000` (averaging `15` repetitions for the two **NumPy** routines), printing a five-row DataFrame of runtimes in milliseconds and the `np.sort()`-to-`np.partition()` ratio. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: fast-sorting-and-partial-partitioning-8
+#| echo: false
+learnr2::question(
+  "Now measure the asymptotic gap across O(N^2), O(N log N), and O(N). Replace the code in the working chunk to time selection_sort() (for n <= 800, recording np.nan above 800), np.sort(), and np.partition(arr, 10) across array sizes 100, 300, 800, 10_000, and 100_000 (averaging 15 repetitions for the two NumPy routines), printing a five-row DataFrame of runtimes in milliseconds and the np.sort()-to-np.partition() ratio. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: fast-sorting-and-partial-partitioning-8-answer
+#| echo: true
+def selection_sort(arr):
+    out = arr.tolist()
+    n = len(out)
+    for i in range(n):
+        min_idx = i
+        for j in range(i + 1, n):
+            if out[j] < out[min_idx]:
+                min_idx = j
+        out[i], out[min_idx] = out[min_idx], out[i]
+    return np.array(out)
+
+rng = np.random.default_rng(42)
+sizes = [100, 300, 800, 10_000, 100_000]
+rows = []
+for n in sizes:
+    arr = rng.random(n)
+    if n <= 800:
+        t0 = perf_counter()
+        selection_sort(arr)
+        sel_ms = round((perf_counter() - t0) * 1000, 3)
+    else:
+        sel_ms = np.nan
+    t1 = perf_counter()
+    for _ in range(15):
+        np.sort(arr)
+    sort_ms = (perf_counter() - t1) / 15 * 1000
+    t2 = perf_counter()
+    for _ in range(15):
+        np.partition(arr, 10)
+    part_ms = (perf_counter() - t2) / 15 * 1000
+    rows.append({
+        "n": n,
+        "selection_ms": sel_ms,
+        "npsort_ms": round(sort_ms, 4),
+        "partition_ms": round(part_ms, 4),
+        "sort_over_part": round(sort_ms / part_ms, 1)
+    })
+pd.DataFrame(rows)
+```
+
+###
+
+Multiplying `n` by `8` from `100` to `800` multiplies quadratic `selection_sort()` runtime by roughly `64` (`8^2`), already taking tens of milliseconds while `np.sort()` needs well under `0.1` ms. By `n = 100,000`, linear-time `np.partition()` finishes several times faster than full `O(N log N)` sorting because it skips ordering the remaining `99,990` values.
+
+### Exercise 9
+
+Look at the five-row sorting benchmark table on your rendered page. Describe what this table shows.
+
+```{r}
+#| label: fast-sorting-and-partial-partitioning-9
+#| echo: false
+learnr2::question(
+  "Look at the five-row sorting benchmark table on your rendered page. Describe what this table shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This table compares runtimes in milliseconds for quadratic selection sort, **NumPy**'s `np.sort()`, and **NumPy**'s `np.partition()` across five array lengths from `100` to `100,000` floats. Selection sort climbs steeply even by `800` elements, while compiled `np.sort()` stays near a millisecond at `100,000` elements and `np.partition()` runs several times faster still.
+
+###
+
+Avoiding the extra `log N` factor pays off repeatedly inside machine learning inner loops that only need the top `K` candidates per query.
+
+### Exercise 10
+
+Replace the code in the working chunk to draw a rough log-log line plot comparing `selection_ms` (across `[100, 300, 800]`), `npsort_ms`, and `partition_ms` (both across `[100, 300, 800, 10_000, 100_000]`) against array size `n`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: fast-sorting-and-partial-partitioning-10
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to draw a rough log-log line plot comparing selection_ms (across [100, 300, 800]), npsort_ms, and partition_ms (both across [100, 300, 800, 10_000, 100_000]) against array size n. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: fast-sorting-and-partial-partitioning-10-answer
+#| echo: true
+#| fig-alt: "Rough log-log line plot of runtime in milliseconds against array length from 100 to 100,000 elements for quadratic selection sort, NumPy np.sort(), and NumPy np.partition(), showing a steep slope for selection sort and much lower runtimes for NumPy routines."
+def selection_sort(arr):
+    out = arr.tolist()
+    n = len(out)
+    for i in range(n):
+        min_idx = i
+        for j in range(i + 1, n):
+            if out[j] < out[min_idx]:
+                min_idx = j
+        out[i], out[min_idx] = out[min_idx], out[i]
+    return np.array(out)
+
+rng = np.random.default_rng(42)
+sizes = [100, 300, 800, 10_000, 100_000]
+sel_sizes, sel_times, sort_times, part_times = [], [], [], []
+for n in sizes:
+    arr = rng.random(n)
+    if n <= 800:
+        t0 = perf_counter()
+        selection_sort(arr)
+        sel_sizes.append(n)
+        sel_times.append((perf_counter() - t0) * 1000)
+    t1 = perf_counter()
+    for _ in range(15):
+        np.sort(arr)
+    sort_times.append((perf_counter() - t1) / 15 * 1000)
+    t2 = perf_counter()
+    for _ in range(15):
+        np.partition(arr, 10)
+    part_times.append((perf_counter() - t2) / 15 * 1000)
+
+fig, ax = plt.subplots(figsize=(7, 4.2))
+ax.plot(sel_sizes, sel_times, marker="^", label="Python selection_sort() O(N^2)")
+ax.plot(sizes, sort_times, marker="o", label="NumPy np.sort() O(N log N)")
+ax.plot(sizes, part_times, marker="s", label="NumPy np.partition() O(N)")
+ax.set_xscale("log")
+ax.set_yscale("log")
+ax.legend()
+plt.show()
+```
+
+###
+
+On logarithmic axes, polynomial complexity `O(N^p)` appears as a straight line of slope `p`, visually contrasting the steep `p = 2` climb of `selection_sort()` with the near-unit slopes of `np.sort()` and `np.partition()`.
+
+### Exercise 11
+
+Polish that scaling plot in the working chunk into a finished graphic: add a Title-Case `fig.suptitle()`, a takeaway `ax.set_title()` summarizing both the compiled speedup and the linear-time `np.partition()` advantage on large arrays, human-readable axis labels with units, a `Source:` caption noting the seed and repetition count, hidden top and right spines, and a light grid. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: fast-sorting-and-partial-partitioning-11
+#| echo: false
+learnr2::question(
+  "Polish that scaling plot in the working chunk into a finished graphic: add a Title-Case fig.suptitle(), a takeaway ax.set_title() summarizing both the compiled speedup and the linear-time np.partition() advantage on large arrays, human-readable axis labels with units, a Source: caption noting the seed and repetition count, hidden top and right spines, and a light grid. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: fast-sorting-and-partial-partitioning-11-answer
+#| echo: true
+#| fig-alt: "Finished log-log chart of runtime in milliseconds versus array length from 100 to 100,000 float64 values comparing quadratic selection sort, O(N log N) np.sort(), and O(N) np.partition(), showing compiled NumPy routines orders of magnitude faster and partial partitioning outpacing full sorting on large arrays."
+def selection_sort(arr):
+    out = arr.tolist()
+    n = len(out)
+    for i in range(n):
+        min_idx = i
+        for j in range(i + 1, n):
+            if out[j] < out[min_idx]:
+                min_idx = j
+        out[i], out[min_idx] = out[min_idx], out[i]
+    return np.array(out)
+
+rng = np.random.default_rng(42)
+sizes = [100, 300, 800, 10_000, 100_000]
+sel_sizes, sel_times, sort_times, part_times = [], [], [], []
+for n in sizes:
+    arr = rng.random(n)
+    if n <= 800:
+        t0 = perf_counter()
+        selection_sort(arr)
+        sel_sizes.append(n)
+        sel_times.append((perf_counter() - t0) * 1000)
+    t1 = perf_counter()
+    for _ in range(15):
+        np.sort(arr)
+    sort_times.append((perf_counter() - t1) / 15 * 1000)
+    t2 = perf_counter()
+    for _ in range(15):
+        np.partition(arr, 10)
+    part_times.append((perf_counter() - t2) / 15 * 1000)
+
+fig, ax = plt.subplots(figsize=(7.2, 4.5))
+ax.plot(sel_sizes, sel_times, marker="^", linewidth=2, color="#c0392b", label="Selection Sort O(N^2)")
+ax.plot(sizes, sort_times, marker="o", linewidth=2, color="#2c6fbb", label="NumPy np.sort() O(N log N)")
+ax.plot(sizes, part_times, marker="s", linewidth=2, color="#1e8449", label="NumPy np.partition(k=10) O(N)")
+ax.set_xscale("log")
+ax.set_yscale("log")
+fig.suptitle("Runtime Scaling of Selection Sort, Full Sort, and Partial Partition", fontsize=12.5, fontweight="bold", y=0.98)
+ax.set_title("Compiled NumPy routines avoid quadratic growth, and O(N) partitioning beats full sorting at scale", fontsize=9.5, color="#444444", pad=10)
+ax.set_xlabel("Array Length (number of float64 elements, log scale)")
+ax.set_ylabel("Mean Runtime per Call (ms, log scale)")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, which="major", alpha=0.3)
+ax.legend(frameon=False, loc="upper left")
+fig.text(0.01, 0.01, "Source: Local timing benchmark (seed 42; 15-run mean for NumPy routines, single run up to n = 800 for O(N^2))", fontsize=8.3, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Algorithmic complexity and compiled execution compound together here: switching from interpreted `O(N^2)` selection sort to compiled `O(N)` `np.partition()` cuts the time to extract the `10` smallest entries of a large array by orders of magnitude.
+
+### Exercise 12
+
+Look at your finished sorting and partitioning runtime graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: fast-sorting-and-partial-partitioning-12
+#| echo: false
+learnr2::question(
+  "Look at your finished sorting and partitioning runtime graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This log-log chart plots runtime in milliseconds on the vertical axis against array length from `100` to `100,000` elements on the horizontal axis for quadratic selection sort, `np.sort()`, and `np.partition()`. Selection sort rises steeply even below `800` elements, whereas both **NumPy** curves stay orders of magnitude faster and `np.partition()` pulls noticeably below `np.sort()` on `10,000` and `100,000` elements.
+
+###
+
+**NumPy** `2.x` dispatches numerical sorts to hardware-accelerated SIMD kernels on modern processors, widening the constant-factor advantage alongside the better asymptotic scaling.
+
+### Exercise 13
+
+Stage `work.qmd`, commit with the message below, and push to GitHub:
+
+```default
+Add sorting and partitioning scaling graphic
+```
+
+In the bash Terminal, run `git log --oneline -3`.
+
+CP/CR.
+
+```{r}
+#| label: fast-sorting-and-partial-partitioning-13
+#| echo: false
+learnr2::question(
+  "Stage work.qmd, commit with the message \"Add sorting and partitioning scaling graphic\", and push to GitHub. In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+sorting-arrays $ git log --oneline -3
+8f3c219 Add sorting and partitioning scaling graphic
+4d91a02 Initial setup with work.qmd and .gitignore
+```
+
+###
+
+Saving a clean commit after Topic 1 keeps your runtime benchmark safe before you add a spatial nearest-neighbor workflow to `work.qmd`.
+
+## Nearest neighbors with broadcasting and partitioning
+
+Finding the `K` closest neighbors of every point in a coordinate array combines three **NumPy** idioms at once: three-dimensional broadcasting for pairwise coordinate differences, axis reduction for squared Euclidean distances, and row-wise `np.argpartition()` to extract neighbor indices without a full sort. This section builds the chapter's `10`-point `K = 2` neighbor network step by step and diagnoses why neighbor edges are often one-way rather than mutual.
+
+### Exercise 1
+
+Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that initializes `rng = np.random.default_rng(42)`, draws a `10` by `2` uniform array `pts = rng.random((10, 2))` on `[0, 1)`, and displays a `10`-row DataFrame with `point` (`0` to `9`) and coordinates `x` and `y` rounded to `3` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: nearest-neighbors-with-broadcasting-and-partitioning-1
+#| echo: false
+learnr2::question(
+  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that initializes rng = np.random.default_rng(42), draws a 10 by 2 uniform array pts = rng.random((10, 2)) on [0, 1), and displays a 10-row DataFrame with point (0 to 9) and coordinates x and y rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: nearest-neighbors-with-broadcasting-and-partitioning-1-answer
+#| echo: true
+rng = np.random.default_rng(42)
+pts = rng.random((10, 2))
+pd.DataFrame({
+    "point": np.arange(len(pts)),
+    "x": pts[:, 0].round(3),
+    "y": pts[:, 1].round(3)
+})
+```
+
+###
+
+Storing `N` observations as rows and `D` coordinates as columns (`10` by `2` here) matches the standard feature-matrix layout used across **[Scikit-Learn](https://scikit-learn.org/stable/)**. Notice how close points `1` (`0.859`, `0.697`) and `9` (`0.828`, `0.632`) sit in the upper-right quadrant.
+
+### Exercise 2
+
+Unpack the pairwise broadcasting geometry in that second chunk: compute `diffs = pts[:, np.newaxis, :] - pts[np.newaxis, :, :]` and `sq_diffs = diffs ** 2`, printing a five-row DataFrame reporting the `.shape` of `pts`, `pts[:, np.newaxis, :]`, `pts[np.newaxis, :, :]`, `diffs`, and `sq_diffs`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: nearest-neighbors-with-broadcasting-and-partitioning-2
+#| echo: false
+learnr2::question(
+  "Unpack the pairwise broadcasting geometry in that second chunk: compute diffs = pts[:, np.newaxis, :] - pts[np.newaxis, :, :] and sq_diffs = diffs ** 2, printing a five-row DataFrame reporting the .shape of pts, pts[:, np.newaxis, :], pts[np.newaxis, :, :], diffs, and sq_diffs. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: nearest-neighbors-with-broadcasting-and-partitioning-2-answer
+#| echo: true
+rng = np.random.default_rng(42)
+pts = rng.random((10, 2))
+diffs = pts[:, np.newaxis, :] - pts[np.newaxis, :, :]
+sq_diffs = diffs ** 2
+pd.DataFrame({
+    "expression": [
+        "pts",
+        "pts[:, np.newaxis, :]",
+        "pts[np.newaxis, :, :]",
+        "diffs",
+        "sq_diffs"
+    ],
+    "shape": [
+        str(pts.shape),
+        str(pts[:, np.newaxis, :].shape),
+        str(pts[np.newaxis, :, :].shape),
+        str(diffs.shape),
+        str(sq_diffs.shape)
+    ]
+})
+```
+
+###
+
+Inserting unit axes stretches `(10, 1, 2)` and `(1, 10, 2)` onto a common `(10, 10, 2)` tensor where entry `[i, j, :]` stores `[x_i - x_j, y_i - y_j]` for all `100` ordered pairs of points without a single Python loop.
+
+### Exercise 3
+
+Replace the code in that chunk to sum `sq_diffs` along `axis=-1` into the `10` by `10` matrix `dist_sq`, print checks confirming its diagonal is all `0.0` and `dist_sq` equals its transpose, and display `dist_sq` rounded to `3` decimal places as a DataFrame. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: nearest-neighbors-with-broadcasting-and-partitioning-3
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk to sum sq_diffs along axis=-1 into the 10 by 10 matrix dist_sq, print checks confirming its diagonal is all 0.0 and dist_sq equals its transpose, and display dist_sq rounded to 3 decimal places as a DataFrame. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: nearest-neighbors-with-broadcasting-and-partitioning-3-answer
+#| echo: true
+rng = np.random.default_rng(42)
+pts = rng.random((10, 2))
+dist_sq = np.sum((pts[:, np.newaxis, :] - pts[np.newaxis, :, :]) ** 2, axis=-1)
+print("Diagonal all zero:", bool(np.all(dist_sq.diagonal() == 0.0)))
+print("Symmetric matrix:", bool(np.allclose(dist_sq, dist_sq.T)))
+pd.DataFrame(dist_sq.round(3))
+```
+
+###
+
+Summing squared coordinate differences along `axis=-1` collapses the length-`2` coordinate axis and leaves a symmetric `10` by `10` matrix with `0.0` down the diagonal. Because `sqrt()` is strictly increasing for non-negative numbers, ranking squared distances produces the exact same neighbor order as ranking Euclidean distances while saving `100` square-root calls!
+
+### Exercise 4
+
+Find the globally closest distinct pair and globally farthest pair among the `10` points by replacing the code in the working chunk to mask the `0.0` diagonal with `np.inf` when locating the minimum, printing a two-row DataFrame with pair indices, squared distance, and Euclidean distance rounded to `3` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: nearest-neighbors-with-broadcasting-and-partitioning-4
+#| echo: false
+learnr2::question(
+  "Find the globally closest distinct pair and globally farthest pair among the 10 points by replacing the code in the working chunk to mask the 0.0 diagonal with np.inf when locating the minimum, printing a two-row DataFrame with pair indices, squared distance, and Euclidean distance rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: nearest-neighbors-with-broadcasting-and-partitioning-4-answer
+#| echo: true
+rng = np.random.default_rng(42)
+pts = rng.random((10, 2))
+dist_sq = np.sum((pts[:, np.newaxis, :] - pts[np.newaxis, :, :]) ** 2, axis=-1)
+masked = np.where(np.eye(len(pts), dtype=bool), np.inf, dist_sq)
+c_i, c_j = np.unravel_index(np.argmin(masked), masked.shape)
+f_i, f_j = np.unravel_index(np.argmax(dist_sq), dist_sq.shape)
+
+pd.DataFrame({
+    "extremum": ["Closest distinct pair", "Farthest pair"],
+    "pair": [f"({int(c_i)}, {int(c_j)})", f"({int(f_i)}, {int(f_j)})"],
+    "dist_sq": [round(float(dist_sq[c_i, c_j]), 4), round(float(dist_sq[f_i, f_j]), 4)],
+    "euclidean_dist": [round(float(np.sqrt(dist_sq[c_i, c_j])), 3), round(float(np.sqrt(dist_sq[f_i, f_j])), 3)]
+})
+```
+
+###
+
+Points `1` and `9` sit just `0.073` units apart (`dist_sq` of `0.0053`), whereas point `2` near the upper-left corner (`0.094`, `0.976`) and point `8` near the bottom edge (`0.555`, `0.064`) span `1.021` units (`dist_sq` of `1.0434`), slightly longer than a unit square side!
+
+### Exercise 5
+
+Replace the code in the working chunk to sort every row of `dist_sq` with `nearest = np.argsort(dist_sq, axis=1)` and display a `10`-row DataFrame showing `point`, `self_col_0`, `nearest_1`, `nearest_2`, and the Euclidean distance to `nearest_1` rounded to `3` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: nearest-neighbors-with-broadcasting-and-partitioning-5
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to sort every row of dist_sq with nearest = np.argsort(dist_sq, axis=1) and display a 10-row DataFrame showing point, self_col_0, nearest_1, nearest_2, and the Euclidean distance to nearest_1 rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: nearest-neighbors-with-broadcasting-and-partitioning-5-answer
+#| echo: true
+rng = np.random.default_rng(42)
+pts = rng.random((10, 2))
+dist_sq = np.sum((pts[:, np.newaxis, :] - pts[np.newaxis, :, :]) ** 2, axis=-1)
+nearest = np.argsort(dist_sq, axis=1)
+
+pd.DataFrame({
+    "point": np.arange(len(pts)),
+    "self_col_0": nearest[:, 0],
+    "nearest_1": nearest[:, 1],
+    "nearest_2": nearest[:, 2],
+    "dist_to_nearest_1": np.sqrt(dist_sq[np.arange(len(pts)), nearest[:, 1]]).round(3)
+})
+```
+
+###
+
+Column `0` lists `0` through `9` in order because every point lies at squared distance `0.0` from itself! Consequently, the `K` closest *distinct* neighbors occupy columns `1` through `K` (`nearest[:, 1:K+1]`), which is why partitioning for `K` neighbors must partition at `K + 1` rather than `K`.
+
+### Exercise 6
+
+Replace the code in the working chunk to compute `nearest_part = np.argpartition(dist_sq, K + 1, axis=1)` for `K = 2` and verify that for all `10` rows, the unordered set of indices in `nearest_part[i, :K + 1]` matches `nearest[i, :K + 1]` identically. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: nearest-neighbors-with-broadcasting-and-partitioning-6
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to compute nearest_part = np.argpartition(dist_sq, K + 1, axis=1) for K = 2 and verify that for all 10 rows, the unordered set of indices in nearest_part[i, :K + 1] matches nearest[i, :K + 1] identically. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: nearest-neighbors-with-broadcasting-and-partitioning-6-answer
+#| echo: true
+rng = np.random.default_rng(42)
+pts = rng.random((10, 2))
+dist_sq = np.sum((pts[:, np.newaxis, :] - pts[np.newaxis, :, :]) ** 2, axis=-1)
+K = 2
+nearest = np.argsort(dist_sq, axis=1)
+nearest_part = np.argpartition(dist_sq, K + 1, axis=1)
+
+pd.DataFrame({
+    "point": np.arange(len(pts)),
+    "argsort_top3": [row.tolist() for row in nearest[:, :K + 1]],
+    "argpartition_top3": [row.tolist() for row in nearest_part[:, :K + 1]],
+    "same_neighbor_set": [
+        set(nearest[i, :K + 1]) == set(nearest_part[i, :K + 1])
+        for i in range(len(pts))
+    ]
+})
+```
+
+###
+
+Every single row yields `True` for `same_neighbor_set`, placing each point and its `2` nearest neighbors in the first `3` slots (`:K + 1`) without paying `O(N log N)` per row to sort distant points.
+
+### Exercise 7
+
+Diagnose why some points in a `K = 2` neighbor plot end up with `3` or `4` attached lines! Replace the code in the working chunk to extract the directed edges `(i -> j)` for `j != i` in `nearest_part[i, :K + 1]` and print a `10`-row DataFrame showing each point's `two_neighbors`, `out_degree`, `in_degree` (how many other points pick `i`), and `attached_lines` (unique undirected connections), plus overall counts of mutual versus one-way edges. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: nearest-neighbors-with-broadcasting-and-partitioning-7
+#| echo: false
+learnr2::question(
+  "Diagnose why some points in a K = 2 neighbor plot end up with 3 or 4 attached lines! Replace the code in the working chunk to extract the directed edges (i -> j) for j != i in nearest_part[i, :K + 1] and print a 10-row DataFrame showing each point's two_neighbors, out_degree, in_degree (how many other points pick i), and attached_lines (unique undirected connections), plus overall counts of mutual versus one-way edges. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: nearest-neighbors-with-broadcasting-and-partitioning-7-answer
+#| echo: true
+rng = np.random.default_rng(42)
+pts = rng.random((10, 2))
+dist_sq = np.sum((pts[:, np.newaxis, :] - pts[np.newaxis, :, :]) ** 2, axis=-1)
+K = 2
+nearest_part = np.argpartition(dist_sq, K + 1, axis=1)
+
+directed = set()
+undirected = set()
+nbr_lists = []
+for i in range(len(pts)):
+    nbrs = [int(j) for j in nearest_part[i, :K + 1] if j != i]
+    nbr_lists.append(nbrs)
+    for j in nbrs:
+        directed.add((i, j))
+        undirected.add((min(i, j), max(i, j)))
+
+mutual = sum(1 for u, v in undirected if (u, v) in directed and (v, u) in directed)
+print(f"Unique segments: {len(undirected)} ({mutual} mutual pairs, {len(undirected) - mutual} one-way links)")
+
+pd.DataFrame({
+    "point": np.arange(len(pts)),
+    "two_neighbors": nbr_lists,
+    "out_degree": [len(n) for n in nbr_lists],
+    "in_degree": [sum(1 for u, v in directed if v == i) for i in range(len(pts))],
+    "attached_lines": [sum(1 for u, v in undirected if u == i or v == i) for i in range(len(pts))]
+})
+```
+
+###
+
+Nearest-neighbor relations are asymmetric: point `0` chooses `(9, 1)`, yet neither `9` nor `1` chooses `0` back because `(1, 3, 9)` form a tighter cluster (`in_degree = 4` for hub point `1`, giving it `4` attached segments!). Across all `20` directed choices, `7` pairs are mutual (`14` directed edges) and `6` links are one-way, producing `13` unique plotted line segments.
+
+### Exercise 8
+
+Verify that the same three-line broadcasting and `np.argpartition()` pipeline scales cleanly without changing its structure. Replace the code in the working chunk to time `K = 2` neighbor search on `250` two-dimensional points (seed `42`) using vectorized broadcasting plus `np.argpartition()` versus a pure-Python nested loop that sorts per-point distances, printing both runtimes in milliseconds, the speedup ratio, and whether all `250` neighbor sets match. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: nearest-neighbors-with-broadcasting-and-partitioning-8
+#| echo: false
+learnr2::question(
+  "Verify that the same three-line broadcasting and np.argpartition() pipeline scales cleanly without changing its structure. Replace the code in the working chunk to time K = 2 neighbor search on 250 two-dimensional points (seed 42) using vectorized broadcasting plus np.argpartition() versus a pure-Python nested loop that sorts per-point distances, printing both runtimes in milliseconds, the speedup ratio, and whether all 250 neighbor sets match. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: nearest-neighbors-with-broadcasting-and-partitioning-8-answer
+#| echo: true
+pts250 = np.random.default_rng(42).random((250, 2))
+K = 2
+
+t0 = perf_counter()
+d_vec = np.sum((pts250[:, np.newaxis, :] - pts250[np.newaxis, :, :]) ** 2, axis=-1)
+vec_nbrs = np.argpartition(d_vec, K + 1, axis=1)[:, :K + 1]
+vec_ms = (perf_counter() - t0) * 1000
+
+t1 = perf_counter()
+loop_nbrs = []
+for i in range(len(pts250)):
+    dists = [
+        ((pts250[i, 0] - pts250[j, 0]) ** 2 + (pts250[i, 1] - pts250[j, 1]) ** 2, j)
+        for j in range(len(pts250))
+    ]
+    dists.sort()
+    loop_nbrs.append([j for _, j in dists[:K + 1]])
+loop_ms = (perf_counter() - t1) * 1000
+
+pd.DataFrame({
+    "vectorized_ms": [round(vec_ms, 2)],
+    "python_loop_ms": [round(loop_ms, 2)],
+    "speedup": [round(loop_ms / vec_ms, 1)],
+    "exact_match": [all(set(vec_nbrs[i]) == set(loop_nbrs[i]) for i in range(len(pts250)))]
+})
+```
+
+###
+
+Vectorized broadcasting and `np.argpartition()` return the exact same `250` neighbor triplets more than an order of magnitude faster than interpreted loops. When `N` grows into hundreds of thousands of points and an `N` by `N` distance matrix would exhaust memory, tree-based spatial indexes such as `KDTree` in **Scikit-Learn** reduce search cost from `O(N^2)` to `O(N log N)`.
+
+### Exercise 9
+
+Now return to the `10`-point array (`seed 42`) and replace the code in that working chunk to draw a rough scatter plot of `pts` with black line segments connecting each point `i` to every index `j` in `nearest_part[i, :K + 1]` for `K = 2`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: nearest-neighbors-with-broadcasting-and-partitioning-9
+#| echo: false
+learnr2::question(
+  "Now return to the 10-point array (seed 42) and replace the code in that working chunk to draw a rough scatter plot of pts with black line segments connecting each point i to every index j in nearest_part[i, :K + 1] for K = 2. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: nearest-neighbors-with-broadcasting-and-partitioning-9-answer
+#| echo: true
+#| fig-alt: "Rough scatter plot of 10 random two-dimensional points connected by black line segments to each point's two nearest neighbors."
+rng = np.random.default_rng(42)
+pts = rng.random((10, 2))
+dist_sq = np.sum((pts[:, np.newaxis, :] - pts[np.newaxis, :, :]) ** 2, axis=-1)
+K = 2
+nearest_part = np.argpartition(dist_sq, K + 1, axis=1)
+
+fig, ax = plt.subplots(figsize=(6.5, 4.5))
+ax.scatter(pts[:, 0], pts[:, 1], s=90)
+for i in range(pts.shape[0]):
+    for j in nearest_part[i, :K + 1]:
+        ax.plot(*zip(pts[j], pts[i]), color="black", linewidth=1.2)
+plt.show()
+```
+
+###
+
+Each point in the plot has lines drawn to its two nearest neighbors. Because the rough plot draws every `(i, j)` pair in the same plain black stroke without point labels, mutual pairs are overplotted twice and one-way links blend together.
+
+### Exercise 10
+
+Polish that network scatter plot in the working chunk into a finished graphic: distinguish the `7` mutual neighbor segments (solid dark blue) from the `6` one-way neighbor segments (dashed orange-red), label each point `0` through `9` clearly next to its marker, and include a Title-Case `fig.suptitle()`, a takeaway `ax.set_title()` explaining why hub point `1` has `4` attached lines, human-readable axis labels, a `Source:` caption, hidden top and right spines, and a subtle grid. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: nearest-neighbors-with-broadcasting-and-partitioning-10
+#| echo: false
+learnr2::question(
+  "Polish that network scatter plot in the working chunk into a finished graphic: distinguish the 7 mutual neighbor segments (solid dark blue) from the 6 one-way neighbor segments (dashed orange-red), label each point 0 through 9 clearly next to its marker, and include a Title-Case fig.suptitle(), a takeaway ax.set_title() explaining why hub point 1 has 4 attached lines, human-readable axis labels, a Source: caption, hidden top and right spines, and a subtle grid. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: nearest-neighbors-with-broadcasting-and-partitioning-10-answer
+#| echo: true
+#| fig-alt: "Finished two-dimensional K = 2 nearest-neighbor network of 10 labeled points (0 through 9) distinguishing 7 solid blue mutual neighbor links from 6 dashed red-orange one-way links, showing hub point 1 connected to 4 neighbors due to asymmetric incoming links."
+rng = np.random.default_rng(42)
+pts = rng.random((10, 2))
+dist_sq = np.sum((pts[:, np.newaxis, :] - pts[np.newaxis, :, :]) ** 2, axis=-1)
+K = 2
+nearest_part = np.argpartition(dist_sq, K + 1, axis=1)
+
+directed = {
+    (i, int(j))
+    for i in range(len(pts))
+    for j in nearest_part[i, :K + 1]
+    if j != i
+}
+undirected = sorted({(min(i, j), max(i, j)) for i, j in directed})
+
+fig, ax = plt.subplots(figsize=(7.2, 4.8))
+mutual_drawn = False
+oneway_drawn = False
+for u, v in undirected:
+    is_mutual = (u, v) in directed and (v, u) in directed
+    if is_mutual:
+        lbl = "Mutual K=2 Neighbor Pair (7)" if not mutual_drawn else None
+        ax.plot([pts[u, 0], pts[v, 0]], [pts[u, 1], pts[v, 1]], color="#2c6fbb", linewidth=2.2, zorder=2, label=lbl)
+        mutual_drawn = True
+    else:
+        lbl = "One-Way K=2 Neighbor Link (6)" if not oneway_drawn else None
+        ax.plot([pts[u, 0], pts[v, 0]], [pts[u, 1], pts[v, 1]], color="#d35400", linewidth=1.7, linestyle="--", zorder=2, label=lbl)
+        oneway_drawn = True
+
+ax.scatter(pts[:, 0], pts[:, 1], s=110, color="#1f2d3d", edgecolor="white", linewidth=1.2, zorder=3)
+for idx, (px, py) in enumerate(pts):
+    dx, dy = (-0.032, 0.022) if idx in (1, 9) else (0.018, 0.018)
+    ax.text(px + dx, py + dy, str(idx), fontsize=9.5, fontweight="bold", color="#1f2d3d", zorder=4)
+
+fig.suptitle("Two-Nearest-Neighbor Network via Broadcasting and Partitioning", fontsize=12.5, fontweight="bold", y=0.98)
+ax.set_title("Asymmetric one-way links give hub point 1 four connections even though every point picks K = 2 neighbors", fontsize=9.3, color="#444444", pad=10)
+ax.set_xlabel("Horizontal Coordinate x (uniform [0, 1))")
+ax.set_ylabel("Vertical Coordinate y (uniform [0, 1))")
+ax.set_xlim(0.0, 0.98)
+ax.set_ylim(0.0, 1.08)
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, alpha=0.3)
+ax.legend(frameon=False, loc="lower left")
+fig.text(0.01, 0.01, "Source: Simulated 2D uniform coordinates (n = 10, seed 42; row-wise np.argpartition with K = 2)", fontsize=8.3, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Separating the `7` solid mutual links from the `6` dashed one-way links explains the visual puzzle immediately: point `1` forms mutual pairs with `3` and `9` while also receiving one-way links from `0` and `6`, giving it `4` total incident edges.
+
+### Exercise 11
+
+Look at your finished `K = 2` nearest-neighbor network graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: nearest-neighbors-with-broadcasting-and-partitioning-11
+#| echo: false
+learnr2::question(
+  "Look at your finished K = 2 nearest-neighbor network graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This scatter-and-network plot shows `10` labeled points in the unit square connected to their `K = 2` closest Euclidean neighbors, separating `7` solid blue mutual links from `6` dashed orange one-way links. Even though every point initiates exactly `2` outgoing connections, incoming one-way links from outlying points give central hub points such as point `1` up to `4` attached lines.
+
+###
+
+Graph-based clustering and manifold algorithms such as UMAP and spectral clustering face this exact asymmetry whenever they convert `K`-nearest-neighbor lists into undirected similarity matrices.
+
+## Summary
+
+This tutorial covered [Sorting Arrays](https://jakevdp.github.io/PythonDataScienceHandbook/02.08-sorting.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **NumPy** sorts arrays in `O(N log N)` time, how partial partitioning locates extreme values in `O(N)` time, and how broadcasting and index partitioning build nearest-neighbor networks with **pandas** and **Matplotlib**.
+
+For further reading, see the [NumPy Sorting, Searching, and Counting Reference](https://numpy.org/doc/stable/reference/routines.sort.html) for full details on `np.sort()`, `np.argsort()`, `np.partition()`, and `np.argpartition()`, and the [Scikit-Learn Nearest Neighbors User Guide](https://scikit-learn.org/stable/modules/neighbors.html) for tree-based `KDTree` and `BallTree` search on large datasets.
+
+Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
+
+### Exercise 1
+
+Render `work.qmd` one last time and inspect `work.html` in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub.
+
+Open your `sorting-arrays` repo on GitHub, click `work.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render work.qmd one last time and inspect work.html in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub. Open your sorting-arrays repo on GitHub, click work.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-username/sorting-arrays/blob/main/work.qmd
+```
+
+###
+
+Linking directly to `work.qmd` on GitHub preserves the reproducible Python code behind both scaling and nearest-neighbor figures.
+
+### Exercise 2
+
+Publish `work.qmd` to GitHub Pages by running this command in the bash Terminal:
+
+```bash
+quarto publish gh-pages work.qmd
+```
+
+Paste the published URL of your page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish work.qmd to GitHub Pages by running quarto publish gh-pages work.qmd in the bash Terminal. Paste the published URL of your page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-username.github.io/sorting-arrays/work.html
+```
+
+###
+
+Publishing `work.qmd` shares your **NumPy** sorting benchmarks and nearest-neighbor network graphic as a fast, self-contained HTML page.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "sorting-arrays")
+```

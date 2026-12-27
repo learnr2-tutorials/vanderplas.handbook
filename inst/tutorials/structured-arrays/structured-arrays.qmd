@@ -1,0 +1,1322 @@
+---
+title: "Structured Data: NumPy's Structured Arrays"
+subtitle: "Compound C-struct dtypes, record arrays, memory footprints, and California cities below sea level."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 16
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(out.width = "90%")
+library(reticulate)
+dir.create("data", showWarnings = FALSE)
+file.copy(system.file("tutorials", "customizing-legends", "data", "california_cities.csv", package = "vanderplas.handbook"), "data")
+```
+
+```{python}
+#| label: setup-py
+#| include: false
+import sys
+from time import perf_counter
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+cities_df = pd.read_csv("data/california_cities.csv")
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Structured Data: NumPy's Structured Arrays](https://jakevdp.github.io/PythonDataScienceHandbook/02.09-structured-data-numpy.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[NumPy](https://numpy.org/doc/stable/)** packs heterogeneous fields and nested subarrays into contiguous C-struct buffers, how `np.recarray` trades lookup speed for attribute syntax, and how structured boolean masks and **[pandas](https://pandas.pydata.org/docs/)** tables pair with **[Matplotlib](https://matplotlib.org/stable/)** graphics to audit California city elevations and populations. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `structured-arrays`. If you are not, create one and then connect to it.
+
+Create a new file, `work.qmd`, with the title `"Structured Data: NumPy's Structured Arrays"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render work.qmd
+```
+
+Open `work.html` with Live Server (right-click it in the Explorer -> **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `work_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named structured-arrays. If you are not, create one and then connect to it. Create a new file, work.qmd, with the title \"Structured Data: NumPy's Structured Arrays\" and your name as the author. In a bash Terminal, render it: quarto render work.qmd Open work.html with Live Server (right-click it in the Explorer -> Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with work_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+work_files
+```
+
+###
+
+While often our data can be well represented by a homogeneous array of values, sometimes this is not the case. Keeping `work_files` out of Git prevents generated HTML assets from cluttering commits as you experiment with structured buffers in `work.qmd`.
+
+### Exercise 2
+
+Add a Python code chunk to `work.qmd` that imports `sys`, `perf_counter` from `time`, `numpy as np`, `pandas as pd`, and `matplotlib.pyplot as plt`. Add `execute: echo: false` to the YAML header so code stays hidden in `work.html`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a Python code chunk to work.qmd that imports sys, perf_counter from time, numpy as np, pandas as pd, and matplotlib.pyplot as plt. Add execute: echo: false to the YAML header so code stays hidden in work.html. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+import sys
+from time import perf_counter
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+```
+
+###
+
+Importing `sys` alongside **NumPy** and **pandas** lets you compare per-object Python memory (`sys.getsizeof()`) directly against contiguous buffer sizes (`.nbytes`).
+
+### Exercise 3
+
+Create a `data` directory at the top level of the `structured-arrays` repo. In the bash Terminal, run `ls`.
+
+CP/CR.
+
+```{r}
+#| label: introduction-3
+#| echo: false
+learnr2::question(
+  "Create a data directory at the top level of the structured-arrays repo. In the bash Terminal, run ls. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+structured-arrays $ ls
+data  work.html  work.qmd  work_files
+```
+
+###
+
+Storing external CSV inputs inside `data/` keeps file paths consistent across local renders and published reports.
+
+## Compound dtypes and C-struct memory
+
+A **NumPy** structured array stores fixed-width records side by side in a single memory block, letting you address columns by field name and rows by integer position. This section builds compound data types, compares `np.recarray` attribute lookup, and benchmarks the memory footprint of `482` California city records across six Python representations.
+
+### Exercise 1
+
+Add a new Python code chunk to `work.qmd` that allocates a `4`-element structured array `people` with fields `name` (`'U10'`), `age` (`'i4'`), and `weight` (`'f8'`), populates it with `Alice` (`25`, `55.0`), `Bob` (`45`, `85.5`), `Cathy` (`37`, `68.0`), and `Doug` (`19`, `61.5`), prints its `dtype`, `itemsize`, and `nbytes`, and displays `people` as a DataFrame. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: compound-dtypes-and-c-struct-memory-1
+#| echo: false
+learnr2::question(
+  "Add a new Python code chunk to work.qmd that allocates a 4-element structured array people with fields name ('U10'), age ('i4'), and weight ('f8'), populates it with Alice (25, 55.0), Bob (45, 85.5), Cathy (37, 68.0), and Doug (19, 61.5), prints its dtype, itemsize, and nbytes, and displays people as a DataFrame. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: compound-dtypes-and-c-struct-memory-1-answer
+#| echo: true
+people_dtype = np.dtype({
+    "names": ("name", "age", "weight"),
+    "formats": ("U10", "i4", "f8")
+})
+people = np.zeros(4, dtype=people_dtype)
+people["name"] = ["Alice", "Bob", "Cathy", "Doug"]
+people["age"] = [25, 45, 37, 19]
+people["weight"] = [55.0, 85.5, 68.0, 61.5]
+print("dtype:", people.dtype, "| itemsize:", people.dtype.itemsize, "| nbytes:", people.nbytes)
+pd.DataFrame(people)
+```
+
+###
+
+Each record occupies `52` bytes (`40` bytes for ten `4`-byte UTF-32 characters, plus `4` bytes and `8` bytes), so `4` records take `208` bytes total. Here `'U10'` translates to "Unicode string of maximum length 10," `'i4'` translates to "4-byte (i.e., 32-bit) integer," and `'f8'` translates to "8-byte (i.e., 64-bit) float."
+
+### Exercise 2
+
+Structured array data types can be specified in a number of ways. Replace the code in that working chunk to build the identical `people` array using a list of `(field_name, format_code)` tuples and print a four-row summary showing `people["name"]`, the first row `people[0]`, the last person's name `people[-1]["name"]`, and names where `age < 30`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: compound-dtypes-and-c-struct-memory-2
+#| echo: false
+learnr2::question(
+  "Structured array data types can be specified in a number of ways. Replace the code in that working chunk to build the identical people array using a list of (field_name, format_code) tuples and print a four-row summary showing people[\"name\"], the first row people[0], the last person's name people[-1][\"name\"], and names where age < 30. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: compound-dtypes-and-c-struct-memory-2-answer
+#| echo: true
+people = np.array(
+    [("Alice", 25, 55.0), ("Bob", 45, 85.5), ("Cathy", 37, 68.0), ("Doug", 19, 61.5)],
+    dtype=[("name", "U10"), ("age", "i4"), ("weight", "f8")]
+)
+pd.DataFrame({
+    "expression": ['people["name"]', "people[0]", 'people[-1]["name"]', 'people[people["age"] < 30]["name"]'],
+    "result": [
+        str(people["name"].tolist()),
+        str(people[0]),
+        str(people[-1]["name"]),
+        str(people[people["age"] < 30]["name"].tolist())
+    ]
+})
+```
+
+###
+
+The shortened string format codes may not be immediately intuitive, but they are built on simple principles. Passing a list of tuples directly to `np.array()` with a tuple-list `dtype` populates all `4` rows in one step and supports both column-key and row-index lookups.
+
+### Exercise 3
+
+For example, you can create a type where each element contains an array or matrix of values. Replace the code in the working chunk to define a compound `dtype` with an `8`-byte integer `id` and a $3 \times 3$ `float64` matrix `mat`, populate a `2`-element array `X` (`id` values `101` and `102`, an identity matrix, and `1..9` reshaped to `3` by `3`), and print `X.dtype.itemsize`, `X.nbytes`, and `X["mat"].shape`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: compound-dtypes-and-c-struct-memory-3
+#| echo: false
+learnr2::question(
+  "For example, you can create a type where each element contains an array or matrix of values. Replace the code in the working chunk to define a compound dtype with an 8-byte integer id and a 3x3 float64 matrix mat, populate a 2-element array X (id values 101 and 102, an identity matrix, and 1..9 reshaped to 3 by 3), and print X.dtype.itemsize, X.nbytes, and X[\"mat\"].shape. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: compound-dtypes-and-c-struct-memory-3-answer
+#| echo: true
+sensor_dtype = np.dtype([("id", "i8"), ("mat", "f8", (3, 3))])
+X = np.zeros(2, dtype=sensor_dtype)
+X["id"] = [101, 102]
+X["mat"][0] = np.eye(3)
+X["mat"][1] = np.arange(1, 10).reshape(3, 3)
+pd.DataFrame({
+    "itemsize_bytes": [X.dtype.itemsize],
+    "total_nbytes": [X.nbytes],
+    "mat_field_shape": [str(X["mat"].shape)]
+})
+```
+
+###
+
+One reason is that this NumPy `dtype` directly maps onto a C structure definition, so the buffer containing the array content can be accessed directly within an appropriately written C program. Packing an `8`-byte `id` next to nine `8`-byte floats yields an exact `80`-byte record (`160` bytes for `2` records) whose `mat` field slices out as a `(2, 3, 3)` tensor.
+
+### Exercise 4
+
+Viewing a structured array via `.view(np.recarray)` exposes fields as attributes (`rec.age`) in addition to dictionary keys (`rec["age"]`). Replace the code in the working chunk to view `people` as `np.recarray` and time `10,000` lookups each for `people["age"]`, `people_rec["age"]`, and `people_rec.age` using `perf_counter()`, reporting microseconds per lookup. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: compound-dtypes-and-c-struct-memory-4
+#| echo: false
+learnr2::question(
+  "Viewing a structured array via .view(np.recarray) exposes fields as attributes (rec.age) in addition to dictionary keys (rec[\"age\"]). Replace the code in the working chunk to view people as np.recarray and time 10,000 lookups each for people[\"age\"], people_rec[\"age\"], and people_rec.age using perf_counter(), reporting microseconds per lookup. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: compound-dtypes-and-c-struct-memory-4-answer
+#| echo: true
+people = np.array(
+    [("Alice", 25, 55.0), ("Bob", 45, 85.5), ("Cathy", 37, 68.0), ("Doug", 19, 61.5)],
+    dtype=[("name", "U10"), ("age", "i4"), ("weight", "f8")]
+)
+people_rec = people.view(np.recarray)
+reps = 10_000
+
+t0 = perf_counter()
+for _ in range(reps):
+    _ = people["age"]
+us_struct = (perf_counter() - t0) / reps * 1e6
+
+t1 = perf_counter()
+for _ in range(reps):
+    _ = people_rec["age"]
+us_rec_key = (perf_counter() - t1) / reps * 1e6
+
+t2 = perf_counter()
+for _ in range(reps):
+    _ = people_rec.age
+us_rec_attr = (perf_counter() - t2) / reps * 1e6
+
+pd.DataFrame({
+    "access_mode": ['people["age"]', 'people_rec["age"]', "people_rec.age"],
+    "microseconds_per_lookup": [round(us_struct, 2), round(us_rec_key, 2), round(us_rec_attr, 2)]
+})
+```
+
+###
+
+Whether the more convenient notation is worth the (slight) overhead will depend on your own application. Plain structured-array key indexing takes roughly a third of a microsecond per call, whereas `np.recarray` dispatch adds several microseconds per lookup.
+
+### Exercise 5
+
+Download `california_cities.csv` from `https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/customizing-legends/data/california_cities.csv` and save it as `data/california_cities.csv`. In the bash Terminal, run `ls data`.
+
+CP/CR.
+
+```{r}
+#| label: compound-dtypes-and-c-struct-memory-5
+#| echo: false
+learnr2::question(
+  "Download california_cities.csv from https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/customizing-legends/data/california_cities.csv and save it as data/california_cities.csv. In the bash Terminal, run ls data. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+structured-arrays $ ls data
+california_cities.csv
+```
+
+###
+
+`california_cities.csv` holds geographic coordinates, elevation, land and water area, and population for `482` incorporated California municipalities.
+
+### Exercise 6
+
+Fixed-width string fields silently clip text that exceeds the declared width! Replace the code in the working chunk to read `data/california_cities.csv`, check the maximum length of `city`, and compare casting `city` to `'U10'` versus `'U25'`, printing how many names get truncated and showing the longest city name before and after `'U10'` casting. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: compound-dtypes-and-c-struct-memory-6
+#| echo: false
+learnr2::question(
+  "Fixed-width string fields silently clip text that exceeds the declared width! Replace the code in the working chunk to read data/california_cities.csv, check the maximum length of city, and compare casting city to 'U10' versus 'U25', printing how many names get truncated and showing the longest city name before and after 'U10' casting. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: compound-dtypes-and-c-struct-memory-6-answer
+#| echo: true
+cities_df = pd.read_csv("data/california_cities.csv")
+raw_names = cities_df["city"].to_numpy()
+u10_names = np.array(raw_names, dtype="U10")
+u25_names = np.array(raw_names, dtype="U25")
+longest_idx = int(cities_df["city"].str.len().idxmax())
+
+pd.DataFrame({
+    "max_name_len": [int(cities_df["city"].str.len().max())],
+    "truncated_by_U10": [int(np.sum(u10_names != raw_names))],
+    "truncated_by_U25": [int(np.sum(u25_names != raw_names))],
+    "longest_original": [raw_names[longest_idx]],
+    "longest_in_U10": [str(u10_names[longest_idx])]
+})
+```
+
+###
+
+Using `'U10'` silently chops `102` of the `482` city names (`RanchoSantaMargarita` has `20` characters and shrinks to `RanchoSant`) without raising a warning. Checking maximum string length before choosing `'U25'` or `'S25'` prevents silent key corruption.
+
+### Exercise 7
+
+Now measure exact memory consumption across all `482` cities for five fields (`city`, `latd`, `longd`, `elevation_m`, and `population_total`). Replace the code in the working chunk to compare six representations — a Python list of `dict`s, a Python list of `tuple`s, a `'U25'` + `f8`/`i8` structured array, a 5-column **pandas** DataFrame (`memory_usage(index=True, deep=True)`), an ASCII `'S25'` + `f8`/`i8` structured array, and a compact `'S25'` + `f4`/`i4` C-struct array — printing total KiB (`bytes / 1024`) and bytes per city. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: compound-dtypes-and-c-struct-memory-7
+#| echo: false
+learnr2::question(
+  "Now measure exact memory consumption across all 482 cities for five fields (city, latd, longd, elevation_m, and population_total). Replace the code in the working chunk to compare six representations — a Python list of dicts, a Python list of tuples, a 'U25' + f8/i8 structured array, a 5-column pandas DataFrame (memory_usage(index=True, deep=True)), an ASCII 'S25' + f8/i8 structured array, and a compact 'S25' + f4/i4 C-struct array — printing total KiB (bytes / 1024) and bytes per city. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: compound-dtypes-and-c-struct-memory-7-answer
+#| echo: true
+cities_df = pd.read_csv("data/california_cities.csv")
+n_cities = len(cities_df)
+
+def deep_py_bytes(obj):
+    seen = set()
+    def walk(x):
+        oid = id(x)
+        if oid in seen:
+            return 0
+        seen.add(oid)
+        total = sys.getsizeof(x)
+        if isinstance(x, dict):
+            for k, v in x.items():
+                total += walk(k) + walk(v)
+        elif isinstance(x, (list, tuple)):
+            for item in x:
+                total += walk(item)
+        return total
+    return walk(obj)
+
+py_dicts = [
+    {"name": str(r.city), "lat": float(r.latd), "lon": float(r.longd), "elev_m": float(r.elevation_m), "pop": int(r.population_total)}
+    for r in cities_df.itertuples()
+]
+py_tuples = [
+    (str(r.city), float(r.latd), float(r.longd), float(r.elevation_m), int(r.population_total))
+    for r in cities_df.itertuples()
+]
+
+arr_u25 = np.zeros(n_cities, dtype=[("name", "U25"), ("lat", "f8"), ("lon", "f8"), ("elev_m", "f8"), ("pop", "i8")])
+arr_u25["name"] = cities_df["city"]
+arr_u25["lat"] = cities_df["latd"]
+arr_u25["lon"] = cities_df["longd"]
+arr_u25["elev_m"] = cities_df["elevation_m"]
+arr_u25["pop"] = cities_df["population_total"]
+
+arr_s25 = arr_u25.astype([("name", "S25"), ("lat", "f8"), ("lon", "f8"), ("elev_m", "f8"), ("pop", "i8")])
+arr_compact = arr_u25.astype([("name", "S25"), ("lat", "f4"), ("lon", "f4"), ("elev_m", "f4"), ("pop", "i4")])
+df_bytes = int(cities_df[["city", "latd", "longd", "elevation_m", "population_total"]].memory_usage(index=True, deep=True).sum())
+
+raw_totals = [
+    deep_py_bytes(py_dicts),
+    deep_py_bytes(py_tuples),
+    arr_u25.nbytes,
+    df_bytes,
+    arr_s25.nbytes,
+    arr_compact.nbytes
+]
+pd.DataFrame({
+    "representation": [
+        "Python list of dicts",
+        "Python list of tuples",
+        "Structured array (U25 + f8/i8)",
+        "pandas DataFrame (5 columns)",
+        "Structured array (S25 + f8/i8)",
+        "Compact C-struct (S25 + f4/i4)"
+    ],
+    "total_kib": [round(b / 1024, 1) for b in raw_totals],
+    "bytes_per_city": [round(b / n_cities, 1) for b in raw_totals]
+})
+```
+
+###
+
+Look closely at the middle rows: `'U25'` reserves `4` bytes per UTF-32 character (`100` bytes per name, `132.0` bytes per city, `62.1` KiB total), which actually exceeds the `42.3` KiB **pandas** DataFrame (`90.0` bytes per city)! Switching ASCII city names to `1`-byte `'S25'` (`57.0` bytes per city) and `4`-byte `f4`/`i4` numbers shrinks each record to `41.0` bytes (`19.3` KiB total), an `8.4`-fold reduction from Python dictionaries (`342.9` bytes per city, `161.4` KiB).
+
+### Exercise 8
+
+Look at the six-row memory comparison table on your rendered page. Describe what this table shows.
+
+```{r}
+#| label: compound-dtypes-and-c-struct-memory-8
+#| echo: false
+learnr2::question(
+  "Look at the six-row memory comparison table on your rendered page. Describe what this table shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This table compares total memory in KiB and bytes per city for `482` California city records stored across six Python, **pandas**, and **NumPy** layouts. Memory drops from `342.9` bytes per city (`161.4` KiB) in a Python list of dictionaries down to `41.0` bytes per city (`19.3` KiB) in a compact `'S25'` plus `4`-byte numeric structured array.
+
+###
+
+Notice why `'U25'` (`132.0` bytes per city) uses more than twice as much space as `'S25'` (`57.0` bytes per city): **NumPy** Unicode fields store fixed `4`-byte UTF-32 code points even when every character is plain ASCII.
+
+### Exercise 9
+
+Replace the code in the working chunk to draw a rough horizontal bar chart of `bytes_per_city` across the six representations. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: compound-dtypes-and-c-struct-memory-9
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to draw a rough horizontal bar chart of bytes_per_city across the six representations. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: compound-dtypes-and-c-struct-memory-9-answer
+#| echo: true
+#| fig-alt: "Horizontal bar chart of bytes per city across six in-memory representations of 482 California cities, ranging from 41 bytes for a compact C-struct array up to 343 bytes for a Python list of dictionaries."
+cities_df = pd.read_csv("data/california_cities.csv")
+n_cities = len(cities_df)
+
+def deep_py_bytes(obj):
+    seen = set()
+    def walk(x):
+        oid = id(x)
+        if oid in seen:
+            return 0
+        seen.add(oid)
+        total = sys.getsizeof(x)
+        if isinstance(x, dict):
+            for k, v in x.items():
+                total += walk(k) + walk(v)
+        elif isinstance(x, (list, tuple)):
+            for item in x:
+                total += walk(item)
+        return total
+    return walk(obj)
+
+py_dicts = [
+    {"name": str(r.city), "lat": float(r.latd), "lon": float(r.longd), "elev_m": float(r.elevation_m), "pop": int(r.population_total)}
+    for r in cities_df.itertuples()
+]
+py_tuples = [
+    (str(r.city), float(r.latd), float(r.longd), float(r.elevation_m), int(r.population_total))
+    for r in cities_df.itertuples()
+]
+arr_u25 = np.zeros(n_cities, dtype=[("name", "U25"), ("lat", "f8"), ("lon", "f8"), ("elev_m", "f8"), ("pop", "i8")])
+arr_u25["name"] = cities_df["city"]
+arr_u25["lat"] = cities_df["latd"]
+arr_u25["lon"] = cities_df["longd"]
+arr_u25["elev_m"] = cities_df["elevation_m"]
+arr_u25["pop"] = cities_df["population_total"]
+arr_s25 = arr_u25.astype([("name", "S25"), ("lat", "f8"), ("lon", "f8"), ("elev_m", "f8"), ("pop", "i8")])
+arr_compact = arr_u25.astype([("name", "S25"), ("lat", "f4"), ("lon", "f4"), ("elev_m", "f4"), ("pop", "i4")])
+df_bytes = int(cities_df[["city", "latd", "longd", "elevation_m", "population_total"]].memory_usage(index=True, deep=True).sum())
+
+labels = [
+    "Compact C-struct (S25 + f4/i4)",
+    "Structured array (S25 + f8/i8)",
+    "pandas DataFrame (5 cols)",
+    "Structured array (U25 + f8/i8)",
+    "Python list of tuples",
+    "Python list of dicts"
+]
+per_city = [
+    arr_compact.nbytes / n_cities,
+    arr_s25.nbytes / n_cities,
+    df_bytes / n_cities,
+    arr_u25.nbytes / n_cities,
+    deep_py_bytes(py_tuples) / n_cities,
+    deep_py_bytes(py_dicts) / n_cities
+]
+
+fig, ax = plt.subplots(figsize=(7, 4.2))
+ax.barh(labels, per_city)
+ax.set_xlabel("Bytes per City Record")
+plt.tight_layout()
+plt.show()
+```
+
+###
+
+Ordering the horizontal bars from smallest to largest footprint places the verbose category labels along the vertical axis where they read cleanly without rotation.
+
+### Exercise 10
+
+Polish the horizontal bar chart in that working chunk for publication: highlight the **NumPy** structured layouts in a distinct color from the Python object containers, add direct byte labels at the end of each bar, include a Title-Case title, a subtitle stating the `8.4`-fold savings from `342.9` to `41.0` bytes per city, human-readable axis labels, a `Source:` caption noting `482` cities across `5` fields, subtle vertical grid lines, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: compound-dtypes-and-c-struct-memory-10
+#| echo: false
+learnr2::question(
+  "Polish the horizontal bar chart in that working chunk for publication: highlight the NumPy structured layouts in a distinct color from the Python object containers, add direct byte labels at the end of each bar, include a Title-Case title, a subtitle stating the 8.4-fold savings from 342.9 to 41.0 bytes per city, human-readable axis labels, a Source: caption noting 482 cities across 5 fields, subtle vertical grid lines, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: compound-dtypes-and-c-struct-memory-10-answer
+#| echo: true
+#| fig-alt: "Polished horizontal bar chart comparing memory per city record across six representations of 482 California cities, showing compact S25 plus 4-byte structured arrays using 41.0 bytes per city versus 342.9 bytes per city for a Python list of dictionaries."
+cities_df = pd.read_csv("data/california_cities.csv")
+n_cities = len(cities_df)
+
+def deep_py_bytes(obj):
+    seen = set()
+    def walk(x):
+        oid = id(x)
+        if oid in seen:
+            return 0
+        seen.add(oid)
+        total = sys.getsizeof(x)
+        if isinstance(x, dict):
+            for k, v in x.items():
+                total += walk(k) + walk(v)
+        elif isinstance(x, (list, tuple)):
+            for item in x:
+                total += walk(item)
+        return total
+    return walk(obj)
+
+py_dicts = [
+    {"name": str(r.city), "lat": float(r.latd), "lon": float(r.longd), "elev_m": float(r.elevation_m), "pop": int(r.population_total)}
+    for r in cities_df.itertuples()
+]
+py_tuples = [
+    (str(r.city), float(r.latd), float(r.longd), float(r.elevation_m), int(r.population_total))
+    for r in cities_df.itertuples()
+]
+arr_u25 = np.zeros(n_cities, dtype=[("name", "U25"), ("lat", "f8"), ("lon", "f8"), ("elev_m", "f8"), ("pop", "i8")])
+arr_u25["name"] = cities_df["city"]
+arr_u25["lat"] = cities_df["latd"]
+arr_u25["lon"] = cities_df["longd"]
+arr_u25["elev_m"] = cities_df["elevation_m"]
+arr_u25["pop"] = cities_df["population_total"]
+arr_s25 = arr_u25.astype([("name", "S25"), ("lat", "f8"), ("lon", "f8"), ("elev_m", "f8"), ("pop", "i8")])
+arr_compact = arr_u25.astype([("name", "S25"), ("lat", "f4"), ("lon", "f4"), ("elev_m", "f4"), ("pop", "i4")])
+df_bytes = int(cities_df[["city", "latd", "longd", "elevation_m", "population_total"]].memory_usage(index=True, deep=True).sum())
+
+labels = [
+    "Compact C-Struct (S25 + f4/i4)",
+    "Structured Array (S25 + f8/i8)",
+    "pandas DataFrame (5 Columns)",
+    "Structured Array (U25 + f8/i8)",
+    "Python List of Tuples",
+    "Python List of Dicts"
+]
+per_city = [
+    arr_compact.nbytes / n_cities,
+    arr_s25.nbytes / n_cities,
+    df_bytes / n_cities,
+    arr_u25.nbytes / n_cities,
+    deep_py_bytes(py_tuples) / n_cities,
+    deep_py_bytes(py_dicts) / n_cities
+]
+colors = ["#1f6f8b", "#1f6f8b", "#6c757d", "#4a90a4", "#b07d62", "#c0392b"]
+
+fig, ax = plt.subplots(figsize=(7.4, 4.6))
+bars = ax.barh(labels, per_city, color=colors, height=0.62)
+for bar, val in zip(bars, per_city):
+    ax.text(val + 5, bar.get_y() + bar.get_height() / 2, f"{val:.1f} B", va="center", fontsize=8.8, color="#333333")
+
+ax.set_xlim(0, 395)
+fig.suptitle("In-Memory Footprint per City Record Across Python and NumPy Layouts", fontsize=12.5, fontweight="bold", y=0.98)
+ax.set_title("Packing ASCII names and 4-byte numbers into a C-struct cuts memory 8.4x vs. Python dicts (41.0 vs. 342.9 B)", fontsize=9.3, color="#444444", pad=10)
+ax.set_xlabel("Memory per City Record (bytes)")
+ax.set_ylabel("In-Memory Representation")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, axis="x", alpha=0.3)
+fig.text(0.01, 0.01, "Source: california_cities.csv (n = 482 cities; name, latitude, longitude, elevation, population)", fontsize=8.5, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Structured arrays can come in handy in certain situations, like when you're using NumPy arrays to map onto binary data formats in C, Fortran, or another language. Choosing field widths intentionally (`'S25'` and `4`-byte numbers rather than `4`-byte-per-character `'U25'`) keeps those binary buffers genuinely compact.
+
+### Exercise 11
+
+Look at your finished memory footprint graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: compound-dtypes-and-c-struct-memory-11
+#| echo: false
+learnr2::question(
+  "Look at your finished memory footprint graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This horizontal bar chart compares bytes per city record across six ways of storing five attributes for `482` California cities. A Python list of dictionaries takes `342.9` bytes per city and a list of tuples takes `238.4` bytes, while ASCII `'S25'` **NumPy** structured arrays drop to `57.0` bytes with `8`-byte numbers and `41.0` bytes with `4`-byte numbers.
+
+###
+
+Binary file formats such as **[HDF5](https://docs.h5py.org/en/stable/)** datasets and FITS astronomical tables read and write **NumPy** structured `dtype` buffers directly from disk without per-row parsing.
+
+### Exercise 12
+
+Stage `work.qmd`, commit with the message below, and push to GitHub:
+
+```default
+Add structured array memory footprint comparison
+```
+
+In the bash Terminal, run `git log --oneline -3`.
+
+CP/CR.
+
+```{r}
+#| label: compound-dtypes-and-c-struct-memory-12
+#| echo: false
+learnr2::question(
+  "Stage work.qmd, commit with the message \"Add structured array memory footprint comparison\", and push to GitHub. In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+structured-arrays $ git log --oneline -3
+8f3c219 Add structured array memory footprint comparison
+4d91a02 Initial setup with work.qmd and .gitignore
+```
+
+###
+
+Saving a clean commit after Topic 1 locks in your memory benchmark before you add a second chunk analyzing California city geography.
+
+## Below-sea-level cities and elevation across California
+
+Boolean masks work directly on named fields of a structured array (`cities[cities["elev_m"] < 0]`), filtering whole multi-field records at compiled speed. This section packs `california_cities.csv` into a structured array, uncovers two real data anomalies hiding inside its elevation and population columns, and plots elevation against city size across California.
+
+### Exercise 1
+
+Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that reads `data/california_cities.csv`, populates a `482`-element structured array `cities` with fields `('name', 'U25')`, `('lat', 'f8')`, `('lon', 'f8')`, `('elev_m', 'f8')`, `('elev_ft', 'f8')`, `('pop', 'i8')`, and `('area_km2', 'f8')`, and prints `cities.shape`, `cities.dtype.names`, and the first `5` records as a DataFrame. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: below-sea-level-cities-and-elevation-across-california-1
+#| echo: false
+learnr2::question(
+  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that reads data/california_cities.csv, populates a 482-element structured array cities with fields ('name', 'U25'), ('lat', 'f8'), ('lon', 'f8'), ('elev_m', 'f8'), ('elev_ft', 'f8'), ('pop', 'i8'), and ('area_km2', 'f8'), and prints cities.shape, cities.dtype.names, and the first 5 records as a DataFrame. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: below-sea-level-cities-and-elevation-across-california-1-answer
+#| echo: true
+cities_df = pd.read_csv("data/california_cities.csv")
+city_dtype = np.dtype([
+    ("name", "U25"),
+    ("lat", "f8"),
+    ("lon", "f8"),
+    ("elev_m", "f8"),
+    ("elev_ft", "f8"),
+    ("pop", "i8"),
+    ("area_km2", "f8")
+])
+cities = np.zeros(len(cities_df), dtype=city_dtype)
+for field, col in [
+    ("name", "city"),
+    ("lat", "latd"),
+    ("lon", "longd"),
+    ("elev_m", "elevation_m"),
+    ("elev_ft", "elevation_ft"),
+    ("pop", "population_total"),
+    ("area_km2", "area_total_km2")
+]:
+    cities[field] = cities_df[col]
+
+print("Shape:", cities.shape, "| Fields:", cities.dtype.names)
+pd.DataFrame(cities[:5])
+```
+
+###
+
+Even with `7` fields per city, `cities` is a one-dimensional array of shape `(482,)` where slicing `cities[:5]` extracts complete `7`-field city records.
+
+### Exercise 2
+
+Filter `cities` in that second chunk using a boolean mask `cities["elev_m"] < 0`, sort the matching records from lowest to highest `elev_m` with `np.argsort()`, and display their `name`, `elev_m`, `elev_ft`, and `pop`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: below-sea-level-cities-and-elevation-across-california-2
+#| echo: false
+learnr2::question(
+  "Filter cities in that second chunk using a boolean mask cities[\"elev_m\"] < 0, sort the matching records from lowest to highest elev_m with np.argsort(), and display their name, elev_m, elev_ft, and pop. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: below-sea-level-cities-and-elevation-across-california-2-answer
+#| echo: true
+cities_df = pd.read_csv("data/california_cities.csv")
+cities = np.zeros(
+    len(cities_df),
+    dtype=[("name", "U25"), ("lat", "f8"), ("lon", "f8"), ("elev_m", "f8"), ("elev_ft", "f8"), ("pop", "i8"), ("area_km2", "f8")]
+)
+for field, col in [("name", "city"), ("lat", "latd"), ("lon", "longd"), ("elev_m", "elevation_m"), ("elev_ft", "elevation_ft"), ("pop", "population_total"), ("area_km2", "area_total_km2")]:
+    cities[field] = cities_df[col]
+
+raw_low = cities[cities["elev_m"] < 0]
+raw_low = raw_low[np.argsort(raw_low["elev_m"])]
+pd.DataFrame(raw_low[["name", "elev_m", "elev_ft", "pop"]])
+```
+
+###
+
+Six desert municipalities appear below sea level (`Brawley` at `-34.0` m down through `Holtville` at `-3.0` m), yet California's famously lowest city, `Calipatria`, is conspicuously absent!
+
+### Exercise 3
+
+Find out why `Calipatria` vanished! Replace the code in that second chunk to count `np.isnan()` on `cities["elev_m"]` versus `cities["elev_ft"]`, count how many rows have `elev_ft` present when `elev_m` is `NaN`, and display any records where `elev_m` is `NaN` while `elev_ft < 0`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: below-sea-level-cities-and-elevation-across-california-3
+#| echo: false
+learnr2::question(
+  "Find out why Calipatria vanished! Replace the code in that second chunk to count np.isnan() on cities[\"elev_m\"] versus cities[\"elev_ft\"], count how many rows have elev_ft present when elev_m is NaN, and display any records where elev_m is NaN while elev_ft < 0. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: below-sea-level-cities-and-elevation-across-california-3-answer
+#| echo: true
+cities_df = pd.read_csv("data/california_cities.csv")
+cities = np.zeros(
+    len(cities_df),
+    dtype=[("name", "U25"), ("lat", "f8"), ("lon", "f8"), ("elev_m", "f8"), ("elev_ft", "f8"), ("pop", "i8"), ("area_km2", "f8")]
+)
+for field, col in [("name", "city"), ("lat", "latd"), ("lon", "longd"), ("elev_m", "elevation_m"), ("elev_ft", "elevation_ft"), ("pop", "population_total"), ("area_km2", "area_total_km2")]:
+    cities[field] = cities_df[col]
+
+m_nan = np.isnan(cities["elev_m"])
+ft_nan = np.isnan(cities["elev_ft"])
+print({
+    "missing_elev_m": int(m_nan.sum()),
+    "missing_elev_ft": int(ft_nan.sum()),
+    "backfillable_from_ft": int((m_nan & ~ft_nan).sum()),
+    "both_missing": int((m_nan & ft_nan).sum())
+})
+pd.DataFrame(cities[m_nan & (cities["elev_ft"] < 0)][["name", "lat", "lon", "elev_m", "elev_ft", "pop"]])
+```
+
+###
+
+`elevation_m` is missing for `48` cities while `elevation_ft` is missing for only `12`, leaving `40` cities with valid feet and `NaN` meters! Because IEEE `NaN < 0` evaluates to `False`, filtering on `elev_m < 0` silently dropped `Calipatria` (`-180.0` ft) and `Westmorland` (`-164.0` ft), the two lowest incorporated cities in the Western Hemisphere.
+
+### Exercise 4
+
+Backfill missing `cities["elev_m"]` values from `np.round(cities["elev_ft"] * 0.3048, 2)` using `np.where()`, then filter `cities["elev_m"] < 0` and sort ascending to display all `8` below-sea-level cities with their coordinates, metric and imperial elevations, and populations. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: below-sea-level-cities-and-elevation-across-california-4
+#| echo: false
+learnr2::question(
+  "Backfill missing cities[\"elev_m\"] values from np.round(cities[\"elev_ft\"] * 0.3048, 2) using np.where(), then filter cities[\"elev_m\"] < 0 and sort ascending to display all 8 below-sea-level cities with their coordinates, metric and imperial elevations, and populations. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: below-sea-level-cities-and-elevation-across-california-4-answer
+#| echo: true
+cities_df = pd.read_csv("data/california_cities.csv")
+cities = np.zeros(
+    len(cities_df),
+    dtype=[("name", "U25"), ("lat", "f8"), ("lon", "f8"), ("elev_m", "f8"), ("elev_ft", "f8"), ("pop", "i8"), ("area_km2", "f8")]
+)
+for field, col in [("name", "city"), ("lat", "latd"), ("lon", "longd"), ("elev_m", "elevation_m"), ("elev_ft", "elevation_ft"), ("pop", "population_total"), ("area_km2", "area_total_km2")]:
+    cities[field] = cities_df[col]
+
+cities["elev_m"] = np.where(np.isnan(cities["elev_m"]), np.round(cities["elev_ft"] * 0.3048, 2), cities["elev_m"])
+all_low = cities[cities["elev_m"] < 0]
+all_low = all_low[np.argsort(all_low["elev_m"])]
+pd.DataFrame(all_low[["name", "lat", "lon", "elev_m", "elev_ft", "pop"]])
+```
+
+###
+
+Every single one of California's `8` below-sea-level cities sits inside a tight geographic box (`32.80`°N to `33.72`°N, `-116.23`°W to `-115.38`°W) in the Salton Trough's Imperial and Coachella valleys, led by `Calipatria` (`-54.86` m) and `Westmorland` (`-49.99` m) near the southern shore of the Salton Sea.
+
+### Exercise 5
+
+Before computing `np.log10(cities["pop"])`, inspect both ends of the dataset for scraping errors! Replace the code in that second chunk (keeping the `elev_m` backfill) to print the `3` highest-elevation cities and the `5` smallest-population records (`name`, `elev_m`, `pop`, `area_km2`). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: below-sea-level-cities-and-elevation-across-california-5
+#| echo: false
+learnr2::question(
+  "Before computing np.log10(cities[\"pop\"]), inspect both ends of the dataset for scraping errors! Replace the code in that second chunk (keeping the elev_m backfill) to print the 3 highest-elevation cities and the 5 smallest-population records (name, elev_m, pop, area_km2). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: below-sea-level-cities-and-elevation-across-california-5-answer
+#| echo: true
+cities_df = pd.read_csv("data/california_cities.csv")
+cities = np.zeros(
+    len(cities_df),
+    dtype=[("name", "U25"), ("lat", "f8"), ("lon", "f8"), ("elev_m", "f8"), ("elev_ft", "f8"), ("pop", "i8"), ("area_km2", "f8")]
+)
+for field, col in [("name", "city"), ("lat", "latd"), ("lon", "longd"), ("elev_m", "elevation_m"), ("elev_ft", "elevation_ft"), ("pop", "population_total"), ("area_km2", "area_total_km2")]:
+    cities[field] = cities_df[col]
+cities["elev_m"] = np.where(np.isnan(cities["elev_m"]), np.round(cities["elev_ft"] * 0.3048, 2), cities["elev_m"])
+
+valid_elev = cities[np.isfinite(cities["elev_m"])]
+print("Highest 3 cities:")
+print(pd.DataFrame(valid_elev[np.argsort(valid_elev["elev_m"])[-3:][::-1]][["name", "elev_m", "pop"]]).to_string(index=False))
+print("\nSmallest 5 population records:")
+pd.DataFrame(cities[np.argsort(cities["pop"])[:5]][["name", "elev_m", "pop", "area_km2"]])
+```
+
+###
+
+Look at row `0` of the smallest-population table: `Pomona` covers `59.474` $\text{km}^2$ in Los Angeles County (`~149,000` residents in the 2010 Census), yet a Wikipedia infobox footnote bug recorded `population_total` as `1` (`log10(1) = 0.0`), whereas the genuinely smallest municipality, industrial `Vernon`, has `112` residents!
+
+### Exercise 6
+
+Filter `cities` to the `473` clean records where `np.isfinite(cities["elev_m"]) & (cities["pop"] > 1)` (`8` missing both elevations and `Pomona`'s corrupted `pop = 1` excluded), and print a one-row DataFrame with `n_cities`, minimum, median, `90`th percentile, and maximum `elev_m`, plus the Pearson correlation (`np.corrcoef()`) between `np.log10(clean["pop"])` and `clean["elev_m"]`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: below-sea-level-cities-and-elevation-across-california-6
+#| echo: false
+learnr2::question(
+  "Filter cities to the 473 clean records where np.isfinite(cities[\"elev_m\"]) & (cities[\"pop\"] > 1) (8 missing both elevations and Pomona's corrupted pop = 1 excluded), and print a one-row DataFrame with n_cities, minimum, median, 90th percentile, and maximum elev_m, plus the Pearson correlation (np.corrcoef()) between np.log10(clean[\"pop\"]) and clean[\"elev_m\"]. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: below-sea-level-cities-and-elevation-across-california-6-answer
+#| echo: true
+cities_df = pd.read_csv("data/california_cities.csv")
+cities = np.zeros(
+    len(cities_df),
+    dtype=[("name", "U25"), ("lat", "f8"), ("lon", "f8"), ("elev_m", "f8"), ("elev_ft", "f8"), ("pop", "i8"), ("area_km2", "f8")]
+)
+for field, col in [("name", "city"), ("lat", "latd"), ("lon", "longd"), ("elev_m", "elevation_m"), ("elev_ft", "elevation_ft"), ("pop", "population_total"), ("area_km2", "area_total_km2")]:
+    cities[field] = cities_df[col]
+cities["elev_m"] = np.where(np.isnan(cities["elev_m"]), np.round(cities["elev_ft"] * 0.3048, 2), cities["elev_m"])
+
+clean = cities[np.isfinite(cities["elev_m"]) & (cities["pop"] > 1)]
+r_val = float(np.corrcoef(np.log10(clean["pop"]), clean["elev_m"])[0, 1])
+pd.DataFrame({
+    "n_cities": [len(clean)],
+    "min_m": [float(clean["elev_m"].min())],
+    "median_m": [round(float(np.median(clean["elev_m"])), 1)],
+    "p90_m": [round(float(np.percentile(clean["elev_m"], 90)), 1)],
+    "max_m": [float(clean["elev_m"].max())],
+    "r_log10pop_elev": [round(r_val, 3)]
+})
+```
+
+###
+
+Half of California's `473` clean municipalities lie at or below `62.0` m (`90`% below `421.6` m, peaking at `MammothLakes` at `2402.0` m), and `log10` population correlates negatively with elevation (`r = -0.211`).
+
+### Exercise 7
+
+Summarize those `473` clean structured records across four elevation bands — `Below sea level (< 0 m)`, `Lowlands (0 to < 100 m)`, `Foothills (100 to < 500 m)`, and `Mountains (>= 500 m)` — printing a four-row DataFrame with `cities`, `median_pop`, `max_pop`, and `pop_share_pct` (percentage of total population across the `473` cities, rounded to `1` decimal place). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: below-sea-level-cities-and-elevation-across-california-7
+#| echo: false
+learnr2::question(
+  "Summarize those 473 clean structured records across four elevation bands — Below sea level (< 0 m), Lowlands (0 to < 100 m), Foothills (100 to < 500 m), and Mountains (>= 500 m) — printing a four-row DataFrame with cities, median_pop, max_pop, and pop_share_pct (percentage of total population across the 473 cities, rounded to 1 decimal place). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: below-sea-level-cities-and-elevation-across-california-7-answer
+#| echo: true
+cities_df = pd.read_csv("data/california_cities.csv")
+cities = np.zeros(
+    len(cities_df),
+    dtype=[("name", "U25"), ("lat", "f8"), ("lon", "f8"), ("elev_m", "f8"), ("elev_ft", "f8"), ("pop", "i8"), ("area_km2", "f8")]
+)
+for field, col in [("name", "city"), ("lat", "latd"), ("lon", "longd"), ("elev_m", "elevation_m"), ("elev_ft", "elevation_ft"), ("pop", "population_total"), ("area_km2", "area_total_km2")]:
+    cities[field] = cities_df[col]
+cities["elev_m"] = np.where(np.isnan(cities["elev_m"]), np.round(cities["elev_ft"] * 0.3048, 2), cities["elev_m"])
+clean = cities[np.isfinite(cities["elev_m"]) & (cities["pop"] > 1)]
+total_pop = float(clean["pop"].sum())
+
+bands = [
+    ("Below sea level (< 0 m)", clean["elev_m"] < 0),
+    ("Lowlands (0 to < 100 m)", (clean["elev_m"] >= 0) & (clean["elev_m"] < 100)),
+    ("Foothills (100 to < 500 m)", (clean["elev_m"] >= 100) & (clean["elev_m"] < 500)),
+    ("Mountains (>= 500 m)", clean["elev_m"] >= 500)
+]
+pd.DataFrame([
+    {
+        "elevation_band": label,
+        "cities": int(mask.sum()),
+        "median_pop": int(round(float(np.median(clean["pop"][mask])))),
+        "max_pop": int(clean["pop"][mask].max()),
+        "pop_share_pct": round(float(clean["pop"][mask].sum()) / total_pop * 100, 1)
+    }
+    for label, mask in bands
+])
+```
+
+###
+
+Lowland cities (`0` to `< 100` m) make up `278` of the `473` municipalities and hold `71.9`% of total municipal residents (anchored by `LosAngeles` at `3,884,307`), whereas the `40` mountain cities above `500` m have a median population of `11,624` and hold just `3.3`%.
+
+### Exercise 8
+
+Look at the four-row elevation-band summary table on your rendered page. Describe what this table shows.
+
+```{r}
+#| label: below-sea-level-cities-and-elevation-across-california-8
+#| echo: false
+learnr2::question(
+  "Look at the four-row elevation-band summary table on your rendered page. Describe what this table shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This table groups `473` California cities into four elevation bands and reports each band's city count, median population, maximum population, and share of total municipal population. Nearly `72`% of urban residents live in the `278` coastal and valley lowland cities between `0` and `100` m, while only `3.3`% live in the `40` mountain cities at `500` m or higher and `0.7`% live in the `8` desert cities below sea level.
+
+###
+
+Combining lowland (`71.9`%) and foothill (`24.1`%) bands accounts for `96.0`% of California's municipal population below `500` m.
+
+### Exercise 9
+
+Replace the code in that second chunk to draw a rough scatter plot of `elev_m` on the vertical axis against `np.log10(pop)` on the horizontal axis across the `473` clean California cities. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: below-sea-level-cities-and-elevation-across-california-9
+#| echo: false
+learnr2::question(
+  "Replace the code in that second chunk to draw a rough scatter plot of elev_m on the vertical axis against np.log10(pop) on the horizontal axis across the 473 clean California cities. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: below-sea-level-cities-and-elevation-across-california-9-answer
+#| echo: true
+#| fig-alt: "Scatter plot of elevation in meters versus base-10 log population across 473 California cities, showing a dense horizontal band near sea level stretching up to millions of residents and smaller towns scattered up to 2,402 meters."
+cities_df = pd.read_csv("data/california_cities.csv")
+cities = np.zeros(
+    len(cities_df),
+    dtype=[("name", "U25"), ("lat", "f8"), ("lon", "f8"), ("elev_m", "f8"), ("elev_ft", "f8"), ("pop", "i8"), ("area_km2", "f8")]
+)
+for field, col in [("name", "city"), ("lat", "latd"), ("lon", "longd"), ("elev_m", "elevation_m"), ("elev_ft", "elevation_ft"), ("pop", "population_total"), ("area_km2", "area_total_km2")]:
+    cities[field] = cities_df[col]
+cities["elev_m"] = np.where(np.isnan(cities["elev_m"]), np.round(cities["elev_ft"] * 0.3048, 2), cities["elev_m"])
+clean = cities[np.isfinite(cities["elev_m"]) & (cities["pop"] > 1)]
+
+fig, ax = plt.subplots(figsize=(7, 4.2))
+ax.scatter(np.log10(clean["pop"]), clean["elev_m"], alpha=0.6, s=22)
+ax.set_xlabel("log10(Population)")
+ax.set_ylabel("Elevation (m)")
+plt.show()
+```
+
+###
+
+Plotting `np.log10(pop)` spreads four orders of magnitude (`112` to `3.88` million residents) evenly across the horizontal axis, revealing an L-shaped envelope: high-elevation towns stay small to medium, while every city above half a million residents sits near sea level.
+
+### Exercise 10
+
+Polish the scatter plot in that second chunk into a finished graphic: separate cities at or above sea level (`465` cities) from the `8` below-sea-level Salton Trough cities using contrasting colors and markers, add a dashed `0` m sea-level reference line, format x-axis ticks at `2, 3, 4, 5, 6` with readable population counts (`100`, `1K`, `10K`, `100K`, `1M`), annotate `Calipatria (-55 m)`, `Mammoth Lakes (2,402 m)`, and `Los Angeles`, and include a Title-Case title, a takeaway subtitle, axis labels with units, a `Source:` caption disclosing `n = 473` (`8` missing elevations and `Pomona`'s corrupted count excluded), subtle grid lines, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: below-sea-level-cities-and-elevation-across-california-10
+#| echo: false
+learnr2::question(
+  "Polish the scatter plot in that second chunk into a finished graphic: separate cities at or above sea level (465 cities) from the 8 below-sea-level Salton Trough cities using contrasting colors and markers, add a dashed 0 m sea-level reference line, format x-axis ticks at 2, 3, 4, 5, 6 with readable population counts (100, 1K, 10K, 100K, 1M), annotate Calipatria (-55 m), Mammoth Lakes (2,402 m), and Los Angeles, and include a Title-Case title, a takeaway subtitle, axis labels with units, a Source: caption disclosing n = 473 (8 missing elevations and Pomona's corrupted count excluded), subtle grid lines, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: below-sea-level-cities-and-elevation-across-california-10-answer
+#| echo: true
+#| fig-alt: "Polished scatter plot of elevation in meters against log-scaled city population for 473 California cities, highlighting 8 below-sea-level Salton Trough cities down to Calipatria (-55 m), mountain towns up to Mammoth Lakes (2,402 m), and large coastal metros led by Los Angeles near sea level."
+cities_df = pd.read_csv("data/california_cities.csv")
+cities = np.zeros(
+    len(cities_df),
+    dtype=[("name", "U25"), ("lat", "f8"), ("lon", "f8"), ("elev_m", "f8"), ("elev_ft", "f8"), ("pop", "i8"), ("area_km2", "f8")]
+)
+for field, col in [("name", "city"), ("lat", "latd"), ("lon", "longd"), ("elev_m", "elevation_m"), ("elev_ft", "elevation_ft"), ("pop", "population_total"), ("area_km2", "area_total_km2")]:
+    cities[field] = cities_df[col]
+cities["elev_m"] = np.where(np.isnan(cities["elev_m"]), np.round(cities["elev_ft"] * 0.3048, 2), cities["elev_m"])
+clean = cities[np.isfinite(cities["elev_m"]) & (cities["pop"] > 1)]
+
+below = clean[clean["elev_m"] < 0]
+above = clean[clean["elev_m"] >= 0]
+
+fig, ax = plt.subplots(figsize=(7.4, 4.6))
+ax.scatter(
+    np.log10(above["pop"]), above["elev_m"],
+    s=24, alpha=0.55, color="#3b6fb6", label="At or Above Sea Level (n = 465)"
+)
+ax.scatter(
+    np.log10(below["pop"]), below["elev_m"],
+    s=46, color="#d95f02", edgecolor="white", linewidth=0.6, zorder=4,
+    label="Below Sea Level in Salton Trough (n = 8)"
+)
+ax.axhline(0, color="#555555", linestyle="--", linewidth=1.1, zorder=2)
+
+for target, label_txt, dx, dy in [
+    ("Calipatria", "Calipatria (-55 m)", -0.55, -210),
+    ("MammothLakes", "Mammoth Lakes (2,402 m)", 0.25, -80),
+    ("LosAngeles", "Los Angeles (3.88M)", -0.95, 220)
+]:
+    row = clean[clean["name"] == target][0]
+    x0, y0 = float(np.log10(row["pop"])), float(row["elev_m"])
+    ax.annotate(
+        label_txt,
+        xy=(x0, y0),
+        xytext=(x0 + dx, y0 + dy),
+        fontsize=8.5,
+        color="#222222",
+        arrowprops={"arrowstyle": "->", "color": "#666666", "lw": 0.9}
+    )
+
+ax.set_xticks([2, 3, 4, 5, 6, 6.6])
+ax.set_xticklabels(["100", "1K", "10K", "100K", "1M", "4M"])
+ax.set_ylim(-360, 2600)
+fig.suptitle("Elevation vs. Municipal Population Across California Cities", fontsize=12.8, fontweight="bold", y=0.98)
+ax.set_title("Every city over 500K sits below 100 m, while 8 Salton Trough cities lie below sea level", fontsize=9.5, color="#444444", pad=10)
+ax.set_xlabel("Total Population (log10 scale)")
+ax.set_ylabel("Elevation Relative to Sea Level (m)")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, alpha=0.3)
+ax.legend(frameon=False, loc="upper right", fontsize=8.8)
+fig.text(
+    0.01, 0.01,
+    "Source: Python Data Science Handbook california_cities.csv (n = 473; 8 missing elevations and Pomona's corrupted pop = 1 excluded)",
+    fontsize=8.1, color="#555555"
+)
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Every California city above `500,000` residents (`LosAngeles`, `SanDiego`, `SanJose`, `SanFrancisco`, and `Fresno`) sits below `100` m (`Fresno` is highest at `93.88` m), while the `8` Salton Trough cities cluster below the `0` m reference line between `2,225` and `76,036` residents.
+
+### Exercise 11
+
+Look at your finished California city elevation graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: below-sea-level-cities-and-elevation-across-california-11
+#| echo: false
+learnr2::question(
+  "Look at your finished California city elevation graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This scatter plot displays elevation in meters on the vertical axis against population on a base-`10` logarithmic horizontal axis for `473` California cities. Most cities lie below `400` m and every city above half a million residents sits below `100` m, smaller mountain towns extend up to `Mammoth Lakes` at `2,402` m, and `8` highlighted Salton Trough cities fall below the `0` m sea-level line down to `Calipatria` at `-55` m.
+
+###
+
+Backfilling `elevation_m` from `elevation_ft` and auditing minimum population counts before plotting ensured both `Calipatria` (`-54.86` m) and genuine small towns remained accurate without a spurious `pop = 1` outlier.
+
+## Summary
+
+This tutorial covered [Structured Data: NumPy's Structured Arrays](https://jakevdp.github.io/PythonDataScienceHandbook/02.09-structured-data-numpy.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **NumPy** packs heterogeneous fields and nested subarrays into contiguous C-struct buffers, how `np.recarray` trades lookup speed for attribute syntax, and how structured boolean masks and **pandas** tables pair with **Matplotlib** graphics to audit California city elevations and populations.
+
+For further reading, see the [NumPy Structured Arrays User Guide](https://numpy.org/doc/stable/user/basics.rec.html) for byte alignment, endianness, and nested subarray layout rules, and the [NumPy Data Type Objects (`dtype`) Reference](https://numpy.org/doc/stable/reference/arrays.dtypes.html) for the complete specification of character codes and binary C-struct interoperability.
+
+Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
+
+### Exercise 1
+
+Render `work.qmd` one last time and inspect `work.html` in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub.
+
+Open your `structured-arrays` repo on GitHub, click `work.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render work.qmd one last time and inspect work.html in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub. Open your structured-arrays repo on GitHub, click work.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-username/structured-arrays/blob/main/work.qmd
+```
+
+###
+
+Linking directly to `work.qmd` on GitHub preserves the reproducible source code behind both your memory benchmark and your California elevation analysis.
+
+### Exercise 2
+
+Publish `work.qmd` to GitHub Pages by running this command in the bash Terminal:
+
+```bash
+quarto publish gh-pages work.qmd
+```
+
+Paste the published URL of your page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish work.qmd to GitHub Pages by running quarto publish gh-pages work.qmd in the bash Terminal. Paste the published URL of your page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-username.github.io/structured-arrays/work.html
+```
+
+###
+
+Publishing `work.qmd` to GitHub Pages shares your finished report and both graphics at a permanent public URL.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "structured-arrays")
+```

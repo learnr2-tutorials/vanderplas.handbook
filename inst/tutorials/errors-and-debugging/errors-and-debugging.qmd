@@ -1,0 +1,1295 @@
+---
+title: "Errors and Debugging"
+subtitle: "Controlling Python exception tracebacks, systematic debugging, and validating US birth records."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 6
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(out.width = "90%")
+library(reticulate)
+dir.create("data", showWarnings = FALSE)
+file.copy(system.file("tutorials", "pivot-tables", "data", "births.csv", package = "vanderplas.handbook"), "data")
+```
+
+```{python}
+#| label: setup-py
+#| include: false
+import traceback
+from datetime import date
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+births = pd.read_csv("data/births.csv")
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Errors and Debugging](https://jakevdp.github.io/PythonDataScienceHandbook/01.06-errors-and-debugging.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[IPython](https://ipython.readthedocs.io/en/stable/)** and Python's standard `traceback` and `pdb` modules inspect exception call stacks and local variables, and how systematic debugging uncovers and cleans invalid calendar dates in US live birth records using **[pandas](https://pandas.pydata.org/docs/)**, **[NumPy](https://numpy.org/doc/stable/)**, and **[Matplotlib](https://matplotlib.org/stable/)**. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `errors-and-debugging`. If you are not, create one and then connect to it.
+
+Create a new file, `work.qmd`, with the title `"Errors and Debugging"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render work.qmd
+```
+
+Open `work.html` with Live Server (right-click it in the Explorer -> **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `work_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named errors-and-debugging. If you are not, create one and then connect to it. Create a new file, work.qmd, with the title \"Errors and Debugging\" and your name as the author. In a bash Terminal, render it: quarto render work.qmd Open work.html with Live Server (right-click it in the Explorer -> Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with work_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+work_files
+```
+
+###
+
+Code development and data analysis always require a bit of trial and error, and IPython contains tools to streamline this process. Keeping `work_files` in `.gitignore` prevents Quarto's generated HTML asset folder from cluttering your repository history.
+
+### Exercise 2
+
+Add a Python code chunk to `work.qmd` that imports `traceback`, `date` from `datetime`, `numpy as np`, `pandas as pd`, and `matplotlib.pyplot as plt`. Add `execute: echo: false` to the YAML header so code stays hidden in `work.html`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a Python code chunk to work.qmd that imports traceback, date from datetime, numpy as np, pandas as pd, and matplotlib.pyplot as plt. Add execute: echo: false to the YAML header so code stays hidden in work.html. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+import traceback
+from datetime import date
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+```
+
+###
+
+Most of the time when a Python script fails, it will raise an exception. Importing `traceback` alongside `date()` prepares `work.qmd` to catch date-construction exceptions and inspect their call stacks programmatically.
+
+### Exercise 3
+
+Create a `data` directory at the top level of the `errors-and-debugging` repo. In the bash Terminal, run `ls`.
+
+CP/CR.
+
+```{r}
+#| label: introduction-3
+#| echo: false
+learnr2::question(
+  "Create a data directory at the top level of the errors-and-debugging repo. In the bash Terminal, run ls. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+errors-and-debugging $ ls
+data  work.html  work.qmd  work_files
+```
+
+###
+
+Storing raw CSV inputs inside `data/` keeps data files separate from `work.qmd` so relative paths behave identically on every machine.
+
+## Exception tracebacks and invalid calendar dates
+
+When the interpreter hits one of these exceptions, information about the cause of the error can be found in the *traceback*, which can be accessed from within Python. Interactive **IPython** sessions control traceback detail through `%xmode`, while scripts and notebooks can capture the exact same layers of detail with `try` / `except` and the `traceback` module to audit malformed records in real datasets.
+
+### Exercise 1
+
+Add a new Python code chunk to `work.qmd` that defines two small functions — `divide_pair(a, b)` returning `a / b`, and `step_ratio(x)` setting `a = x`, `b = x - 1`, and returning `divide_pair(a, b)` — calls `step_ratio(1)` inside a `try` / `except ZeroDivisionError` block, and prints both the one-line summary (`limit=0`) and the full call-stack traceback. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: exception-tracebacks-and-invalid-calendar-dates-1
+#| echo: false
+learnr2::question(
+  "Add a new Python code chunk to work.qmd that defines two small functions — divide_pair(a, b) returning a / b, and step_ratio(x) setting a = x, b = x - 1, and returning divide_pair(a, b) — calls step_ratio(1) inside a try / except ZeroDivisionError block, and prints both the one-line summary (limit=0) and the full call-stack traceback. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: exception-tracebacks-and-invalid-calendar-dates-1-answer
+#| echo: true
+def divide_pair(a, b):
+    return a / b
+
+def step_ratio(x):
+    a = x
+    b = x - 1
+    return divide_pair(a, b)
+
+try:
+    step_ratio(1)
+except ZeroDivisionError:
+    print("Compact summary:")
+    print(traceback.format_exc(limit=0).strip())
+    print("\nFull stack trace:")
+    print(traceback.format_exc().strip())
+```
+
+###
+
+`%xmode` takes a single argument, the mode, and there are three possibilities: `Plain`, `Context`, and `Verbose`. Setting `limit=0` prints just `ZeroDivisionError: division by zero`, whereas the full stack trace mirrors `Context` mode by listing the call chain from `step_ratio()` into `divide_pair()`.
+
+### Exercise 2
+
+Inspect the local variable values inside each stack frame, matching what **IPython**'s `%xmode Verbose` adds. Replace the code in that working chunk so the `except ZeroDivisionError as err:` block builds a `TracebackException` with `capture_locals=True` starting at `err.__traceback__.tb_next` and returns a DataFrame of each frame's function name, line number, and local variable dictionary. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: exception-tracebacks-and-invalid-calendar-dates-2
+#| echo: false
+learnr2::question(
+  "Inspect the local variable values inside each stack frame, matching what IPython's %xmode Verbose adds. Replace the code in that working chunk so the except ZeroDivisionError as err: block builds a TracebackException with capture_locals=True starting at err.__traceback__.tb_next and returns a DataFrame of each frame's function name, line number, and local variable dictionary. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: exception-tracebacks-and-invalid-calendar-dates-2-answer
+#| echo: true
+def divide_pair(a, b):
+    return a / b
+
+def step_ratio(x):
+    a = x
+    b = x - 1
+    return divide_pair(a, b)
+
+try:
+    step_ratio(1)
+except ZeroDivisionError as err:
+    tbe = traceback.TracebackException(
+        type(err), err, err.__traceback__.tb_next, capture_locals=True
+    )
+    frames_df = pd.DataFrame([
+        {"function": f.name, "line": f.lineno, "locals": dict(f.locals)}
+        for f in tbe.stack
+    ])
+frames_df
+```
+
+###
+
+Depending on the context, sometimes the brevity of `Plain` or `Context` mode is easier to work with. When a bug depends on intermediate values, capturing frame locals reveals immediately that `x = '1'` inside `step_ratio()` produced `b = '0'` before `divide_pair()` ever ran.
+
+### Exercise 3
+
+In your own words, explain what a Python traceback records and how inspecting local variables in stack frames helps diagnose an exception.
+
+```{r}
+#| label: exception-tracebacks-and-invalid-calendar-dates-3
+#| echo: false
+learnr2::question(
+  "In your own words, explain what a Python traceback records and how inspecting local variables in stack frames helps diagnose an exception.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+A Python traceback records the exception type, error message, and the sequence of function calls that led to the failing line. Inspecting local variables in each stack frame shows the exact argument and variable values at the moment of failure, revealing which upstream calculation produced an invalid input.
+
+###
+
+Deep library call stacks in **pandas** or **Matplotlib** can span twenty frames, so switching back to a compact mode keeps routine syntax or key typos readable.
+
+### Exercise 4
+
+Download `births.csv` from `https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/pivot-tables/data/births.csv` and save it as `data/births.csv`. In the bash Terminal, run `ls data`.
+
+CP/CR.
+
+```{r}
+#| label: exception-tracebacks-and-invalid-calendar-dates-4
+#| echo: false
+learnr2::question(
+  "Download births.csv from https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/pivot-tables/data/births.csv and save it as data/births.csv. In the bash Terminal, run ls data. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+errors-and-debugging $ ls data
+births.csv
+```
+
+###
+
+`births.csv` compiles US live birth counts by year, month, day, and sex from `1969` through `2008` published by the CDC National Center for Health Statistics.
+
+### Exercise 5
+
+Replace the code in the working chunk to read `data/births.csv` with **pandas**, print its shape and column data types, and display its first five and last five rows together. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: exception-tracebacks-and-invalid-calendar-dates-5
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to read data/births.csv with pandas, print its shape and column data types, and display its first five and last five rows together. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: exception-tracebacks-and-invalid-calendar-dates-5-answer
+#| echo: true
+births = pd.read_csv("data/births.csv")
+print("Shape:", births.shape)
+print(births.dtypes)
+pd.concat([births.head(5), births.tail(5)])
+```
+
+###
+
+Across `15,547` rows and `5` columns, `year`, `month`, and `births` load as `int64`, whereas `day` loads as `float64` because the `2008` rows at the bottom carry `NaN` in place of a day number.
+
+### Exercise 6
+
+Test what happens when you construct calendar `date()` objects from `year`, `month`, and `day` across `births`. Replace the code in the working chunk to iterate through `births` row by row, catch the very first `ValueError`, print its row index, row dictionary, and one-line traceback summary, and stop. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: exception-tracebacks-and-invalid-calendar-dates-6
+#| echo: false
+learnr2::question(
+  "Test what happens when you construct calendar date() objects from year, month, and day across births. Replace the code in the working chunk to iterate through births row by row, catch the very first ValueError, print its row index, row dictionary, and one-line traceback summary, and stop. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: exception-tracebacks-and-invalid-calendar-dates-6-answer
+#| echo: true
+births = pd.read_csv("data/births.csv")
+for idx, row in births.iterrows():
+    try:
+        date(int(row["year"]), int(row["month"]), int(row["day"]))
+    except ValueError:
+        print("First failing index:", idx)
+        print("Row values:", row.to_dict())
+        print(traceback.format_exc(limit=0).strip())
+        break
+```
+
+###
+
+Execution halts at row index `62` (`year = 1969`, `month = 1`, `day = 99.0`, `26` female births) with `ValueError: day is out of range for month`, uncovering a `99` sentinel code for unknown day of birth right at the end of January `1969`.
+
+### Exercise 7
+
+Instead of stopping at index `62`, catch every `ValueError` across all `15,547` rows so you can catalog every failure mode in `births.csv`. Replace the code in the working chunk to record each failing row's `year`, `month`, `day`, `births`, and `str(err)` message, then group by error message to display row counts, total births, earliest year, and latest year. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: exception-tracebacks-and-invalid-calendar-dates-7
+#| echo: false
+learnr2::question(
+  "Instead of stopping at index 62, catch every ValueError across all 15,547 rows so you can catalog every failure mode in births.csv. Replace the code in the working chunk to record each failing row's year, month, day, births, and str(err) message, then group by error message to display row counts, total births, earliest year, and latest year. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: exception-tracebacks-and-invalid-calendar-dates-7-answer
+#| echo: true
+births = pd.read_csv("data/births.csv")
+failures = []
+for y, m, d, b in zip(births["year"], births["month"], births["day"], births["births"]):
+    try:
+        date(int(y), int(m), int(d))
+    except ValueError as err:
+        failures.append({"year": int(y), "month": int(m), "day": d, "births": int(b), "error": str(err)})
+
+(
+    pd.DataFrame(failures)
+    .groupby("error", as_index=False)
+    .agg(
+        records=("births", "count"),
+        total_births=("births", "sum"),
+        first_year=("year", "min"),
+        last_year=("year", "max")
+    )
+)
+```
+
+###
+
+Grouping by the exception message separates two distinct phenomena: `457` daily records in `1969`–`1988` (`7,433` births) have impossible calendar days, whereas `480` monthly records in `1989`–`2008` (`81,281,437` births) have `NaN` days because CDC stopped publishing day-of-month starting in `1989`.
+
+### Exercise 8
+
+Drill into the `457` malformed daily rows from `1969` to `1988` (`births.dropna(subset=["day"])`). Replace the code in the working chunk to catch `ValueError` across those `15,067` non-null daily rows and group the failing rows by integer `day`, showing the record count, total births, and sorted list of affected `month` numbers. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: exception-tracebacks-and-invalid-calendar-dates-8
+#| echo: false
+learnr2::question(
+  "Drill into the 457 malformed daily rows from 1969 to 1988 (births.dropna(subset=[\"day\"])). Replace the code in the working chunk to catch ValueError across those 15,067 non-null daily rows and group the failing rows by integer day, showing the record count, total births, and sorted list of affected month numbers. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: exception-tracebacks-and-invalid-calendar-dates-8-answer
+#| echo: true
+births = pd.read_csv("data/births.csv")
+daily_rows = births.dropna(subset=["day"])
+bad_daily = []
+for y, m, d, b in zip(daily_rows["year"], daily_rows["month"], daily_rows["day"], daily_rows["births"]):
+    try:
+        date(int(y), int(m), int(d))
+    except ValueError:
+        bad_daily.append({"year": int(y), "month": int(m), "day": int(d), "births": int(b)})
+
+(
+    pd.DataFrame(bad_daily)
+    .groupby("day", as_index=False)
+    .agg(
+        records=("births", "count"),
+        total_births=("births", "sum"),
+        months=("month", lambda s: sorted(s.unique().tolist()))
+    )
+)
+```
+
+###
+
+Out of the `457` invalid daily rows, `350` (`6,403` births) carry the `day = 99` unknown-day sentinel across all `12` months, while `107` (`1,030` births) are impossible calendar dates: `14` on February `29` in non-leap years, `10` on February `30`, and `83` on day `31` of February, April, June, September, or November.
+
+### Exercise 9
+
+Count how those two classes of invalid daily records evolved by year from `1969` to `1988`. Replace the code in the working chunk to pivot `bad_daily` by `year` into columns for `sentinel_99` (`day == 99`), `calendar_typo` (`day` in `29, 30, 31`), and `total_invalid`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: exception-tracebacks-and-invalid-calendar-dates-9
+#| echo: false
+learnr2::question(
+  "Count how those two classes of invalid daily records evolved by year from 1969 to 1988. Replace the code in the working chunk to pivot bad_daily by year into columns for sentinel_99 (day == 99), calendar_typo (day in 29, 30, 31), and total_invalid. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: exception-tracebacks-and-invalid-calendar-dates-9-answer
+#| echo: true
+births = pd.read_csv("data/births.csv")
+daily_rows = births.dropna(subset=["day"])
+bad_daily = []
+for y, m, d, b in zip(daily_rows["year"], daily_rows["month"], daily_rows["day"], daily_rows["births"]):
+    try:
+        date(int(y), int(m), int(d))
+    except ValueError:
+        bad_daily.append({"year": int(y), "month": int(m), "day": int(d), "births": int(b)})
+
+bad_df = pd.DataFrame(bad_daily)
+yearly_invalid = (
+    bad_df.assign(
+        error_type=np.where(bad_df["day"] == 99, "sentinel_99", "calendar_typo")
+    )
+    .pivot_table("births", index="year", columns="error_type", aggfunc="count", fill_value=0)
+    .assign(total_invalid=lambda df: df["sentinel_99"] + df["calendar_typo"])
+    [["sentinel_99", "calendar_typo", "total_invalid"]]
+)
+yearly_invalid.columns.name = None
+yearly_invalid.reset_index()
+```
+
+###
+
+Look at the sharp break in `1979`: every year from `1969` through `1978` logged `6` to `14` impossible calendar typos (`29` to `38` total invalid rows per year), and starting in `1979` `calendar_typo` dropped permanently to `0` as automated NCHS date-range validation rejected February `30` and April `31` at data entry.
+
+### Exercise 10
+
+Replace the code in the working chunk to draw a rough bar chart of `total_invalid` date records by `year` from `1969` to `1988`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: exception-tracebacks-and-invalid-calendar-dates-10
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to draw a rough bar chart of total_invalid date records by year from 1969 to 1988. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: exception-tracebacks-and-invalid-calendar-dates-10-answer
+#| echo: true
+#| fig-alt: "Bar chart of invalid calendar date record counts per year from 1969 to 1988 in US birth records, dropping sharply from over 30 rows per year in the 1970s to single digits by 1985."
+births = pd.read_csv("data/births.csv")
+daily_rows = births.dropna(subset=["day"])
+bad_years = []
+for y, m, d in zip(daily_rows["year"], daily_rows["month"], daily_rows["day"]):
+    try:
+        date(int(y), int(m), int(d))
+    except ValueError:
+        bad_years.append(int(y))
+
+counts = pd.Series(bad_years).value_counts().sort_index()
+fig, ax = plt.subplots(figsize=(7, 4.2))
+ax.bar(counts.index, counts.values)
+ax.set_xlabel("Year")
+ax.set_ylabel("Invalid Date Records")
+plt.show()
+```
+
+###
+
+Plotting annual failure counts makes two structural step-downs jump off the page: one in `1979` (from `31` down to `17` records) and a second in `1985` (from `15` down to `7` records).
+
+### Exercise 11
+
+Polish that bar chart in the working chunk into a finished stacked-bar graphic: stack `Impossible Calendar Day (29/30/31)` atop `Unknown-Day Sentinel (day = 99)` for each year from `1969` to `1988`, add a Title-Case title, a takeaway subtitle explaining both the `1979` elimination of calendar typos and the `1985` drop in unknown-day sentinels, human-readable axis labels, a `Source:` caption noting `457` invalid rows out of `15,067` daily rows, subtle horizontal grid lines, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: exception-tracebacks-and-invalid-calendar-dates-11
+#| echo: false
+learnr2::question(
+  "Polish that bar chart in the working chunk into a finished stacked-bar graphic: stack Impossible Calendar Day (29/30/31) atop Unknown-Day Sentinel (day = 99) for each year from 1969 to 1988, add a Title-Case title, a takeaway subtitle explaining both the 1979 elimination of calendar typos and the 1985 drop in unknown-day sentinels, human-readable axis labels, a Source: caption noting 457 invalid rows out of 15,067 daily rows, subtle horizontal grid lines, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: exception-tracebacks-and-invalid-calendar-dates-11-answer
+#| echo: true
+#| fig-alt: "Stacked bar chart of 457 invalid calendar date records by year from 1969 to 1988 in US natality data, showing 6 to 14 impossible calendar days per year through 1978 before dropping to zero in 1979 while day-99 sentinels decline from 24 per year to 3 to 7 per year by 1985."
+births = pd.read_csv("data/births.csv")
+daily_rows = births.dropna(subset=["day"])
+bad_daily = []
+for y, m, d in zip(daily_rows["year"], daily_rows["month"], daily_rows["day"]):
+    try:
+        date(int(y), int(m), int(d))
+    except ValueError:
+        bad_daily.append({"year": int(y), "day": int(d)})
+
+bad_df = pd.DataFrame(bad_daily)
+yearly_invalid = (
+    bad_df.assign(
+        error_type=np.where(bad_df["day"] == 99, "sentinel_99", "calendar_typo")
+    )
+    .pivot_table("day", index="year", columns="error_type", aggfunc="count", fill_value=0)
+)
+
+fig, ax = plt.subplots(figsize=(7.2, 4.5))
+years = yearly_invalid.index.to_numpy()
+ax.bar(years, yearly_invalid["sentinel_99"], color="#3b6fb6", label="Unknown-Day Sentinel (day = 99)")
+ax.bar(
+    years,
+    yearly_invalid["calendar_typo"],
+    bottom=yearly_invalid["sentinel_99"],
+    color="#d95f02",
+    label="Impossible Calendar Day (29/30/31)"
+)
+ax.set_xticks(np.arange(1969, 1989, 2))
+fig.suptitle("Invalid Calendar Date Records in US Natality Data, 1969-1988", fontsize=13, fontweight="bold", y=0.98)
+ax.set_title("Impossible calendar typos vanished in 1979 and unknown-day sentinels fell to 3-7 per year by 1985", fontsize=9.5, color="#444444", pad=10)
+ax.set_xlabel("Birth Year")
+ax.set_ylabel("Invalid Date Records (rows)")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, axis="y", alpha=0.3)
+ax.legend(frameon=False, loc="upper right")
+fig.text(0.01, 0.01, "Source: CDC National Center for Health Statistics births.csv (457 invalid rows of 15,067 daily rows, 1969-1988)", fontsize=8.5, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Splitting the `457` caught `ValueError` exceptions by cause turns an annoying parsing crash into a historical audit of federal vital-statistics quality control across two decades.
+
+### Exercise 12
+
+Look at your finished invalid-dates graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: exception-tracebacks-and-invalid-calendar-dates-12
+#| echo: false
+learnr2::question(
+  "Look at your finished invalid-dates graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This stacked bar chart plots the annual count of invalid date rows in US natality records from `1969` to `1988`, separating `day = 99` unknown-day sentinels in blue from impossible calendar dates like February `30` or April `31` in orange. Total invalid records peaked at `38` per year in `1969` and `1970`, impossible calendar typos disappeared completely starting in `1979`, and remaining sentinel rows dropped to between `3` and `7` per year from `1985` through `1988`.
+
+###
+
+Logging caught exceptions into a structured DataFrame rather than discarding them immediately lets you verify whether bad records are random keystroke noise or systematic sentinel codes.
+
+### Exercise 13
+
+Stage `work.qmd`, commit with the message below, and push to GitHub:
+
+```default
+Add invalid calendar date exception analysis
+```
+
+In the bash Terminal, run `git log --oneline -3`.
+
+CP/CR.
+
+```{r}
+#| label: exception-tracebacks-and-invalid-calendar-dates-13
+#| echo: false
+learnr2::question(
+  "Stage work.qmd, commit with the message \"Add invalid calendar date exception analysis\", and push to GitHub. In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+errors-and-debugging $ git log --oneline -3
+8f21c09 Add invalid calendar date exception analysis
+3d47a11 Initial setup with work.qmd and .gitignore
+```
+
+###
+
+Saving a clean commit after Topic 1 protects your exception-audit chart before you clean the full `1969`–`2008` series in a second chunk.
+
+## Debugging and cleaning US birth records
+
+The standard Python tool for interactive debugging is `pdb`, the Python debugger. This debugger lets the user step through the code line by line in order to see what might be causing a more difficult error. In **IPython**, `%debug` and `ipdb` open an interactive prompt (`l` to list code, `p` to print variables, `n` for next line, `s` to step into a function, and `q` to quit), and the same discipline of stepping through boundary inputs and asserting invariants catches silent data-cleaning bugs that raise no traceback at all.
+
+### Exercise 1
+
+Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) to see how an overly broad `try` / `except` creates a silent bug: define `naive_valid_row(year, month, day)` returning `True` when `date(int(year), int(month), int(day))` succeeds and `False` on `ValueError`, filter `births` with it, and display a two-row DataFrame comparing raw versus filtered row counts, year ranges, and total births. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: debugging-and-cleaning-us-birth-records-1
+#| echo: false
+learnr2::question(
+  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) to see how an overly broad try / except creates a silent bug: define naive_valid_row(year, month, day) returning True when date(int(year), int(month), int(day)) succeeds and False on ValueError, filter births with it, and display a two-row DataFrame comparing raw versus filtered row counts, year ranges, and total births. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: debugging-and-cleaning-us-birth-records-1-answer
+#| echo: true
+births = pd.read_csv("data/births.csv")
+
+def naive_valid_row(year, month, day):
+    try:
+        date(int(year), int(month), int(day))
+        return True
+    except ValueError:
+        return False
+
+naive_df = births[[
+    naive_valid_row(y, m, d)
+    for y, m, d in zip(births["year"], births["month"], births["day"])
+]]
+pd.DataFrame({
+    "stage": ["Raw births.csv", "Naive date filter"],
+    "rows": [len(births), len(naive_df)],
+    "min_year": [int(births["year"].min()), int(naive_df["year"].min())],
+    "max_year": [int(births["year"].max()), int(naive_df["year"].max())],
+    "total_births": [int(births["births"].sum()), int(naive_df["births"].sum())]
+})
+```
+
+###
+
+Notice why silent bugs are harder than crashes: `naive_valid_row()` ran without raising an exception, yet `max_year` collapsed from `2008` to `1988` and total births plunged from `151,774,378` to `70,485,508`, wiping out twenty years of data!
+
+### Exercise 2
+
+Step through `naive_valid_row()` on four boundary inputs — `(1969, 1, 15.0)`, `(1969, 1, 99.0)`, `(1974, 2, 29.0)`, and `(1989, 1, np.nan)` — the same way you would inspect local state with `s`, `n`, and `p` inside `pdb`. Replace the code in this second chunk to return a four-row diagnostic DataFrame showing `year`, `month`, `day`, `pd.isna(day)`, `naive_keeps`, and the exact caught exception message. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: debugging-and-cleaning-us-birth-records-2
+#| echo: false
+learnr2::question(
+  "Step through naive_valid_row() on four boundary inputs — (1969, 1, 15.0), (1969, 1, 99.0), (1974, 2, 29.0), and (1989, 1, np.nan) — the same way you would inspect local state with s, n, and p inside pdb. Replace the code in this second chunk to return a four-row diagnostic DataFrame showing year, month, day, pd.isna(day), naive_keeps, and the exact caught exception message. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: debugging-and-cleaning-us-birth-records-2-answer
+#| echo: true
+def naive_valid_row(year, month, day):
+    try:
+        date(int(year), int(month), int(day))
+        return True
+    except ValueError:
+        return False
+
+cases = [(1969, 1, 15.0), (1969, 1, 99.0), (1974, 2, 29.0), (1989, 1, np.nan)]
+diag_rows = []
+for y, m, d in cases:
+    err_msg = "None"
+    try:
+        date(int(y), int(m), int(d))
+    except ValueError as err:
+        err_msg = str(err)
+    diag_rows.append({
+        "year": y,
+        "month": m,
+        "day": d,
+        "day_is_na": bool(pd.isna(d)),
+        "naive_keeps": naive_valid_row(y, m, d),
+        "exception": err_msg
+    })
+pd.DataFrame(diag_rows)
+```
+
+###
+
+Inspecting the fourth row pinpoints the defect: calling `int(np.nan)` raises `ValueError: cannot convert float NaN to integer` before `date()` is even called, so `except ValueError:` silently discarded every monthly summary row from `1989` through `2008`.
+
+### Exercise 3
+
+Repair the validator in the working chunk: define `is_valid_birth_row(year, month, day)` so rows with `pd.isna(day)` return `1 <= int(month) <= 12` while rows with a day number test `date(int(year), int(month), int(day))`. Filter `births` into `births_clean`, verify with `assert` statements that `births_clean` covers all `40` years and removes exactly `457` rows, and display a three-row audit table comparing raw, removed, and cleaned records. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: debugging-and-cleaning-us-birth-records-3
+#| echo: false
+learnr2::question(
+  "Repair the validator in the working chunk: define is_valid_birth_row(year, month, day) so rows with pd.isna(day) return 1 <= int(month) <= 12 while rows with a day number test date(int(year), int(month), int(day)). Filter births into births_clean, verify with assert statements that births_clean covers all 40 years and removes exactly 457 rows, and display a three-row audit table comparing raw, removed, and cleaned records. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: debugging-and-cleaning-us-birth-records-3-answer
+#| echo: true
+births = pd.read_csv("data/births.csv")
+
+def is_valid_birth_row(year, month, day):
+    if pd.isna(day):
+        return 1 <= int(month) <= 12
+    try:
+        date(int(year), int(month), int(day))
+        return True
+    except ValueError:
+        return False
+
+clean_mask = np.array([
+    is_valid_birth_row(y, m, d)
+    for y, m, d in zip(births["year"], births["month"], births["day"])
+])
+births_clean = births[clean_mask]
+assert births_clean["year"].nunique() == 40
+assert int((~clean_mask).sum()) == 457
+
+pd.DataFrame({
+    "dataset": ["Raw births", "Removed invalid daily rows", "Cleaned births"],
+    "rows": [len(births), int((~clean_mask).sum()), len(births_clean)],
+    "years_covered": [
+        births["year"].nunique(),
+        births.loc[~clean_mask, "year"].nunique(),
+        births_clean["year"].nunique()
+    ],
+    "total_births": [
+        int(births["births"].sum()),
+        int(births.loc[~clean_mask, "births"].sum()),
+        int(births_clean["births"].sum())
+    ]
+})
+```
+
+###
+
+Explicit `assert` checks raise an `AssertionError` immediately if a later edit breaks an invariant, confirming here that `births_clean` retains `15,090` valid records (`151,766,945` births) across all `40` years from `1969` to `2008`.
+
+### Exercise 4
+
+Quantify how much removing those `457` malformed daily rows (`7,433` births) changes annual totals. Replace the code in the working chunk to join raw and cleaned annual birth sums, compute `removed_births` and `removed_pct` (as a percentage rounded to `4` decimal places), and display the top five years ranked by `removed_births`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: debugging-and-cleaning-us-birth-records-4
+#| echo: false
+learnr2::question(
+  "Quantify how much removing those 457 malformed daily rows (7,433 births) changes annual totals. Replace the code in the working chunk to join raw and cleaned annual birth sums, compute removed_births and removed_pct (as a percentage rounded to 4 decimal places), and display the top five years ranked by removed_births. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: debugging-and-cleaning-us-birth-records-4-answer
+#| echo: true
+births = pd.read_csv("data/births.csv")
+
+def is_valid_birth_row(year, month, day):
+    if pd.isna(day):
+        return 1 <= int(month) <= 12
+    try:
+        date(int(year), int(month), int(day))
+        return True
+    except ValueError:
+        return False
+
+births_clean = births[[
+    is_valid_birth_row(y, m, d)
+    for y, m, d in zip(births["year"], births["month"], births["day"])
+]]
+(
+    births.groupby("year")["births"].sum().rename("raw_births").to_frame()
+    .join(births_clean.groupby("year")["births"].sum().rename("clean_births"))
+    .assign(
+        removed_births=lambda df: df["raw_births"] - df["clean_births"],
+        removed_pct=lambda df: (df["removed_births"] / df["raw_births"] * 100).round(4)
+    )
+    .sort_values("removed_births", ascending=False)
+    .head(5)
+    .reset_index()
+)
+```
+
+###
+
+Even in the worst year (`1970`, with `3,194` removed births out of `3,737,800`), invalid date records represent just `0.0855%` of annual births (`0.0452%` in `1969` and under `0.02%` in every other year).
+
+### Exercise 5
+
+Pivot `births_clean` in the working chunk into an annual table with columns `Female`, `Male`, `Total`, and `Male_to_Female` (rounded to `4` decimal places), and display five milestone years: `1969`, the lowest-birth year (`1973`), `1990`, the highest-birth year (`2007`), and `2008`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: debugging-and-cleaning-us-birth-records-5
+#| echo: false
+learnr2::question(
+  "Pivot births_clean in the working chunk into an annual table with columns Female, Male, Total, and Male_to_Female (rounded to 4 decimal places), and display five milestone years: 1969, the lowest-birth year (1973), 1990, the highest-birth year (2007), and 2008. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: debugging-and-cleaning-us-birth-records-5-answer
+#| echo: true
+births = pd.read_csv("data/births.csv")
+
+def is_valid_birth_row(year, month, day):
+    if pd.isna(day):
+        return 1 <= int(month) <= 12
+    try:
+        date(int(year), int(month), int(day))
+        return True
+    except ValueError:
+        return False
+
+births_clean = births[[
+    is_valid_birth_row(y, m, d)
+    for y, m, d in zip(births["year"], births["month"], births["day"])
+]]
+annual = (
+    births_clean.pivot_table("births", index="year", columns="gender", aggfunc="sum")
+    .rename(columns={"F": "Female", "M": "Male"})
+    .assign(
+        Total=lambda df: df["Female"] + df["Male"],
+        Male_to_Female=lambda df: (df["Male"] / df["Female"]).round(4)
+    )
+)
+annual.columns.name = None
+milestones = [1969, int(annual["Total"].idxmin()), 1990, int(annual["Total"].idxmax()), 2008]
+annual.loc[milestones].reset_index()
+```
+
+###
+
+Total US live births fell to a post-Baby-Boom low of `3,145,670` in `1973` before rebounding to `4,162,917` in `1990` and reaching `4,324,008` in `2007`, with the male-to-female birth ratio holding remarkably steady near `1.05` at every milestone.
+
+### Exercise 6
+
+Summarize that `40`-year `annual` table by decade (`1960s`, `1970s`, `1980s`, `1990s`, `2000s`) in the working chunk, displaying the count of years covered in each decade along with rounded integer means for `Female` births, `Male` births, and the annual male excess (`Male - Female`). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: debugging-and-cleaning-us-birth-records-6
+#| echo: false
+learnr2::question(
+  "Summarize that 40-year annual table by decade (1960s, 1970s, 1980s, 1990s, 2000s) in the working chunk, displaying the count of years covered in each decade along with rounded integer means for Female births, Male births, and the annual male excess (Male - Female). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: debugging-and-cleaning-us-birth-records-6-answer
+#| echo: true
+births = pd.read_csv("data/births.csv")
+
+def is_valid_birth_row(year, month, day):
+    if pd.isna(day):
+        return 1 <= int(month) <= 12
+    try:
+        date(int(year), int(month), int(day))
+        return True
+    except ValueError:
+        return False
+
+births_clean = births[[
+    is_valid_birth_row(y, m, d)
+    for y, m, d in zip(births["year"], births["month"], births["day"])
+]]
+annual = (
+    births_clean.pivot_table("births", index="year", columns="gender", aggfunc="sum")
+    .rename(columns={"F": "Female", "M": "Male"})
+)
+annual.columns.name = None
+(
+    annual.reset_index()
+    .assign(
+        decade=lambda df: (df["year"] // 10 * 10).astype(str) + "s",
+        male_excess=lambda df: df["Male"] - df["Female"]
+    )
+    .groupby("decade", as_index=False)
+    .agg(
+        years=("year", "count"),
+        mean_female=("Female", lambda s: round(float(s.mean()))),
+        mean_male=("Male", lambda s: round(float(s.mean()))),
+        mean_male_excess=("male_excess", lambda s: round(float(s.mean())))
+    )
+)
+```
+
+###
+
+Mean annual births climbed every decade after the `1970s` (`1,626,035` female and `1,711,878` male per year in the `1970s` up to `2,025,479` female and `2,122,936` male per year across `2000`–`2008`), and male births exceeded female births by roughly `86,000` to `97,000` per year in every decade.
+
+### Exercise 7
+
+Look at the five-row decade summary table on your rendered page. Describe what this table shows.
+
+```{r}
+#| label: debugging-and-cleaning-us-birth-records-7
+#| echo: false
+learnr2::question(
+  "Look at the five-row decade summary table on your rendered page. Describe what this table shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This table summarizes mean annual US live births by sex and the average male birth surplus across five decade groups from `1969` through `2008`. Average annual births dipped in the `1970s` before rising steadily through the `2000s`, with roughly `86,000` to `97,000` more male than female births recorded per year in every period.
+
+###
+
+Notice the `years` column (`1` year for the `1960s` and `9` years for the `2000s`), which prevents misreading partial boundary decades as full ten-year totals.
+
+### Exercise 8
+
+Check the seam between daily reporting (`1988`) and monthly reporting (`1989`) in `births_clean` before plotting. Replace the code in the working chunk to display `Female`, `Male`, `Total`, and year-over-year percentage change (`yoy_pct`, rounded to `2` decimal places) for `1986` through `1991`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: debugging-and-cleaning-us-birth-records-8
+#| echo: false
+learnr2::question(
+  "Check the seam between daily reporting (1988) and monthly reporting (1989) in births_clean before plotting. Replace the code in the working chunk to display Female, Male, Total, and year-over-year percentage change (yoy_pct, rounded to 2 decimal places) for 1986 through 1991. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: debugging-and-cleaning-us-birth-records-8-answer
+#| echo: true
+births = pd.read_csv("data/births.csv")
+
+def is_valid_birth_row(year, month, day):
+    if pd.isna(day):
+        return 1 <= int(month) <= 12
+    try:
+        date(int(year), int(month), int(day))
+        return True
+    except ValueError:
+        return False
+
+births_clean = births[[
+    is_valid_birth_row(y, m, d)
+    for y, m, d in zip(births["year"], births["month"], births["day"])
+]]
+annual = (
+    births_clean.pivot_table("births", index="year", columns="gender", aggfunc="sum")
+    .rename(columns={"F": "Female", "M": "Male"})
+    .assign(
+        Total=lambda df: df["Female"] + df["Male"],
+        yoy_pct=lambda df: (df["Female"].add(df["Male"]).pct_change() * 100).round(2)
+    )
+)
+annual.columns.name = None
+annual.loc[1986:1991].reset_index()
+```
+
+###
+
+Total births grew smoothly across the reporting boundary (`+2.64%` in `1988`, `+3.37%` in `1989`, and `+2.90%` in `1990`), verifying that preserving `NaN`-day monthly records joins the two CDC reporting eras cleanly.
+
+### Exercise 9
+
+Replace the code in the working chunk to draw a rough line plot of annual `Male` and `Female` US live births (in millions) from `1969` to `2008`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: debugging-and-cleaning-us-birth-records-9
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to draw a rough line plot of annual Male and Female US live births (in millions) from 1969 to 2008. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: debugging-and-cleaning-us-birth-records-9-answer
+#| echo: true
+#| fig-alt: "Line plot of annual US male and female live births in millions from 1969 to 2008, showing two parallel trajectories that dip in 1973, peak near 1990, dip slightly in the mid-1990s, and peak again in 2007."
+births = pd.read_csv("data/births.csv")
+
+def is_valid_birth_row(year, month, day):
+    if pd.isna(day):
+        return 1 <= int(month) <= 12
+    try:
+        date(int(year), int(month), int(day))
+        return True
+    except ValueError:
+        return False
+
+births_clean = births[[
+    is_valid_birth_row(y, m, d)
+    for y, m, d in zip(births["year"], births["month"], births["day"])
+]]
+annual = (
+    births_clean.pivot_table("births", index="year", columns="gender", aggfunc="sum")
+    .rename(columns={"F": "Female", "M": "Male"})
+)
+
+fig, ax = plt.subplots(figsize=(7, 4.2))
+ax.plot(annual.index, annual["Male"] / 1e6, label="Male")
+ax.plot(annual.index, annual["Female"] / 1e6, label="Female")
+ax.set_xlabel("Year")
+ax.set_ylabel("Live Births (millions)")
+ax.legend()
+plt.show()
+```
+
+###
+
+Both curves track the exact same multi-decade demographic waves — dipping sharply through `1973`, rising to the `1990` echo boom, softening in `1997`, and peaking in `2007` — with `Male` consistently riding just above `Female`.
+
+### Exercise 10
+
+Polish the line chart in that working chunk into a finished graphic: plot annual `Male` and `Female` births in millions from `1969` to `2008`, add subtle vertical reference lines marking the `1973` trough (`3.15M` total) and `2007` peak (`4.32M` total), include a Title-Case title, a takeaway subtitle highlighting the `1973`–`2007` climb and steady ~`5%` male excess, human-readable axis labels with units, a `Source:` caption noting `457` invalid daily rows removed, a light grid, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: debugging-and-cleaning-us-birth-records-10
+#| echo: false
+learnr2::question(
+  "Polish the line chart in that working chunk into a finished graphic: plot annual Male and Female births in millions from 1969 to 2008, add subtle vertical reference lines marking the 1973 trough (3.15M total) and 2007 peak (4.32M total), include a Title-Case title, a takeaway subtitle highlighting the 1973-2007 climb and steady ~5% male excess, human-readable axis labels with units, a Source: caption noting 457 invalid daily rows removed, a light grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: debugging-and-cleaning-us-birth-records-10-answer
+#| echo: true
+#| fig-alt: "Finished line chart of annual US live births in millions by sex from 1969 to 2008 with dashed vertical markers at the 1973 trough (3.15M total) and 2007 peak (4.32M total), showing male births exceeding female births by roughly 5 percent in every single year."
+births = pd.read_csv("data/births.csv")
+
+def is_valid_birth_row(year, month, day):
+    if pd.isna(day):
+        return 1 <= int(month) <= 12
+    try:
+        date(int(year), int(month), int(day))
+        return True
+    except ValueError:
+        return False
+
+births_clean = births[[
+    is_valid_birth_row(y, m, d)
+    for y, m, d in zip(births["year"], births["month"], births["day"])
+]]
+annual = (
+    births_clean.pivot_table("births", index="year", columns="gender", aggfunc="sum")
+    .rename(columns={"F": "Female", "M": "Male"})
+)
+
+fig, ax = plt.subplots(figsize=(7.2, 4.5))
+ax.plot(annual.index, annual["Male"] / 1e6, color="#2b5c8f", linewidth=2.2, label="Male")
+ax.plot(annual.index, annual["Female"] / 1e6, color="#c0392b", linewidth=2.2, label="Female")
+ax.axvline(1973, color="#666666", linewidth=1.2, linestyle="--", label="1973 trough (3.15M total)")
+ax.axvline(2007, color="#444444", linewidth=1.2, linestyle=":", label="2007 peak (4.32M total)")
+fig.suptitle("Annual US Live Births by Sex, 1969-2008", fontsize=13, fontweight="bold", y=0.98)
+ax.set_title("Total births climbed from 3.15M in 1973 to 4.32M in 2007 with ~5% more male births every year", fontsize=9.5, color="#444444", pad=10)
+ax.set_xlabel("Birth Year")
+ax.set_ylabel("Live Births (millions)")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, alpha=0.3)
+ax.legend(frameon=False, loc="upper left", fontsize=8.8)
+fig.text(0.01, 0.01, "Source: CDC National Center for Health Statistics births.csv (1969-2008; 457 invalid daily rows removed)", fontsize=8.5, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Distinguishing impossible calendar dates (`1969`–`1988`) from missing day numbers (`1989`–`2008`) recovers the complete forty-year demographic arc from the `1973` trough (`3.15` million) to the `2007` pre-recession peak (`4.32` million).
+
+### Exercise 11
+
+Look at your finished annual US births graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: debugging-and-cleaning-us-birth-records-11
+#| echo: false
+learnr2::question(
+  "Look at your finished annual US births graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This line chart plots annual US live births in millions for males and females from `1969` through `2008`. Both series fall to a `1973` trough totaling `3.15` million births, rise across two waves to a `2007` peak of `4.32` million births, and maintain a steady male surplus of roughly five percent in every single year.
+
+###
+
+Validating intermediate row counts and year ranges before plotting ensures a broken filter never masquerades as a real historical cutoff.
+
+## Summary
+
+This tutorial covered [Errors and Debugging](https://jakevdp.github.io/PythonDataScienceHandbook/01.06-errors-and-debugging.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **IPython** and Python's standard `traceback` and `pdb` modules inspect exception call stacks and local variables, and how systematic debugging uncovers and cleans invalid calendar dates in US live birth records using **pandas**, **NumPy**, and **Matplotlib**.
+
+For further reading, consult the Python standard library documentation for [`traceback` — Print or retrieve a stack traceback](https://docs.python.org/3/library/traceback.html) and [`pdb` — The Python Debugger](https://docs.python.org/3/library/pdb.html), along with the [IPython Built-in Magic Commands reference](https://ipython.readthedocs.io/en/stable/interactive/magics.html) for `%xmode` and `%debug`.
+
+Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
+
+### Exercise 1
+
+Render `work.qmd` one last time and inspect `work.html` in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub.
+
+Open your `errors-and-debugging` repo on GitHub, click `work.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render work.qmd one last time and inspect work.html in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub. Open your errors-and-debugging repo on GitHub, click work.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-username/errors-and-debugging/blob/main/work.qmd
+```
+
+###
+
+Linking directly to `work.qmd` on GitHub preserves the reproducible code behind both the invalid-date audit and the forty-year birth series.
+
+### Exercise 2
+
+Publish `work.qmd` to GitHub Pages by running this command in the bash Terminal:
+
+```bash
+quarto publish gh-pages work.qmd
+```
+
+Paste the published URL of your page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish work.qmd to GitHub Pages by running quarto publish gh-pages work.qmd in the bash Terminal. Paste the published URL of your page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-username.github.io/errors-and-debugging/work.html
+```
+
+###
+
+Publishing `work.qmd` turns your exception audit and cleaned US natality report into a standalone web page anyone can read in a browser.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "errors-and-debugging")
+```

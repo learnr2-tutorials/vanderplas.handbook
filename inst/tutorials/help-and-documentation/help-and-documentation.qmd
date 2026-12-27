@@ -1,0 +1,1138 @@
+---
+title: "Help and Documentation in IPython"
+subtitle: "Docstrings, source inspection, namespace wildcards, and guided data cleaning on Palmer Archipelago penguins."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 1
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(out.width = "90%")
+library(reticulate)
+```
+
+```{python}
+#| label: setup-py
+#| include: false
+import builtins
+import fnmatch
+import inspect
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+penguins = pd.read_csv("data/penguins.csv")
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Help and Documentation in IPython](https://jakevdp.github.io/PythonDataScienceHandbook/01.01-help-and-documentation.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[IPython](https://ipython.readthedocs.io/en/stable/)** and Python's built-in introspection tools expose docstrings, call signatures, source code, and object attributes across **[NumPy](https://numpy.org/doc/stable/)** and **[pandas](https://pandas.pydata.org/docs/)**, and how reading method documentation guides missing-data cleaning and visualization in **[Matplotlib](https://matplotlib.org/stable/)**. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `help-and-documentation`. If you are not, create one and then connect to it.
+
+Create a new file, `work.qmd`, with the title `"Help and Documentation in IPython"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render work.qmd
+```
+
+Open `work.html` with Live Server (right-click it in the Explorer -> **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `work_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named help-and-documentation. If you are not, create one and then connect to it. Create a new file, work.qmd, with the title \"Help and Documentation in IPython\" and your name as the author. In a bash Terminal, render it: quarto render work.qmd Open work.html with Live Server (right-click it in the Explorer -> Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with work_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+work_files
+```
+
+###
+
+Every Python object contains a reference to a string, known as a *docstring*, which in most cases will contain a concise summary of the object and how to use it. Keeping `work_files` out of version control lets you focus your commits on `work.qmd` while you inspect objects and build graphics.
+
+### Exercise 2
+
+Add a Python code chunk to `work.qmd` that imports `builtins`, `fnmatch`, `inspect`, `numpy as np`, `pandas as pd`, and `matplotlib.pyplot as plt`. Add `execute: echo: false` to the YAML header so code stays hidden in `work.html`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a Python code chunk to work.qmd that imports builtins, fnmatch, inspect, numpy as np, pandas as pd, and matplotlib.pyplot as plt. Add execute: echo: false to the YAML header so code stays hidden in work.html. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+import builtins
+import fnmatch
+import inspect
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+```
+
+###
+
+Standard-library modules `inspect`, `fnmatch`, and `builtins` give Quarto code chunks programmatic access to the exact same docstrings, signatures, source lines, and wildcard searches that `?`, `??`, and `<TAB>` display interactively in **IPython**.
+
+### Exercise 3
+
+Before writing script code, verify that you can read any method's documentation straight from the command line with Python's built-in `help()` function. In the bash Terminal, run:
+
+```bash
+python3 -c "import pandas as pd; help(pd.DataFrame.dropna)" | head -n 20
+```
+
+CP/CR.
+
+```{r}
+#| label: introduction-3
+#| echo: false
+learnr2::question(
+  "Before writing script code, verify that you can read any method's documentation straight from the command line with Python's built-in help() function. In the bash Terminal, run python3 -c \"import pandas as pd; help(pd.DataFrame.dropna)\" | head -n 20. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+help-and-documentation $ python3 -c "import pandas as pd; help(pd.DataFrame.dropna)" | head -n 20
+Help on function dropna in module pandas.core.frame:
+
+dropna(self, *, axis: 'Axis' = 0, how: 'AnyAll | lib.NoDefault' = <no_default>, thresh: 'int | lib.NoDefault' = <no_default>, subset: 'IndexLabel | AnyArrayLike | None' = None, inplace: 'bool' = False, ignore_index: 'bool' = False) -> 'DataFrame | None'
+    Remove missing values.
+
+    See the :ref:`User Guide <missing_data>` for more on which values are
+    considered missing, and how to work with missing data.
+
+    Parameters
+    ----------
+    axis : {0 or 'index', 1 or 'columns'}, default 0
+        Determine if rows or columns which contain missing values are
+        removed.
+```
+
+###
+
+Notice the bare `*` right after `self` in the `dropna()` signature and the `subset` keyword option. You will put both details to work when cleaning real field measurements in the second half of this tutorial.
+
+### Exercise 4
+
+Create a `data` directory at the top level of the `help-and-documentation` repo. In the bash Terminal, run `ls`.
+
+CP/CR.
+
+```{r}
+#| label: introduction-4
+#| echo: false
+learnr2::question(
+  "Create a data directory at the top level of the help-and-documentation repo. In the bash Terminal, run ls. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+help-and-documentation $ ls
+data  work.html  work.qmd  work_files
+```
+
+###
+
+Storing raw CSV inputs inside `data/` keeps project paths consistent across local laptops and cloud workspaces.
+
+### Exercise 5
+
+Download `penguins.csv` from `https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/help-and-documentation/data/penguins.csv` and save it as `data/penguins.csv`. In the bash Terminal, run `ls data`.
+
+CP/CR.
+
+```{r}
+#| label: introduction-5
+#| echo: false
+learnr2::question(
+  "Download penguins.csv from https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/help-and-documentation/data/penguins.csv and save it as data/penguins.csv. In the bash Terminal, run ls data. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+help-and-documentation $ ls data
+penguins.csv
+```
+
+###
+
+`penguins.csv` contains morphological measurements for `344` penguins across three species on three islands in the Palmer Archipelago of Antarctica.
+
+## Inspecting docstrings, source code, and namespaces
+
+Every Python object has various attributes and methods associated with it. Interactive **IPython** sessions expose docstrings with `?`, source code with `??`, attributes with `<TAB>`, and pattern matches with `*?`, all backed by Python's `__doc__`, `inspect`, and `dir()` machinery. This section explores those building blocks across core Python, **NumPy**, and **pandas** types and plots how public API size compares with special operator hooks.
+
+### Exercise 1
+
+Add a new Python code chunk to `work.qmd` that defines a helper function `body_mass_kg(mass_g)` with a triple-quoted docstring explaining that it converts grams to kilograms, and displays a three-row DataFrame comparing `len`, `[].insert`, and `body_mass_kg` by label, runtime type name, and first docstring line. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: inspecting-docstrings-source-code-and-namespaces-1
+#| echo: false
+learnr2::question(
+  "Add a new Python code chunk to work.qmd that defines a helper function body_mass_kg(mass_g) with a triple-quoted docstring explaining that it converts grams to kilograms, and displays a three-row DataFrame comparing len, [].insert, and body_mass_kg by label, runtime type name, and first docstring line. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: inspecting-docstrings-source-code-and-namespaces-1-answer
+#| echo: true
+def body_mass_kg(mass_g):
+    """Convert body mass from grams to kilograms."""
+    return mass_g / 1000.0
+
+pd.DataFrame([
+    {
+        "callable": label,
+        "runtime_type": type(obj).__name__,
+        "summary_line": inspect.getdoc(obj).splitlines()[0],
+    }
+    for label, obj in [
+        ("len", len),
+        ("list.insert", [].insert),
+        ("body_mass_kg", body_mass_kg),
+    ]
+])
+```
+
+###
+
+Note that to create a docstring for our function, we simply placed a string literal in the first line. Because docstrings are usually multiple lines, by convention we used Python's triple-quote notation for multiline strings.
+
+### Exercise 2
+
+Because the Python language is so easily readable, another level of insight can usually be gained by reading the source code of the object you're curious about. Replace the code in that working chunk to check four callables (`pd.DataFrame.dropna`, `np.sum`, `len`, and `np.add`) with `inspect.getsourcelines()`, printing a four-row DataFrame with each callable's name, runtime type, whether Python source code is available, and the number of Python source lines. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: inspecting-docstrings-source-code-and-namespaces-2
+#| echo: false
+learnr2::question(
+  "Replace the code in that working chunk to check four callables (pd.DataFrame.dropna, np.sum, len, and np.add) with inspect.getsourcelines(), printing a four-row DataFrame with each callable's name, runtime type, whether Python source code is available, and the number of Python source lines. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: inspecting-docstrings-source-code-and-namespaces-2-answer
+#| echo: true
+rows = []
+for name, obj in [
+    ("pd.DataFrame.dropna", pd.DataFrame.dropna),
+    ("np.sum", np.sum),
+    ("len", len),
+    ("np.add", np.add),
+]:
+    try:
+        n_lines = len(inspect.getsourcelines(obj)[0])
+        has_source = True
+    except (TypeError, OSError):
+        n_lines = 0
+        has_source = False
+    rows.append({
+        "callable": name,
+        "runtime_type": type(obj).__name__,
+        "python_source": has_source,
+        "source_lines": n_lines,
+    })
+pd.DataFrame(rows)
+```
+
+###
+
+`pd.DataFrame.dropna()` (`162` lines) and `np.sum()` (`125` lines) are written in Python wrapper modules whose source `??` can print directly. Built-in `len()` and **NumPy**'s `np.add` `ufunc` are compiled C extensions (`0` Python lines), which is why `len??` and `np.add??` show no source body beyond their docstrings.
+
+### Exercise 3
+
+Replace the code in the working chunk to inspect the call signature of `pd.DataFrame.dropna` with `inspect.signature()`, printing a six-row DataFrame of its parameters (excluding `self`), each parameter's kind, and its default value. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: inspecting-docstrings-source-code-and-namespaces-3
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to inspect the call signature of pd.DataFrame.dropna with inspect.signature(), printing a six-row DataFrame of its parameters (excluding self), each parameter's kind, and its default value. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: inspecting-docstrings-source-code-and-namespaces-3-answer
+#| echo: true
+sig = inspect.signature(pd.DataFrame.dropna)
+pd.DataFrame([
+    {
+        "parameter": p.name,
+        "kind": p.kind.name,
+        "default": repr(p.default),
+    }
+    for p in sig.parameters.values()
+    if p.name != "self"
+])
+```
+
+###
+
+All `6` parameters after `self` (`axis`, `how`, `thresh`, `subset`, `inplace`, and `ignore_index`) have kind `KEYWORD_ONLY`. Calling `df.dropna(1)` raises a `TypeError` in modern **pandas** (`3.0+`), whereas reading the signature tells you immediately to write `df.dropna(axis=1)` or `df.dropna(subset=...)`.
+
+### Exercise 4
+
+In your own words, explain the difference between `?` and `??` in **IPython**, and explain why `??` sometimes shows no source code.
+
+```{r}
+#| label: inspecting-docstrings-source-code-and-namespaces-4
+#| echo: false
+learnr2::question(
+  "In your own words, explain the difference between ? and ?? in IPython, and explain why ?? sometimes shows no source code.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+A single question mark (`?`) displays an object's call signature, type, and docstring summary, whereas a double question mark (`??`) also displays its underlying Python source code when available. When a function like `len()` or `np.add` is implemented in C or another compiled extension rather than Python, no Python source exists to display and `??` falls back to showing the same output as `?`.
+
+###
+
+Checking `??` on pure-Python library methods such as `pd.DataFrame.dropna()` shows the exact validation logic and edge-case handling behind the docstring prose.
+
+### Exercise 5
+
+Replace the code in the working chunk to inspect `dir(list)` and print the count and names of all public attributes alongside the count and first six double-underscore attributes. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: inspecting-docstrings-source-code-and-namespaces-5
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to inspect dir(list) and print the count and names of all public attributes alongside the count and first six double-underscore attributes. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: inspecting-docstrings-source-code-and-namespaces-5-answer
+#| echo: true
+list_names = dir(list)
+public_list = [a for a in list_names if not a.startswith("_")]
+dunder_list = [a for a in list_names if a.startswith("__") and a.endswith("__")]
+print(f"Public ({len(public_list)}):", public_list)
+print(f"Dunder ({len(dunder_list)}), first 6:", dunder_list[:6])
+```
+
+###
+
+Though Python has no strictly enforced distinction between public/external attributes and private/internal attributes, by convention a preceding underscore is used to denote the latter. Most of these are Python's special double-underscore methods (often nicknamed "dunder" methods).
+
+### Exercise 6
+
+Tab completion requires knowing how a name starts, whereas **IPython**'s `*` wildcard matches substrings anywhere in a name (such as `*Warning?` or `str.*find*?`). Replace the code in the working chunk to run three `fnmatch.fnmatchcase()` searches (`*Warning` in `dir(builtins)`, `*find*` on public `str` attributes, and `*na*` on public `pd.DataFrame` attributes) and print a three-row DataFrame with each pattern, match count, and matched names. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: inspecting-docstrings-source-code-and-namespaces-6
+#| echo: false
+learnr2::question(
+  "Tab completion requires knowing how a name starts, whereas IPython's * wildcard matches substrings anywhere in a name (such as *Warning? or str.*find*?). Replace the code in the working chunk to run three fnmatch.fnmatchcase() searches (*Warning in dir(builtins), *find* on public str attributes, and *na* on public pd.DataFrame attributes) and print a three-row DataFrame with each pattern, match count, and matched names. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: inspecting-docstrings-source-code-and-namespaces-6-answer
+#| echo: true
+searches = [
+    ("builtins: *Warning", [n for n in dir(builtins) if fnmatch.fnmatchcase(n, "*Warning")]),
+    ("str: *find*", [n for n in dir(str) if not n.startswith("_") and fnmatch.fnmatchcase(n, "*find*")]),
+    ("DataFrame: *na*", [n for n in dir(pd.DataFrame) if not n.startswith("_") and fnmatch.fnmatchcase(n, "*na*")]),
+]
+pd.DataFrame([
+    {"query": q, "matches": len(m), "names": ", ".join(m)}
+    for q, m in searches
+])
+```
+
+###
+
+Notice that the `*` character matches any string, including the empty string. That is why `*Warning` catches the base `Warning` class itself among all `12` built-in warnings, `*find*` finds both `find` and `rfind` on `str`, and `*na*` surfaces all `4` missing-value helpers (`dropna`, `fillna`, `isna`, `notna`) alongside `rename` and `rename_axis` on `pd.DataFrame`.
+
+### Exercise 7
+
+Now quantify how dramatically object namespaces expand from core Python containers to scientific computing classes. Replace the code in the working chunk to inspect six classes (`dict`, `list`, `str`, `np.ndarray`, `pd.Series`, and `pd.DataFrame`) with `dir()`, printing a six-row DataFrame of public attributes, dunder attributes, single-underscore internal attributes, and total attributes. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: inspecting-docstrings-source-code-and-namespaces-7
+#| echo: false
+learnr2::question(
+  "Now quantify how dramatically object namespaces expand from core Python containers to scientific computing classes. Replace the code in the working chunk to inspect six classes (dict, list, str, np.ndarray, pd.Series, and pd.DataFrame) with dir(), printing a six-row DataFrame of public attributes, dunder attributes, single-underscore internal attributes, and total attributes. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: inspecting-docstrings-source-code-and-namespaces-7-answer
+#| echo: true
+classes = [
+    ("dict", dict),
+    ("list", list),
+    ("str", str),
+    ("np.ndarray", np.ndarray),
+    ("pd.Series", pd.Series),
+    ("pd.DataFrame", pd.DataFrame),
+]
+rows = []
+for label, cls in classes:
+    attrs = dir(cls)
+    pub = [a for a in attrs if not a.startswith("_")]
+    dund = [a for a in attrs if a.startswith("__") and a.endswith("__")]
+    priv = [a for a in attrs if a.startswith("_") and not (a.startswith("__") and a.endswith("__"))]
+    rows.append({
+        "type": label,
+        "public_attrs": len(pub),
+        "dunder_attrs": len(dund),
+        "internal_attrs": len(priv),
+        "total_attrs": len(attrs),
+    })
+pd.DataFrame(rows)
+```
+
+###
+
+Look at the inversion across ecosystems: on `dict` (`11` public vs `35` dunder), `list` (`11` vs `37`), and `np.ndarray` (`70` vs `96`), special dunder hooks actually outnumber public attributes. By contrast, `pd.Series` and `pd.DataFrame` each expose `203` public methods and properties (plus over `100` internal `_` helpers), making live search tools indispensable.
+
+### Exercise 8
+
+Replace the code in the working chunk to draw a rough grouped horizontal bar chart comparing `public_attrs` and `dunder_attrs` across those six classes (`dict`, `list`, `str`, `np.ndarray`, `pd.Series`, `pd.DataFrame`). Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: inspecting-docstrings-source-code-and-namespaces-8
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to draw a rough grouped horizontal bar chart comparing public_attrs and dunder_attrs across those six classes (dict, list, str, np.ndarray, pd.Series, pd.DataFrame). Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: inspecting-docstrings-source-code-and-namespaces-8-answer
+#| echo: true
+#| fig-alt: "Grouped horizontal bar chart comparing public attribute counts and dunder attribute counts across dict, list, str, np.ndarray, pd.Series, and pd.DataFrame, showing pandas classes reaching 203 public attributes."
+classes = [
+    ("dict", dict),
+    ("list", list),
+    ("str", str),
+    ("np.ndarray", np.ndarray),
+    ("pd.Series", pd.Series),
+    ("pd.DataFrame", pd.DataFrame),
+]
+df_attr = pd.DataFrame([
+    {
+        "type": name,
+        "public": sum(not a.startswith("_") for a in dir(cls)),
+        "dunder": sum(a.startswith("__") and a.endswith("__") for a in dir(cls)),
+    }
+    for name, cls in classes
+])
+
+y = np.arange(len(df_attr))
+h = 0.36
+fig, ax = plt.subplots(figsize=(7, 4.2))
+ax.barh(y + h / 2, df_attr["public"], height=h, label="Public")
+ax.barh(y - h / 2, df_attr["dunder"], height=h, label="Dunder")
+ax.set_yticks(y, df_attr["type"])
+ax.legend()
+plt.show()
+```
+
+###
+
+Placing the six class names along the vertical axis keeps code identifiers readable without rotating tick labels, while highlighting the jump from `11` public methods on `dict` and `list` to `203` on `pd.Series` and `pd.DataFrame`.
+
+### Exercise 9
+
+Polish the grouped horizontal bar chart in that working chunk for publication: add direct bar-count labels, a clear Title-Case title, a subtitle stating the main takeaway across core Python, **NumPy**, and **pandas**, human-readable axis labels, a `Source:` caption noting `dir()` class introspection, subtle vertical grid lines, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: inspecting-docstrings-source-code-and-namespaces-9
+#| echo: false
+learnr2::question(
+  "Polish the grouped horizontal bar chart in that working chunk for publication: add direct bar-count labels, a clear Title-Case title, a subtitle stating the main takeaway across core Python, NumPy, and pandas, human-readable axis labels, a Source: caption noting dir() class introspection, subtle vertical grid lines, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: inspecting-docstrings-source-code-and-namespaces-9-answer
+#| echo: true
+#| fig-alt: "Polished grouped horizontal bar chart comparing public and dunder attribute counts across dict, list, str, np.ndarray, pd.Series, and pd.DataFrame, with direct bar labels showing pandas Series and DataFrame exposing 203 public attributes each compared with 11 on Python dict and list."
+classes = [
+    ("dict", dict),
+    ("list", list),
+    ("str", str),
+    ("np.ndarray", np.ndarray),
+    ("pd.Series", pd.Series),
+    ("pd.DataFrame", pd.DataFrame),
+]
+df_attr = pd.DataFrame([
+    {
+        "type": name,
+        "public": sum(not a.startswith("_") for a in dir(cls)),
+        "dunder": sum(a.startswith("__") and a.endswith("__") for a in dir(cls)),
+    }
+    for name, cls in classes
+])
+
+y = np.arange(len(df_attr))
+h = 0.36
+fig, ax = plt.subplots(figsize=(7.2, 4.5))
+b_pub = ax.barh(y + h / 2, df_attr["public"], height=h, color="#2b6cb0", label="Public attributes")
+b_dun = ax.barh(y - h / 2, df_attr["dunder"], height=h, color="#94a3b8", label="Dunder (__*__) attributes")
+ax.set_yticks(y, df_attr["type"])
+ax.set_xlim(0, 235)
+ax.bar_label(b_pub, padding=3, fontsize=8.5)
+ax.bar_label(b_dun, padding=3, fontsize=8.5)
+fig.suptitle("Public vs. Dunder Attributes Across Core Python Data Types", fontsize=13, fontweight="bold", y=0.98)
+ax.set_title("pandas Series and DataFrame expose 203 public attributes each, nearly 20x Python list and dict", fontsize=9.5, color="#444444", pad=10)
+ax.set_xlabel("Number of Attributes Returned by dir()")
+ax.set_ylabel("Python / Scientific Class")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, axis="x", alpha=0.3)
+ax.legend(frameon=False, loc="lower right")
+fig.text(0.01, 0.01, "Source: Runtime class introspection via dir() in Python 3.12, NumPy 2.5, and pandas 3.0", fontsize=8.5, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Why does **IPython** hide underscore names during default `<TAB>` completion? On `list`, `dict`, and `np.ndarray`, hiding `_` names filters out `35` to `98` internal and dunder entries at a single stroke so only the `11` to `70` user-facing operations appear.
+
+### Exercise 10
+
+Look at your finished attribute-comparison graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: inspecting-docstrings-source-code-and-namespaces-10
+#| echo: false
+learnr2::question(
+  "Look at your finished attribute-comparison graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This grouped horizontal bar chart compares the number of public attributes and double-underscore dunder attributes across six classes from built-in `dict`, `list`, and `str` up to `np.ndarray`, `pd.Series`, and `pd.DataFrame`. Built-in containers and `np.ndarray` have `11` to `70` public attributes and up to `96` dunder hooks, whereas `pd.Series` and `pd.DataFrame` each expose `203` public attributes alongside roughly `85` dunder methods.
+
+###
+
+Because a `DataFrame` carries nearly two hundred public methods, seasoned analysts rely on `<TAB>`, `*?` wildcards, and `?` docstrings rather than trying to memorize every method signature.
+
+### Exercise 11
+
+Stage `work.qmd`, commit with the message below, and push to GitHub:
+
+```default
+Add Python object introspection comparison
+```
+
+In the bash Terminal, run `git log --oneline -3`.
+
+CP/CR.
+
+```{r}
+#| label: inspecting-docstrings-source-code-and-namespaces-11
+#| echo: false
+learnr2::question(
+  "Stage work.qmd, commit with the message \"Add Python object introspection comparison\", and push to GitHub. In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+help-and-documentation $ git log --oneline -3
+8f2d419 Add Python object introspection comparison
+3e10a5c Initial setup with work.qmd and .gitignore
+```
+
+###
+
+Recording a clean commit after finishing your first graphic protects your introspection chart before you begin analyzing `data/penguins.csv`.
+
+## Guided cleaning of Palmer Archipelago penguins
+
+Object introspection pays off immediately when a real CSV file arrives with undocumented columns and scattered `NaN` entries. This section uses `dir()`, wildcard-discovered `*na*` methods, and the `subset` keyword you spotted in `help(pd.DataFrame.dropna)` to clean `data/penguins.csv` without discarding valid measurements, then plots flipper length against bill length across all three species.
+
+### Exercise 1
+
+Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that reads `data/penguins.csv` with **pandas** and prints its shape alongside its first five rows. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: guided-cleaning-of-palmer-archipelago-penguins-1
+#| echo: false
+learnr2::question(
+  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that reads data/penguins.csv with pandas and prints its shape alongside its first five rows. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: guided-cleaning-of-palmer-archipelago-penguins-1-answer
+#| echo: true
+penguins = pd.read_csv("data/penguins.csv")
+print("Shape:", penguins.shape)
+penguins.head(5)
+```
+
+###
+
+`penguins.csv` has `344` rows and `7` columns, and row index `3` (an Adelie penguin on Torgersen Island) already displays `NaN` across all four numeric body measurements and `sex`.
+
+### Exercise 2
+
+Compare what `dir()` returns on the loaded `penguins` instance against `dir(pd.DataFrame)` on the class itself. Replace the code in this second chunk to print the sorted list of public attribute names that appear on `penguins` but not on `pd.DataFrame`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: guided-cleaning-of-palmer-archipelago-penguins-2
+#| echo: false
+learnr2::question(
+  "Compare what dir() returns on the loaded penguins instance against dir(pd.DataFrame) on the class itself. Replace the code in this second chunk to print the sorted list of public attribute names that appear on penguins but not on pd.DataFrame. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: guided-cleaning-of-palmer-archipelago-penguins-2-answer
+#| echo: true
+penguins = pd.read_csv("data/penguins.csv")
+extra_public = sorted(
+    a for a in set(dir(penguins)) - set(dir(pd.DataFrame))
+    if not a.startswith("_")
+)
+print(f"Instance-only public attributes ({len(extra_public)}):", extra_public)
+```
+
+###
+
+**pandas** defines a custom `__dir__()` method on `DataFrame` instances that injects all `7` valid-identifier column names (`bill_depth_mm`, `bill_length_mm`, `body_mass_g`, `flipper_length_mm`, `island`, `sex`, and `species`) directly into Tab completion!
+
+### Exercise 3
+
+Replace the code in that chunk to build a seven-row column summary DataFrame showing each column's data type, number of missing values (`isna().sum()`), and percentage of rows missing (rounded to `2` decimal places). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: guided-cleaning-of-palmer-archipelago-penguins-3
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk to build a seven-row column summary DataFrame showing each column's data type, number of missing values (isna().sum()), and percentage of rows missing (rounded to 2 decimal places). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: guided-cleaning-of-palmer-archipelago-penguins-3-answer
+#| echo: true
+penguins = pd.read_csv("data/penguins.csv")
+pd.DataFrame({
+    "dtype": penguins.dtypes.astype(str),
+    "missing_count": penguins.isna().sum(),
+    "pct_missing": (penguins.isna().mean() * 100).round(2),
+})
+```
+
+###
+
+Look closely at the mismatch in `missing_count`: all four anatomical measurements (`bill_length_mm`, `bill_depth_mm`, `flipper_length_mm`, and `body_mass_g`) are missing in only `2` rows (`0.58%`), whereas `sex` is missing in `11` rows (`3.20%`).
+
+### Exercise 4
+
+Put the `subset` keyword from `help(pd.DataFrame.dropna)` to work. Replace the code in the working chunk to print the rows missing `bill_length_mm` alongside a three-row comparison DataFrame showing retained and dropped row counts for raw `penguins`, default `penguins.dropna()`, and `penguins.dropna(subset=["bill_length_mm", "flipper_length_mm"])`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: guided-cleaning-of-palmer-archipelago-penguins-4
+#| echo: false
+learnr2::question(
+  "Put the subset keyword from help(pd.DataFrame.dropna) to work. Replace the code in the working chunk to print the rows missing bill_length_mm alongside a three-row comparison DataFrame showing retained and dropped row counts for raw penguins, default penguins.dropna(), and penguins.dropna(subset=[\"bill_length_mm\", \"flipper_length_mm\"]). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: guided-cleaning-of-palmer-archipelago-penguins-4-answer
+#| echo: true
+penguins = pd.read_csv("data/penguins.csv")
+print(penguins[penguins["bill_length_mm"].isna()])
+naive = penguins.dropna()
+targeted = penguins.dropna(subset=["bill_length_mm", "flipper_length_mm"])
+pd.DataFrame({
+    "strategy": ["Raw CSV", "Default dropna()", "Targeted dropna(subset=...)"],
+    "rows_kept": [len(penguins), len(naive), len(targeted)],
+    "rows_dropped": [0, len(penguins) - len(naive), len(penguins) - len(targeted)],
+})
+```
+
+###
+
+Default `penguins.dropna()` (`how='any'` across every column) discards `11` rows, throwing away `9` penguins (`5` Adelie and `4` Gentoo) that have complete bill, flipper, and body-mass measurements and only lack a recorded `sex`! Passing `subset=["bill_length_mm", "flipper_length_mm"]` drops only rows `3` and `339`, preserving all `342` measured birds.
+
+### Exercise 5
+
+Explain why `penguins.dropna(subset=["bill_length_mm", "flipper_length_mm"])` keeps `9` more penguins than `penguins.dropna()` on this dataset.
+
+```{r}
+#| label: guided-cleaning-of-palmer-archipelago-penguins-5
+#| echo: false
+learnr2::question(
+  "Explain why penguins.dropna(subset=[\"bill_length_mm\", \"flipper_length_mm\"]) keeps 9 more penguins than penguins.dropna() on this dataset.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+Calling `penguins.dropna()` with default settings removes any row that has a missing value in any of the seven columns, which drops `11` rows because `sex` is missing for `11` birds. Restricting `dropna()` with `subset=["bill_length_mm", "flipper_length_mm"]` checks only those two measurement columns, dropping just the `2` completely unmeasured rows and keeping `9` measured penguins whose `sex` was unrecorded.
+
+###
+
+Reading a method's `subset` and `how` options in its docstring prevents silent sample loss whenever auxiliary columns have higher missingness than the variables you are analyzing.
+
+### Exercise 6
+
+Check how the `342` measured penguins are distributed across islands and species. Replace the code in the working chunk to filter `penguins` with `dropna(subset=["bill_length_mm", "flipper_length_mm"])` and display a cross-tabulation of `species` by `island` including row and column totals (`margins=True`). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: guided-cleaning-of-palmer-archipelago-penguins-6
+#| echo: false
+learnr2::question(
+  "Check how the 342 measured penguins are distributed across islands and species. Replace the code in the working chunk to filter penguins with dropna(subset=[\"bill_length_mm\", \"flipper_length_mm\"]) and display a cross-tabulation of species by island including row and column totals (margins=True). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: guided-cleaning-of-palmer-archipelago-penguins-6-answer
+#| echo: true
+penguins = pd.read_csv("data/penguins.csv")
+clean = penguins.dropna(subset=["bill_length_mm", "flipper_length_mm"])
+pd.crosstab(clean["species"], clean["island"], margins=True)
+```
+
+###
+
+Adelie penguins nest across all three islands (`44` on Biscoe, `56` on Dream, and `51` on Torgersen), whereas all `68` Chinstrap penguins were sampled on Dream Island and all `123` Gentoo penguins were sampled on Biscoe Island.
+
+### Exercise 7
+
+Replace the code in the working chunk to group the `342` measured penguins by `species` and compute each species' count `n`, mean bill length (`mm`), mean flipper length (`mm`), and mean body mass (`g`), rounding lengths to `1` decimal place and mass to the nearest gram. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: guided-cleaning-of-palmer-archipelago-penguins-7
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to group the 342 measured penguins by species and compute each species' count n, mean bill length (mm), mean flipper length (mm), and mean body mass (g), rounding lengths to 1 decimal place and mass to the nearest gram. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: guided-cleaning-of-palmer-archipelago-penguins-7-answer
+#| echo: true
+penguins = pd.read_csv("data/penguins.csv")
+(
+    penguins.dropna(subset=["bill_length_mm", "flipper_length_mm"])
+    .groupby("species", as_index=False)
+    .agg(
+        n=("bill_length_mm", "count"),
+        mean_bill_mm=("bill_length_mm", lambda s: round(float(s.mean()), 1)),
+        mean_flipper_mm=("flipper_length_mm", lambda s: round(float(s.mean()), 1)),
+        mean_mass_g=("body_mass_g", lambda s: round(float(s.mean()), 0)),
+    )
+)
+```
+
+###
+
+Notice how the two length measurements separate all three species at once: Adelie has short bills (`38.8` mm) and short flippers (`190.0` mm), Chinstrap has the longest bills (`48.8` mm) paired with short flippers (`195.8` mm), and Gentoo pairs long bills (`47.5` mm) with much longer flippers (`217.2` mm) and heavier body mass (`5,076` g).
+
+### Exercise 8
+
+Before plotting, check the linear association between `bill_length_mm` and `flipper_length_mm` both pooled across all `342` penguins and within each species. Replace the code in the working chunk to print a four-row DataFrame of sample sizes and Pearson correlations (`corr()`), rounded to `3` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: guided-cleaning-of-palmer-archipelago-penguins-8
+#| echo: false
+learnr2::question(
+  "Before plotting, check the linear association between bill_length_mm and flipper_length_mm both pooled across all 342 penguins and within each species. Replace the code in the working chunk to print a four-row DataFrame of sample sizes and Pearson correlations (corr()), rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: guided-cleaning-of-palmer-archipelago-penguins-8-answer
+#| echo: true
+penguins = pd.read_csv("data/penguins.csv")
+clean = penguins.dropna(subset=["bill_length_mm", "flipper_length_mm"])
+rows = [{
+    "group": "All species pooled",
+    "n": len(clean),
+    "pearson_r": round(float(clean["bill_length_mm"].corr(clean["flipper_length_mm"])), 3),
+}]
+for sp, grp in clean.groupby("species"):
+    rows.append({
+        "group": sp,
+        "n": len(grp),
+        "pearson_r": round(float(grp["bill_length_mm"].corr(grp["flipper_length_mm"])), 3),
+    })
+pd.DataFrame(rows)
+```
+
+###
+
+Flipper length and bill length correlate positively both overall (`r = 0.656`) and within every species (`0.326` in Adelie, `0.472` in Chinstrap, and `0.661` in Gentoo), meaning larger individuals within each species grow longer bills and longer flippers together.
+
+### Exercise 9
+
+Replace the code in the working chunk to draw a rough scatter plot of `flipper_length_mm` on the vertical axis against `bill_length_mm` on the horizontal axis across the `342` measured penguins, colored by `species` with a legend. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: guided-cleaning-of-palmer-archipelago-penguins-9
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to draw a rough scatter plot of flipper_length_mm on the vertical axis against bill_length_mm on the horizontal axis across the 342 measured penguins, colored by species with a legend. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: guided-cleaning-of-palmer-archipelago-penguins-9-answer
+#| echo: true
+#| fig-alt: "Scatter plot of flipper length in millimeters versus bill length in millimeters for 342 Palmer Archipelago penguins colored by species, showing three distinct clusters for Adelie, Chinstrap, and Gentoo."
+penguins = pd.read_csv("data/penguins.csv")
+clean = penguins.dropna(subset=["bill_length_mm", "flipper_length_mm"])
+
+fig, ax = plt.subplots(figsize=(7, 4.2))
+for sp, sub in clean.groupby("species"):
+    ax.scatter(sub["bill_length_mm"], sub["flipper_length_mm"], alpha=0.75, label=sp)
+ax.set_xlabel("Bill Length (mm)")
+ax.set_ylabel("Flipper Length (mm)")
+ax.legend()
+plt.show()
+```
+
+###
+
+Coloring by `species` reveals three distinct clouds: Adelie in the lower left, Chinstrap shifted right at longer bill lengths, and Gentoo elevated across the top above `203` mm in flipper length.
+
+### Exercise 10
+
+Polish the penguin scatter plot in that working chunk into a finished graphic: use distinct markers and colors per species with within-species least-squares trend lines (`np.polyfit()`), include species sample sizes in the legend, add a Title-Case title, a takeaway subtitle stating `n = 342`, human-readable axis labels in millimeters (`mm`), a `Source:` caption noting Palmer Station LTER (`2` unmeasured rows excluded), subtle grid lines, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: guided-cleaning-of-palmer-archipelago-penguins-10
+#| echo: false
+learnr2::question(
+  "Polish the penguin scatter plot in that working chunk into a finished graphic: use distinct markers and colors per species with within-species least-squares trend lines (np.polyfit()), include species sample sizes in the legend, add a Title-Case title, a takeaway subtitle stating n = 342, human-readable axis labels in millimeters (mm), a Source: caption noting Palmer Station LTER (2 unmeasured rows excluded), subtle grid lines, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: guided-cleaning-of-palmer-archipelago-penguins-10-answer
+#| echo: true
+#| fig-alt: "Polished scatter plot with per-species linear trend lines showing flipper length in millimeters against bill length in millimeters across 342 Palmer Archipelago penguins: Adelie (n = 151) in the lower left, Chinstrap (n = 68) in the lower right, and Gentoo (n = 123) in the upper right."
+penguins = pd.read_csv("data/penguins.csv")
+clean = penguins.dropna(subset=["bill_length_mm", "flipper_length_mm"])
+palette = {
+    "Adelie": ("#d95f02", "o"),
+    "Chinstrap": ("#7570b3", "s"),
+    "Gentoo": ("#1b9e77", "^"),
+}
+
+fig, ax = plt.subplots(figsize=(7.2, 4.6))
+for sp, (color, marker) in palette.items():
+    sub = clean[clean["species"] == sp]
+    x = sub["bill_length_mm"].to_numpy()
+    y = sub["flipper_length_mm"].to_numpy()
+    ax.scatter(x, y, color=color, marker=marker, alpha=0.78, s=34, label=f"{sp} (n = {len(sub)})")
+    slope, intercept = np.polyfit(x, y, 1)
+    xs = np.linspace(x.min(), x.max(), 50)
+    ax.plot(xs, slope * xs + intercept, color=color, linewidth=1.8)
+
+fig.suptitle("Flipper Length by Bill Length Across Palmer Penguin Species", fontsize=13, fontweight="bold", y=0.98)
+ax.set_title("Flipper and bill lengths rise together within each species while separating all three groups (n = 342)", fontsize=9.5, color="#444444", pad=10)
+ax.set_xlabel("Bill Length (mm)")
+ax.set_ylabel("Flipper Length (mm)")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, alpha=0.3)
+ax.legend(frameon=False, loc="upper left")
+fig.text(0.01, 0.01, "Source: Palmer Station Antarctica LTER penguins.csv (n = 342; 2 unmeasured rows excluded)", fontsize=8.5, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Pairing distinct marker shapes (`o`, `s`, `^`) with color keeps the three species distinguishable in grayscale prints, while stating `n = 342` and the `2` excluded rows documents the exact `dropna(subset=...)` filter in the figure itself.
+
+### Exercise 11
+
+Look at your finished Palmer penguins scatter plot in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: guided-cleaning-of-palmer-archipelago-penguins-11
+#| echo: false
+learnr2::question(
+  "Look at your finished Palmer penguins scatter plot in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This scatter plot displays flipper length in millimeters on the vertical axis against bill length in millimeters on the horizontal axis for `342` Palmer Archipelago penguins across three species, with a positive linear trend line inside each group. Adelie (`n = 151`) clusters at shorter bills and flippers in the lower left, Chinstrap (`n = 68`) has similarly short flippers but much longer bills on the lower right, and Gentoo (`n = 123`) stands apart at the top with the longest flippers above `203` mm.
+
+###
+
+Because these two continuous measurements separate Adelie, Chinstrap, and Gentoo with minimal overlap, `penguins.csv` serves as a natural benchmark for classification and clustering models later in the book.
+
+## Summary
+
+This tutorial covered [Help and Documentation in IPython](https://jakevdp.github.io/PythonDataScienceHandbook/01.01-help-and-documentation.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **IPython** and Python's built-in introspection tools expose docstrings, call signatures, source code, and object attributes across **NumPy** and **pandas**, and how reading method documentation guides missing-data cleaning and visualization in **Matplotlib**.
+
+For further reading, consult the [IPython Interactive Introspection Guide](https://ipython.readthedocs.io/en/stable/interactive/python-ipython-diff.html) for `?`, `??`, `<TAB>`, and wildcard shortcuts, and the [Python `inspect` Module Reference](https://docs.python.org/3/library/inspect.html) for programmatic signature and source-code inspection.
+
+Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
+
+### Exercise 1
+
+Render `work.qmd` one last time and inspect `work.html` in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub.
+
+Open your `help-and-documentation` repo on GitHub, click `work.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render work.qmd one last time and inspect work.html in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub. Open your help-and-documentation repo on GitHub, click work.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-username/help-and-documentation/blob/main/work.qmd
+```
+
+###
+
+Linking directly to `work.qmd` on GitHub preserves the reproducible Python code behind both graphics.
+
+### Exercise 2
+
+Publish `work.qmd` to GitHub Pages by running this command in the bash Terminal:
+
+```bash
+quarto publish gh-pages work.qmd
+```
+
+Paste the published URL of your page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish work.qmd to GitHub Pages by running quarto publish gh-pages work.qmd in the bash Terminal. Paste the published URL of your page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-username.github.io/help-and-documentation/work.html
+```
+
+###
+
+Publishing `work.qmd` turns your **IPython** introspection comparison and Palmer penguin analysis into a standalone web report anyone can read in a browser.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "help-and-documentation")
+```

@@ -1,0 +1,1130 @@
+---
+title: "IPython Magic Commands"
+subtitle: "Line and cell magics, automated timeit benchmarks, reusable helper functions, and presidential height trends."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 3
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(out.width = "90%")
+library(reticulate)
+dir.create("data", showWarnings = FALSE)
+file.copy(
+  system.file("tutorials", "array-aggregations", "data", "president_heights.csv", package = "vanderplas.handbook"),
+  "data"
+)
+```
+
+```{python}
+#| label: setup-py
+#| include: false
+import sys
+import timeit
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+presidents = pd.read_csv("data/president_heights.csv")
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [IPython Magic Commands](https://jakevdp.github.io/PythonDataScienceHandbook/01.03-magic-commands.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[IPython](https://ipython.readthedocs.io/en/stable/)** line and cell magics such as `%timeit`, `%run`, and `%who` speed up interactive exploration, how Python's `timeit` module benchmarks loops, comprehensions, generator expressions, and **[NumPy](https://numpy.org/doc/stable/)** vectorization, and how reusable helper functions summarize and plot historical trends in **[pandas](https://pandas.pydata.org/docs/)** and **[Matplotlib](https://matplotlib.org/stable/)**. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `magic-commands`. If you are not, create one and then connect to it.
+
+Create a new file, `work.qmd`, with the title `"IPython Magic Commands"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render work.qmd
+```
+
+Open `work.html` with Live Server (right-click it in the Explorer -> **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `work_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`.
+
+CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named magic-commands. If you are not, create one and then connect to it. Create a new file, work.qmd, with the title \"IPython Magic Commands\" and your name as the author. In a bash Terminal, render it: quarto render work.qmd Open work.html with Live Server (right-click it in the Explorer -> Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with work_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+work_files
+```
+
+###
+
+These magic commands are designed to succinctly solve various common problems in standard data analysis. Listing `work_files` in `.gitignore` keeps Quarto's generated HTML support folder out of Git history while you work on `work.qmd`.
+
+### Exercise 2
+
+Add a Python code chunk to `work.qmd` that imports `sys`, `timeit`, `numpy as np`, `pandas as pd`, and `matplotlib.pyplot as plt`. Add `execute: echo: false` to the YAML header so code stays hidden in `work.html`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a Python code chunk to work.qmd that imports sys, timeit, numpy as np, pandas as pd, and matplotlib.pyplot as plt. Add execute: echo: false to the YAML header so code stays hidden in work.html. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+import sys
+import timeit
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+```
+
+###
+
+Magic commands come in two flavors: *line magics*, which are denoted by a single `%` prefix and operate on a single line of input, and *cell magics*, which are denoted by a double `%%` prefix and operate on multiple lines of input. Inside rendered `.qmd` scripts where interactive `%` prefixes are not used, standard modules like `timeit` and `sys` run the exact same underlying operations reproducibly.
+
+### Exercise 3
+
+Create a `data` directory at the top level of the `magic-commands` repo. In the bash Terminal, run `ls`.
+
+CP/CR.
+
+```{r}
+#| label: introduction-3
+#| echo: false
+learnr2::question(
+  "Create a data directory at the top level of the magic-commands repo. In the bash Terminal, run ls. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+magic-commands $ ls
+data  work.html  work.qmd  work_files
+```
+
+###
+
+Storing raw CSV inputs inside `data/` separates downloaded files from your Quarto source so relative paths stay portable across machines.
+
+## Timing loops and vectorization
+
+Another example of a useful magic function is `%timeit`, which will automatically determine the execution time of the single-line Python statement that follows it. Under the hood, `%timeit` and its multi-line counterpart `%%timeit` call Python's standard `timeit` module, which we use directly in `work.qmd` to benchmark loops, comprehensions, generator expressions, and **NumPy** arrays.
+
+### Exercise 1
+
+Add a new Python code chunk to `work.qmd` that squares the integers `0` through `999` both with a multi-line `for` loop that appends to a list and with a single-line list comprehension, checks that both produce the same sum, and times `100` executions of each across `5` batches to print a two-row DataFrame with the sum and best microseconds per loop. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: timing-loops-and-vectorization-1
+#| echo: false
+learnr2::question(
+  "Add a new Python code chunk to work.qmd that squares the integers 0 through 999 both with a multi-line for loop that appends to a list and with a single-line list comprehension, checks that both produce the same sum, and times 100 executions of each across 5 batches to print a two-row DataFrame with the sum and best microseconds per loop. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: timing-loops-and-vectorization-1-answer
+#| echo: true
+def loop_squares(n=1_000):
+    out = []
+    for k in range(n):
+        out.append(k ** 2)
+    return out
+
+loop_us = min(timeit.repeat("loop_squares(1_000)", globals=globals(), repeat=5, number=100)) / 100 * 1e6
+comp_us = min(timeit.repeat("[k ** 2 for k in range(1_000)]", repeat=5, number=100)) / 100 * 1e6
+
+pd.DataFrame({
+    "method": ["Multi-line for loop", "List comprehension"],
+    "sum_of_squares": [sum(loop_squares(1_000)), sum([k ** 2 for k in range(1_000)])],
+    "best_us": [round(loop_us, 2), round(comp_us, 2)]
+})
+```
+
+###
+
+For multiline statements, adding a second `%` sign will turn this into a cell magic that can handle multiple lines of input. Both constructions return the exact sum `332,833,500`, and the list comprehension runs noticeably faster because it skips `1,000` repeated `append()` method lookups on every pass.
+
+### Exercise 2
+
+Single timing runs jump upward whenever background operating-system tasks interrupt the CPU. Replace the code in that working chunk to run `7` batches of `100` loops on `[k ** 2 for k in range(1_000)]` and print a one-row DataFrame showing the minimum, mean, maximum, and standard deviation in microseconds per loop across the `7` batches. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: timing-loops-and-vectorization-2
+#| echo: false
+learnr2::question(
+  "Single timing runs jump upward whenever background operating-system tasks interrupt the CPU. Replace the code in that working chunk to run 7 batches of 100 loops on [k ** 2 for k in range(1_000)] and print a one-row DataFrame showing the minimum, mean, maximum, and standard deviation in microseconds per loop across the 7 batches. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: timing-loops-and-vectorization-2-answer
+#| echo: true
+batches_us = np.array(
+    timeit.repeat("[k ** 2 for k in range(1_000)]", repeat=7, number=100)
+) / 100 * 1e6
+
+pd.DataFrame({
+    "min_us": [round(float(batches_us.min()), 2)],
+    "mean_us": [round(float(batches_us.mean()), 2)],
+    "max_us": [round(float(batches_us.max()), 2)],
+    "sd_us": [round(float(batches_us.std()), 2)]
+})
+```
+
+###
+
+The benefit of `%timeit` is that for short commands it will automatically perform multiple runs in order to attain more robust results. Because system scheduling noise can only slow a batch down and never speed it up, the minimum across repeated batches best reflects the statement's true CPU cost.
+
+### Exercise 3
+
+In your own words, explain the difference between **IPython** line magics (`%`) and cell magics (`%%`), and why `%timeit` repeats short commands across multiple runs.
+
+```{r}
+#| label: timing-loops-and-vectorization-3
+#| echo: false
+learnr2::question(
+  "In your own words, explain the difference between IPython line magics (%) and cell magics (%%), and why %timeit repeats short commands across multiple runs.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+Line magics start with a single `%` symbol and operate on a single line of code, whereas cell magics start with `%%` and operate on multiple lines of input. Repeating short commands across multiple runs smooths out random background delays so the timing measurement stays reliable.
+
+###
+
+In an interactive **IPython** terminal, typing `%lsmagic` prints a concise catalog of every available line and cell magic, while `%magic` opens a general guide with usage examples.
+
+### Exercise 4
+
+Before timing larger inputs, compare how much memory different representations allocate. Replace the code in the working chunk to build the squares of `0` through `9,999` (`N = 10_000`) as a list comprehension, a generator expression, and a `64`-bit **NumPy** integer array, printing a three-row DataFrame with each container's byte footprint and exact sum. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: timing-loops-and-vectorization-4
+#| echo: false
+learnr2::question(
+  "Before timing larger inputs, compare how much memory different representations allocate. Replace the code in the working chunk to build the squares of 0 through 9,999 (N = 10,000) as a list comprehension, a generator expression, and a 64-bit NumPy integer array, printing a three-row DataFrame with each container's byte footprint and exact sum. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: timing-loops-and-vectorization-4-answer
+#| echo: true
+n_items = 10_000
+sq_list = [k ** 2 for k in range(n_items)]
+sq_gen = (k ** 2 for k in range(n_items))
+sq_arr = np.arange(n_items, dtype=np.int64) ** 2
+
+pd.DataFrame({
+    "representation": ["List comprehension", "Generator expression", "NumPy int64 array"],
+    "container_bytes": [sys.getsizeof(sq_list), sys.getsizeof(sq_gen), int(sq_arr.nbytes)],
+    "total_sum": [sum(sq_list), sum(sq_gen), int(np.sum(sq_arr))]
+})
+```
+
+###
+
+All three representations sum to `333,283,335,000`, yet the generator object uses only `200` bytes because it yields values lazily one at a time instead of storing `85,176` bytes of list pointers or `80,000` bytes (`10,000` times `8` bytes) in a contiguous **NumPy** buffer. During interactive **IPython** sessions, `%who` and `%whos` inspect active variable names, types, and byte footprints right in the console.
+
+### Exercise 5
+
+Does eliminating that `85,176`-byte list allocation also make summing a generator faster? Replace the code in the working chunk to time summing the squares of `0` through `9,999` via a list comprehension, a generator expression, and `64`-bit **NumPy** vectorization (`5` batches of `40` loops each), printing a three-row DataFrame of best microseconds per call and speedup relative to the generator expression. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: timing-loops-and-vectorization-5
+#| echo: false
+learnr2::question(
+  "Does eliminating that 85,176-byte list allocation also make summing a generator faster? Replace the code in the working chunk to time summing the squares of 0 through 9,999 via a list comprehension, a generator expression, and 64-bit NumPy vectorization (5 batches of 40 loops each), printing a three-row DataFrame of best microseconds per call and speedup relative to the generator expression. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: timing-loops-and-vectorization-5-answer
+#| echo: true
+us_list = min(timeit.repeat("sum([k ** 2 for k in range(10_000)])", repeat=5, number=40)) / 40 * 1e6
+us_gen = min(timeit.repeat("sum(k ** 2 for k in range(10_000))", repeat=5, number=40)) / 40 * 1e6
+us_np = min(timeit.repeat("np.sum(np.arange(10_000, dtype=np.int64) ** 2)", globals=globals(), repeat=5, number=40)) / 40 * 1e6
+
+pd.DataFrame({
+    "method": ["List comprehension", "Generator expression", "NumPy int64"],
+    "best_us": [round(us_list, 2), round(us_gen, 2), round(us_np, 2)],
+    "speedup_vs_gen": [round(us_gen / us_list, 2), 1.00, round(us_gen / us_np, 1)]
+})
+```
+
+###
+
+Saving `99.8%` of container memory with a `200`-byte generator does not speed up execution at all: pausing and resuming the generator frame `10,000` times keeps it in the same multi-hundred-microsecond range as the list comprehension, whereas compiled **NumPy** finishes tens of times faster.
+
+### Exercise 6
+
+Fast C integer arrays hide a dangerous trap when squared values exceed `32`-bit bounds. Replace the code in the working chunk to sum the squares of `0` through `99,999` (`N = 100_000`) using Python's built-in `sum()` on a generator, **NumPy** with `int32` integers, and **NumPy** with `int64` integers, printing each computed sum and its numerical error relative to Python's exact integer total. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: timing-loops-and-vectorization-6
+#| echo: false
+learnr2::question(
+  "Fast C integer arrays hide a dangerous trap when squared values exceed 32-bit bounds. Replace the code in the working chunk to sum the squares of 0 through 99,999 (N = 100,000) using Python's built-in sum() on a generator, NumPy with int32 integers, and NumPy with int64 integers, printing each computed sum and its numerical error relative to Python's exact integer total. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: timing-loops-and-vectorization-6-answer
+#| echo: true
+n_big = 100_000
+exact_total = sum(k ** 2 for k in range(n_big))
+i32_total = int(np.sum(np.arange(n_big, dtype=np.int32) ** 2))
+i64_total = int(np.sum(np.arange(n_big, dtype=np.int64) ** 2))
+
+pd.DataFrame({
+    "method": ["Python exact int", "NumPy int32", "NumPy int64"],
+    "computed_sum": [exact_total, i32_total, i64_total],
+    "error_from_exact": [0, i32_total - exact_total, i64_total - exact_total]
+})
+```
+
+###
+
+Once `k` reaches `46,341`, `k ** 2` exceeds the maximum signed `32`-bit integer (`2,147,483,647`) and wraps into negative numbers without raising a warning, returning `18,103,503,627,376` instead of `333,328,333,350,000`! Declaring `int64` eliminates that `-315,224,829,722,624` overflow error completely.
+
+### Exercise 7
+
+Now measure how all three exact methods scale with problem size. Replace the code in the working chunk to benchmark summing `k * k` across input sizes `500`, `2_000`, `10_000`, `50_000`, and `100_000` for a list comprehension, a generator expression, and `64`-bit **NumPy** vectorization, printing a five-row DataFrame of best milliseconds per call and **NumPy**'s speedup over the generator expression. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: timing-loops-and-vectorization-7
+#| echo: false
+learnr2::question(
+  "Now measure how all three exact methods scale with problem size. Replace the code in the working chunk to benchmark summing k * k across input sizes 500, 2,000, 10,000, 50,000, and 100,000 for a list comprehension, a generator expression, and 64-bit NumPy vectorization, printing a five-row DataFrame of best milliseconds per call and NumPy's speedup over the generator expression. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: timing-loops-and-vectorization-7-answer
+#| echo: true
+sizes = [500, 2_000, 10_000, 50_000, 100_000]
+rows = []
+for sz in sizes:
+    loops = 20 if sz <= 2_000 else (5 if sz == 10_000 else 2)
+    t_list = min(timeit.repeat(f"sum([k * k for k in range({sz})])", repeat=3, number=loops)) / loops * 1e3
+    t_gen = min(timeit.repeat(f"sum(k * k for k in range({sz}))", repeat=3, number=loops)) / loops * 1e3
+    t_np = min(timeit.repeat(f"np.sum(np.arange({sz}, dtype=np.int64) ** 2)", globals=globals(), repeat=3, number=loops)) / loops * 1e3
+    rows.append({
+        "n": sz,
+        "list_ms": round(t_list, 4),
+        "gen_ms": round(t_gen, 4),
+        "numpy_ms": round(t_np, 4),
+        "speedup_vs_gen": round(t_gen / t_np, 1)
+    })
+pd.DataFrame(rows)
+```
+
+###
+
+At `n = 500`, fixed function-call and array-creation overhead holds **NumPy** to a single-digit advantage, whereas from `10,000` elements upward compiled vectorization runs dozens of times faster than either pure-Python loop.
+
+### Exercise 8
+
+Express those timings as nanoseconds per element (`ms * 1e6 / n`) to see why the speedup widens and then levels off. Update the working chunk so the five-row DataFrame shows nanoseconds per element for the list comprehension, generator expression, and `64`-bit **NumPy** array across the same five input sizes. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: timing-loops-and-vectorization-8
+#| echo: false
+learnr2::question(
+  "Express those timings as nanoseconds per element (ms * 1e6 / n) to see why the speedup widens and then levels off. Update the working chunk so the five-row DataFrame shows nanoseconds per element for the list comprehension, generator expression, and 64-bit NumPy array across the same five input sizes. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: timing-loops-and-vectorization-8-answer
+#| echo: true
+sizes = [500, 2_000, 10_000, 50_000, 100_000]
+rows = []
+for sz in sizes:
+    loops = 20 if sz <= 2_000 else (5 if sz == 10_000 else 2)
+    t_list = min(timeit.repeat(f"sum([k * k for k in range({sz})])", repeat=3, number=loops)) / loops * 1e3
+    t_gen = min(timeit.repeat(f"sum(k * k for k in range({sz}))", repeat=3, number=loops)) / loops * 1e3
+    t_np = min(timeit.repeat(f"np.sum(np.arange({sz}, dtype=np.int64) ** 2)", globals=globals(), repeat=3, number=loops)) / loops * 1e3
+    rows.append({
+        "n": sz,
+        "list_ns_per_elem": round(t_list * 1e6 / sz, 1),
+        "gen_ns_per_elem": round(t_gen * 1e6 / sz, 1),
+        "numpy_ns_per_elem": round(t_np * 1e6 / sz, 2)
+    })
+pd.DataFrame(rows)
+```
+
+###
+
+Both pure-Python approaches spend tens of nanoseconds on every single integer regardless of scale, while **NumPy** amortizes its fixed dispatch cost as `n` grows and settles near `1` to `2` nanoseconds per element.
+
+### Exercise 9
+
+Replace the code in the working chunk to draw a rough log-log line plot of execution time in milliseconds against input size `n` (`500` to `100_000`) for all three methods. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: timing-loops-and-vectorization-9
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to draw a rough log-log line plot of execution time in milliseconds against input size n (500 to 100,000) for all three methods. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: timing-loops-and-vectorization-9-answer
+#| echo: true
+#| fig-alt: "Rough log-log line plot of runtime in milliseconds against input size from 500 to 100,000 integers, showing list comprehension and generator expression curves overlapping far above the vectorized NumPy int64 curve."
+sizes = [500, 2_000, 10_000, 50_000, 100_000]
+list_ms, gen_ms, np_ms = [], [], []
+for sz in sizes:
+    loops = 20 if sz <= 2_000 else (5 if sz == 10_000 else 2)
+    list_ms.append(min(timeit.repeat(f"sum([k * k for k in range({sz})])", repeat=3, number=loops)) / loops * 1e3)
+    gen_ms.append(min(timeit.repeat(f"sum(k * k for k in range({sz}))", repeat=3, number=loops)) / loops * 1e3)
+    np_ms.append(min(timeit.repeat(f"np.sum(np.arange({sz}, dtype=np.int64) ** 2)", globals=globals(), repeat=3, number=loops)) / loops * 1e3)
+
+fig, ax = plt.subplots(figsize=(7, 4.2))
+ax.plot(sizes, list_ms, marker="o", label="List Comprehension")
+ax.plot(sizes, gen_ms, marker="^", label="Generator Expression")
+ax.plot(sizes, np_ms, marker="s", label="NumPy Vectorized (int64)")
+ax.set_xscale("log")
+ax.set_yscale("log")
+ax.legend()
+plt.show()
+```
+
+###
+
+Plotting all three series on logarithmic axes shows the list comprehension and generator expression overlapping nearly line-for-line while the vectorized **NumPy** curve sits far below them across large inputs.
+
+### Exercise 10
+
+Polish the graphic in that working chunk for publication: add a Title-Case title, a subtitle stating the key runtime takeaway across Python loops and **NumPy** vectorization, human-readable axis labels with units, clean legend labels, a bottom `Source:` caption noting the `timeit` benchmark setup, a light grid, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: timing-loops-and-vectorization-10
+#| echo: false
+learnr2::question(
+  "Polish the graphic in that working chunk for publication: add a Title-Case title, a subtitle stating the key runtime takeaway across Python loops and NumPy vectorization, human-readable axis labels with units, clean legend labels, a bottom Source: caption noting the timeit benchmark setup, a light grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: timing-loops-and-vectorization-10-answer
+#| echo: true
+#| fig-alt: "Polished log-log line chart comparing sum-of-squares runtime in milliseconds from 500 to 100,000 integers across list comprehensions, generator expressions, and 64-bit NumPy vectorization, showing generators match list comprehension speed while NumPy runs roughly 40 to 80 times faster on large inputs."
+sizes = [500, 2_000, 10_000, 50_000, 100_000]
+list_ms, gen_ms, np_ms = [], [], []
+for sz in sizes:
+    loops = 20 if sz <= 2_000 else (5 if sz == 10_000 else 2)
+    list_ms.append(min(timeit.repeat(f"sum([k * k for k in range({sz})])", repeat=3, number=loops)) / loops * 1e3)
+    gen_ms.append(min(timeit.repeat(f"sum(k * k for k in range({sz}))", repeat=3, number=loops)) / loops * 1e3)
+    np_ms.append(min(timeit.repeat(f"np.sum(np.arange({sz}, dtype=np.int64) ** 2)", globals=globals(), repeat=3, number=loops)) / loops * 1e3)
+
+fig, ax = plt.subplots(figsize=(7.2, 4.5))
+ax.plot(sizes, list_ms, marker="o", linewidth=2, color="#2b5c8f", label="List Comprehension")
+ax.plot(sizes, gen_ms, marker="^", linewidth=2, linestyle="--", color="#d97724", label="Generator Expression")
+ax.plot(sizes, np_ms, marker="s", linewidth=2, color="#1b8a5a", label="NumPy Vectorized (int64)")
+ax.set_xscale("log")
+ax.set_yscale("log")
+fig.suptitle("Sum-of-Squares Runtime Across Python Loops and NumPy", fontsize=13, fontweight="bold", y=0.98)
+ax.set_title("Generators save memory without speeding up loops, while int64 NumPy runs dozens of times faster", fontsize=9.5, color="#444444", pad=10)
+ax.set_xlabel("Input Length (number of integers, log scale)")
+ax.set_ylabel("Best Runtime per Call (ms, log scale)")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, which="major", alpha=0.3)
+ax.legend(frameon=False, loc="upper left")
+fig.text(0.01, 0.01, "Source: Python timeit.repeat benchmark (best of 3 batches per size, exact int64 arithmetic)", fontsize=8.5, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Distinguishing memory optimization (generators) from compute optimization (compiled `int64` **NumPy** arrays) prevents wasted refactoring when runtime is the bottleneck.
+
+### Exercise 11
+
+Look at your finished runtime comparison graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: timing-loops-and-vectorization-11
+#| echo: false
+learnr2::question(
+  "Look at your finished runtime comparison graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This log-log line chart plots execution time in milliseconds against input size from `500` to `100,000` integers for a list comprehension, a generator expression, and `64`-bit **NumPy** vectorization. List comprehensions and generator expressions run at nearly the same speed across every input size, while vectorized **NumPy** runs dozens of times faster on large inputs.
+
+###
+
+Checking scaling curves with `%timeit` interactively or `timeit.repeat()` in a script turns performance hunches into reproducible numbers.
+
+### Exercise 12
+
+Stage `work.qmd`, commit with the message below, and push to GitHub:
+
+```default
+Add timeit runtime comparison graphic
+```
+
+In the bash Terminal, run `git log --oneline -3`.
+
+CP/CR.
+
+```{r}
+#| label: timing-loops-and-vectorization-12
+#| echo: false
+learnr2::question(
+  "Stage work.qmd, commit with the message \"Add timeit runtime comparison graphic\", and push to GitHub. In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+magic-commands $ git log --oneline -3
+9d3b214 Add timeit runtime comparison graphic
+4e18a09 Initial setup with work.qmd and .gitignore
+```
+
+###
+
+Committing after completing Topic 1 records a clean checkpoint before you download external data and build a second graphic.
+
+## Reusable helpers and presidential heights
+
+As you begin developing more extensive code, you will likely find yourself working in IPython for interactive exploration, as well as a text editor to store code that you want to reuse. In an interactive **IPython** session, `%run myscript.py` executes an external Python script and exposes its functions to your console, and in `work.qmd` we can modularize documented helper functions the same way to analyze historical US presidential heights.
+
+### Exercise 1
+
+Download `president_heights.csv` from `https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/array-aggregations/data/president_heights.csv` and save it as `data/president_heights.csv`. In the bash Terminal, run `ls data`.
+
+CP/CR.
+
+```{r}
+#| label: reusable-helpers-and-presidential-heights-1
+#| echo: false
+learnr2::question(
+  "Download president_heights.csv from https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/array-aggregations/data/president_heights.csv and save it as data/president_heights.csv. In the bash Terminal, run ls data. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+magic-commands $ ls data
+president_heights.csv
+```
+
+###
+
+`president_heights.csv` records presidency order, president name, and height in centimeters from George Washington (`order` `1`) through Barack Obama (`order` `44`).
+
+### Exercise 2
+
+Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that reads `data/president_heights.csv` with **pandas** and prints its shape and column names alongside its first four and last four rows. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: reusable-helpers-and-presidential-heights-2
+#| echo: false
+learnr2::question(
+  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that reads data/president_heights.csv with pandas and prints its shape and column names alongside its first four and last four rows. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: reusable-helpers-and-presidential-heights-2-answer
+#| echo: true
+presidents = pd.read_csv("data/president_heights.csv")
+print("Shape:", presidents.shape, "Columns:", presidents.columns.tolist())
+pd.concat([presidents.head(4), presidents.tail(4)])
+```
+
+###
+
+Look closely at the row count versus the final `order` value: Barack Obama is presidency `44`, yet `presidents.shape` reports only `42` rows!
+
+### Exercise 3
+
+Locate the missing presidency numbers before computing sequential trends. Replace the code in this second chunk to print the missing `order` integers between `1` and `44` alongside the rows from `order` `20` to `26` with a column showing the step between consecutive `order` values. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: reusable-helpers-and-presidential-heights-3
+#| echo: false
+learnr2::question(
+  "Locate the missing presidency numbers before computing sequential trends. Replace the code in this second chunk to print the missing order integers between 1 and 44 alongside the rows from order 20 to 26 with a column showing the step between consecutive order values. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: reusable-helpers-and-presidential-heights-3-answer
+#| echo: true
+presidents = pd.read_csv("data/president_heights.csv")
+missing_orders = sorted(set(range(1, presidents["order"].max() + 1)) - set(presidents["order"]))
+print("Missing order numbers:", missing_orders)
+(
+    presidents.assign(order_step=presidents["order"].diff())
+    .query("20 <= order <= 26")
+)
+```
+
+###
+
+Orders `22` and `24` both belonged to Grover Cleveland (`180` cm), who served two non-consecutive terms and was omitted in both slots when this dataset was assembled. Notice how `order_step` jumps by `2.0` at Benjamin Harrison (`23`) and again at William McKinley (`25`).
+
+### Exercise 4
+
+Define a documented reusable helper function in that working chunk with a concise one-line docstring that summarizes any subset of `presidents` by returning its group label, count `n`, mean, standard deviation, median, interquartile range, minimum, and maximum height in centimeters. Print the helper's `__doc__` string and a one-row summary DataFrame for all `42` presidents. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: reusable-helpers-and-presidential-heights-4
+#| echo: false
+learnr2::question(
+  "Define a documented reusable helper function in that working chunk with a concise one-line docstring that summarizes any subset of presidents by returning its group label, count n, mean, standard deviation, median, interquartile range, minimum, and maximum height in centimeters. Print the helper's __doc__ string and a one-row summary DataFrame for all 42 presidents. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: reusable-helpers-and-presidential-heights-4-answer
+#| echo: true
+presidents = pd.read_csv("data/president_heights.csv")
+
+def summarize_heights(frame, label="All presidents"):
+    """Return count, mean, SD, median, IQR, min, and max of height(cm)."""
+    vals = frame["height(cm)"].to_numpy()
+    q25, q75 = np.percentile(vals, [25, 75])
+    return {
+        "era": label,
+        "n": int(vals.size),
+        "mean_cm": round(float(vals.mean()), 2),
+        "sd_cm": round(float(vals.std()), 2),
+        "median_cm": round(float(np.median(vals)), 1),
+        "iqr_cm": round(float(q75 - q25), 2),
+        "min_cm": int(vals.min()),
+        "max_cm": int(vals.max())
+    }
+
+print("Docstring:", summarize_heights.__doc__)
+pd.DataFrame([summarize_heights(presidents)])
+```
+
+###
+
+Like normal Python functions, IPython magic functions have docstrings, and this useful documentation can be accessed in the standard manner. Typing `%run?`, `%timeit?`, or `summarize_heights?` in **IPython** reads that exact `__doc__` attribute so reusable helpers stay self-documenting.
+
+### Exercise 5
+
+Reuse your helper function in the working chunk without duplicating any formula code to build a three-row comparison DataFrame across three eras: `Founding to Civil War (1-16)`, `Gilded Age to WWI (17-28)`, and `Modern Era (29-44)`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: reusable-helpers-and-presidential-heights-5
+#| echo: false
+learnr2::question(
+  "Reuse your helper function in the working chunk without duplicating any formula code to build a three-row comparison DataFrame across three eras: Founding to Civil War (1-16), Gilded Age to WWI (17-28), and Modern Era (29-44). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: reusable-helpers-and-presidential-heights-5-answer
+#| echo: true
+presidents = pd.read_csv("data/president_heights.csv")
+
+def summarize_heights(frame, label="All presidents"):
+    """Return count, mean, SD, median, IQR, min, and max of height(cm)."""
+    vals = frame["height(cm)"].to_numpy()
+    q25, q75 = np.percentile(vals, [25, 75])
+    return {
+        "era": label,
+        "n": int(vals.size),
+        "mean_cm": round(float(vals.mean()), 2),
+        "sd_cm": round(float(vals.std()), 2),
+        "median_cm": round(float(np.median(vals)), 1),
+        "iqr_cm": round(float(q75 - q25), 2),
+        "min_cm": int(vals.min()),
+        "max_cm": int(vals.max())
+    }
+
+eras = [
+    ("Founding to Civil War (1-16)", presidents[presidents["order"] <= 16]),
+    ("Gilded Age to WWI (17-28)", presidents[presidents["order"].between(17, 28)]),
+    ("Modern Era (29-44)", presidents[presidents["order"] >= 29])
+]
+pd.DataFrame([summarize_heights(sub, label) for label, sub in eras])
+```
+
+###
+
+Mean stature rose by `6.29` cm from the Gilded Age (`176.90` cm across `10` recorded presidents) to the Modern Era (`183.19` cm across `16` presidents), while the interquartile spread shrank by more than half from `11.00` cm in orders `1` to `16` down to `4.50` cm in orders `29` to `44`!
+
+### Exercise 6
+
+Look at the three-era summary table on your rendered page. Describe what this table shows.
+
+```{r}
+#| label: reusable-helpers-and-presidential-heights-6
+#| echo: false
+learnr2::question(
+  "Look at the three-era summary table on your rendered page. Describe what this table shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This table compares count, mean, standard deviation, median, interquartile range, minimum, and maximum height in centimeters across three historical eras of US presidents. Modern presidents (`orders` `29` to `44`) average `183.19` cm with a much tighter `4.50` cm interquartile range and a `175` cm minimum, compared with `178.06` cm and `176.90` cm in the two earlier eras.
+
+###
+
+Wrapping those seven metrics inside one reusable helper guarantees identical rounding and percentile logic across every slice, just as running a shared `.py` file with `%run` keeps interactive analyses consistent.
+
+### Exercise 7
+
+Now build a reusable trend helper in the working chunk that sorts `presidents` by `order` and attaches both a strict `5`-president rolling mean (`min_periods=5`) and a partial-start `5`-president rolling mean (`min_periods=1`), displaying the first six rows (`orders` `1` to `6`). Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: reusable-helpers-and-presidential-heights-7
+#| echo: false
+learnr2::question(
+  "Now build a reusable trend helper in the working chunk that sorts presidents by order and attaches both a strict 5-president rolling mean (min_periods=5) and a partial-start 5-president rolling mean (min_periods=1), displaying the first six rows (orders 1 to 6). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: reusable-helpers-and-presidential-heights-7-answer
+#| echo: true
+presidents = pd.read_csv("data/president_heights.csv")
+
+def add_rolling_height(frame, window=5):
+    """Sort by order and attach strict and partial rolling mean heights."""
+    out = frame.sort_values("order").copy()
+    out["roll_strict_cm"] = out["height(cm)"].rolling(window=window).mean().round(2)
+    out["roll_partial_cm"] = out["height(cm)"].rolling(window=window, min_periods=1).mean().round(2)
+    return out
+
+add_rolling_height(presidents, window=5).head(6)
+```
+
+###
+
+Requiring five complete observations (`roll_strict_cm`) leaves orders `1` through `4` as `NaN` instead of treating George Washington's single `189.0` cm height as a five-president trend, and starts at `178.80` cm on James Monroe (`order` `5`).
+
+### Exercise 8
+
+Use that trend helper in the working chunk to display the rows where the strict `5`-president rolling mean reaches its all-time minimum and all-time maximum, and also inspect the five rows ending at Theodore Roosevelt (`order` `26`) where Cleveland's missing terms fall inside the window. Render.
+
+In the R Terminal, run `show_file("work.qmd")`.
+
+CP/CR.
+
+```{r}
+#| label: reusable-helpers-and-presidential-heights-8
+#| echo: false
+learnr2::question(
+  "Use that trend helper in the working chunk to display the rows where the strict 5-president rolling mean reaches its all-time minimum and all-time maximum, and also inspect the five rows ending at Theodore Roosevelt (order 26) where Cleveland's missing terms fall inside the window. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: reusable-helpers-and-presidential-heights-8-answer
+#| echo: true
+presidents = pd.read_csv("data/president_heights.csv")
+
+def add_rolling_height(frame, window=5):
+    """Sort by order and attach strict and partial rolling mean heights."""
+    out = frame.sort_values("order").copy()
+    out["roll_strict_cm"] = out["height(cm)"].rolling(window=window).mean().round(2)
+    return out
+
+trend = add_rolling_height(presidents, window=5)
+extremes = trend.loc[[trend["roll_strict_cm"].idxmin(), trend["roll_strict_cm"].idxmax()]]
+print("Rolling-mean extremes:")
+print(extremes.to_string(index=False))
+trend.query("20 <= order <= 26")
+```
+
+###
+
+The `5`-president rolling average climbs `11.6` cm from its low of `174.0` cm at Martin Van Buren (`order` `8`) to its peak of `185.6` cm at Barack Obama (`order` `44`). Because orders `22` and `24` are missing, the `5`-row window ending at `order` `26` (`176.4` cm) actually spans seven presidency numbers (`20` through `26`).
+
+### Exercise 9
+
+Replace the display lines in the working chunk to draw a rough plot showing individual presidential heights as scatter points across presidency `order` overlaid with the strict `5`-president rolling mean line. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: reusable-helpers-and-presidential-heights-9
+#| echo: false
+learnr2::question(
+  "Replace the display lines in the working chunk to draw a rough plot showing individual presidential heights as scatter points across presidency order overlaid with the strict 5-president rolling mean line. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: reusable-helpers-and-presidential-heights-9-answer
+#| echo: true
+#| fig-alt: "Rough scatter and line chart of height in centimeters across presidency order from 1 to 44, overlaid with a 5-president rolling mean rising from the mid-170s in the 19th century to above 185 cm in recent presidencies."
+presidents = pd.read_csv("data/president_heights.csv")
+trend = presidents.sort_values("order").assign(
+    roll5_cm=lambda d: d["height(cm)"].rolling(window=5).mean()
+)
+
+fig, ax = plt.subplots(figsize=(7, 4.2))
+ax.scatter(trend["order"], trend["height(cm)"], alpha=0.7, label="Individual President")
+ax.plot(trend["order"], trend["roll5_cm"], linewidth=2, color="#c0392b", label="5-President Rolling Mean")
+ax.set_xlabel("Presidency Order")
+ax.set_ylabel("Height (cm)")
+ax.legend()
+plt.show()
+```
+
+###
+
+Overlaying the `5`-president rolling curve on raw scatter points separates isolated outliers like Abraham Lincoln (`193` cm at `order` `16`) from the persistent `20`th-century upward shift.
+
+### Exercise 10
+
+Polish the graphic in that working chunk for publication: plot individual presidents as muted scatter points, draw the strict `5`-president rolling mean as a bold line and the overall mean (`179.74` cm) as a horizontal dashed reference line, label key extremes (Madison `163` cm, Lincoln `193` cm, LBJ `193` cm), and include a Title-Case title, a subtitle stating the `174.0` cm to `185.6` cm rolling-mean rise, human-readable axis labels with units, a bottom `Source:` caption noting `n = 42` with orders `22` and `24` omitted, a light grid, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: reusable-helpers-and-presidential-heights-10
+#| echo: false
+learnr2::question(
+  "Polish the graphic in that working chunk for publication: plot individual presidents as muted scatter points, draw the strict 5-president rolling mean as a bold line and the overall mean (179.74 cm) as a horizontal dashed reference line, label key extremes (Madison 163 cm, Lincoln 193 cm, LBJ 193 cm), and include a Title-Case title, a subtitle stating the 174.0 cm to 185.6 cm rolling-mean rise, human-readable axis labels with units, a bottom Source: caption noting n = 42 with orders 22 and 24 omitted, a light grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: reusable-helpers-and-presidential-heights-10-answer
+#| echo: true
+#| fig-alt: "Polished scatter and rolling-mean line chart of 42 US presidential heights in centimeters across presidency orders 1 to 44, showing individual heights from James Madison (163 cm) to Abraham Lincoln and Lyndon B. Johnson (193 cm) alongside a 5-president rolling mean climbing from 174.0 cm at order 8 to 185.6 cm at order 44."
+presidents = pd.read_csv("data/president_heights.csv")
+trend = presidents.sort_values("order").assign(
+    roll5_cm=lambda d: d["height(cm)"].rolling(window=5).mean()
+)
+overall_mean = float(trend["height(cm)"].mean())
+
+fig, ax = plt.subplots(figsize=(7.4, 4.6))
+ax.scatter(trend["order"], trend["height(cm)"], color="#4c78a8", alpha=0.75, s=36, label="Individual President")
+ax.plot(trend["order"], trend["roll5_cm"], color="#c0392b", linewidth=2.3, label="5-President Rolling Mean")
+ax.axhline(overall_mean, color="#555555", linewidth=1.2, linestyle="--", label=f"Overall Mean ({overall_mean:.2f} cm)")
+
+for order_id, text_lbl, dy in [(4, "Madison (163 cm)", -4.2), (16, "Lincoln (193 cm)", 1.8), (36, "L. B. Johnson (193 cm)", 1.8)]:
+    row = trend.loc[trend["order"] == order_id].iloc[0]
+    ax.annotate(text_lbl, xy=(row["order"], row["height(cm)"]), xytext=(row["order"], row["height(cm)"] + dy), fontsize=8, ha="center", color="#333333")
+
+ax.set_ylim(156, 198)
+fig.suptitle("US Presidential Height Across Presidency Order", fontsize=13, fontweight="bold", y=0.98)
+ax.set_title("The 5-president rolling mean rose from 174.0 cm (order 8) to 185.6 cm (order 44) as short stature disappeared", fontsize=9.3, color="#444444", pad=10)
+ax.set_xlabel("Presidency Order (1 = Washington to 44 = Obama)")
+ax.set_ylabel("Height (cm)")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, alpha=0.3)
+ax.legend(frameon=False, loc="lower right")
+fig.text(0.01, 0.01, "Source: Python Data Science Handbook president_heights.csv (n = 42, orders 22 and 24 omitted)", fontsize=8.5, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Combining raw scatter markers, extreme-value callouts, and the `5`-president rolling mean shows both the upward population trend and the disappearance of sub-`175` cm presidents after presidency `28`.
+
+### Exercise 11
+
+Look at your finished presidential height trend graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: reusable-helpers-and-presidential-heights-11
+#| echo: false
+learnr2::question(
+  "Look at your finished presidential height trend graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This chart plots height in centimeters across presidency orders `1` to `44` for `42` US presidents, together with a dashed horizontal overall mean at `179.74` cm and a bold `5`-president rolling mean line. Individual heights span from James Madison at `163` cm to Abraham Lincoln and Lyndon B. Johnson at `193` cm, while the `5`-president rolling mean climbs from `174.0` cm at presidency `8` to `185.6` cm at presidency `44`.
+
+###
+
+Documented helper functions let you re-run the exact same summary tables and rolling averages whenever new administrations are appended to `president_heights.csv`.
+
+## Summary
+
+This tutorial covered [IPython Magic Commands](https://jakevdp.github.io/PythonDataScienceHandbook/01.03-magic-commands.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **IPython** line and cell magics such as `%timeit`, `%run`, and `%who` speed up interactive exploration, how Python's `timeit` module benchmarks loops, comprehensions, generator expressions, and **NumPy** vectorization, and how reusable helper functions summarize and plot historical trends in **pandas** and **Matplotlib**.
+
+For further reading, consult the [IPython Built-in Magic Commands Reference](https://ipython.readthedocs.io/en/stable/interactive/magics.html) for the complete catalog of `%` and `%%` magics, and the [Python `timeit` Module Documentation](https://docs.python.org/3/library/timeit.html) for programmatic microbenchmarking options.
+
+Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
+
+### Exercise 1
+
+Render `work.qmd` one last time and inspect `work.html` in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub.
+
+Open your `magic-commands` repo on GitHub, click `work.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render work.qmd one last time and inspect work.html in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub. Open your magic-commands repo on GitHub, click work.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-username/magic-commands/blob/main/work.qmd
+```
+
+###
+
+Linking directly to `work.qmd` on GitHub preserves the complete reproducible source code behind both finished graphics.
+
+### Exercise 2
+
+Publish `work.qmd` to GitHub Pages by running this command in the bash Terminal:
+
+```bash
+quarto publish gh-pages work.qmd
+```
+
+Paste the published URL of your page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish work.qmd to GitHub Pages by running quarto publish gh-pages work.qmd in the bash Terminal. Paste the published URL of your page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-username.github.io/magic-commands/work.html
+```
+
+###
+
+Publishing `work.qmd` shares your `timeit` scaling benchmark and presidential height trend report as a standalone web page anyone can view in a browser.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "magic-commands")
+```

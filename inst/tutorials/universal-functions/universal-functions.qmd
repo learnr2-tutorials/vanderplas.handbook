@@ -1,0 +1,1094 @@
+---
+title: "Computation on NumPy Arrays: Universal Functions"
+subtitle: "Compiled element-wise ufuncs, small-input precision with expm1(), output buffers, and cumulative Seattle rainfall."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 10
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(out.width = "90%")
+library(reticulate)
+dir.create("data", showWarnings = FALSE)
+file.copy(
+  system.file("tutorials", "boolean-arrays-and-masks", "data", "Seattle2014.csv", package = "vanderplas.handbook"),
+  "data"
+)
+```
+
+```{python}
+#| label: setup-py
+#| include: false
+from decimal import Decimal, getcontext
+from time import perf_counter
+import numpy as np
+import pandas as pd
+from scipy import special
+import matplotlib.pyplot as plt
+import matplotlib.dates as mdates
+
+seattle = pd.read_csv("data/Seattle2014.csv")
+mm = np.empty(len(seattle))
+np.divide(seattle["PRCP"].to_numpy(), 10.0, out=mm)
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Computation on NumPy Arrays: Universal Functions](https://jakevdp.github.io/PythonDataScienceHandbook/02.03-computation-on-arrays-ufuncs.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[NumPy](https://numpy.org/doc/stable/)** universal functions replace slow Python loops with compiled element-wise arithmetic and transcendental routines, how specialized functions in **NumPy** and **[SciPy](https://docs.scipy.org/doc/scipy/)** prevent floating-point cancellation near zero, and how output buffers and ufunc methods summarize daily precipitation in **[pandas](https://pandas.pydata.org/docs/)** and **[Matplotlib](https://matplotlib.org/stable/)**. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `universal-functions`. If you are not, create one and then connect to it.
+
+Create a new file, `work.qmd`, with the title `"Computation on NumPy Arrays: Universal Functions"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render work.qmd
+```
+
+Open `work.html` with Live Server (right-click it in the Explorer -> **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `work_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named universal-functions. If you are not, create one and then connect to it. Create a new file, work.qmd, with the title \"Computation on NumPy Arrays: Universal Functions\" and your name as the author. In a bash Terminal, render it: quarto render work.qmd Open work.html with Live Server (right-click it in the Explorer -> Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with work_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+work_files
+```
+
+###
+
+Computation on NumPy arrays can be very fast, or it can be very slow. Listing `work_files` in `.gitignore` keeps Quarto's generated HTML support folder out of Git while you iterate on `work.qmd`.
+
+### Exercise 2
+
+Add a Python code chunk to `work.qmd` that imports `Decimal` and `getcontext` from `decimal`, `perf_counter` from `time`, `numpy as np`, `pandas as pd`, `special` from `scipy`, `matplotlib.pyplot as plt`, and `matplotlib.dates as mdates`. Add `execute: echo: false` to the YAML header so code stays hidden in `work.html`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a Python code chunk to work.qmd that imports Decimal and getcontext from decimal, perf_counter from time, numpy as np, pandas as pd, special from scipy, matplotlib.pyplot as plt, and matplotlib.dates as mdates. Add execute: echo: false to the YAML header so code stays hidden in work.html. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+from decimal import Decimal, getcontext
+from time import perf_counter
+import numpy as np
+import pandas as pd
+from scipy import special
+import matplotlib.pyplot as plt
+import matplotlib.dates as mdates
+```
+
+###
+
+Vectorized operations in NumPy are implemented via ufuncs, whose main purpose is to quickly execute repeated operations on values in NumPy arrays. Loading **NumPy**, **SciPy**, **pandas**, **Matplotlib**, and Python's arbitrary-precision `decimal` module in one setup chunk makes every tool ready for later chunks.
+
+### Exercise 3
+
+Create a `data` directory at the top level of the `universal-functions` repo. In the bash Terminal, run `ls`.
+
+CP/CR.
+
+```{r}
+#| label: introduction-3
+#| echo: false
+learnr2::question(
+  "Create a data directory at the top level of the universal-functions repo. In the bash Terminal, run ls. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+universal-functions $ ls
+data  work.html  work.qmd  work_files
+```
+
+###
+
+Storing external CSV inputs inside `data/` keeps raw weather records separate from your Quarto source file.
+
+## Vectorized arithmetic and small-input precision
+
+CPython inspects dynamic types and dispatches methods on every pass through a `for` loop, whereas **NumPy** universal functions run compiled machine instructions across contiguous typed buffers. This section benchmarks loop reciprocals against vectorized division, tours arithmetic, trigonometric, exponential, logarithmic, and `scipy.special` ufuncs, and measures how `np.expm1()` prevents catastrophic floating-point cancellation near zero.
+
+### Exercise 1
+
+Add a new Python code chunk to `work.qmd` that defines a `for`-loop helper computing element-wise reciprocals `1.0 / values`, draws `25,000` random integers from `1` to `99` with seed `1701`, and prints a one-row DataFrame comparing mean runtime in milliseconds across `3` loop calls versus `100` vectorized `1.0 / big` calls alongside the speedup factor and maximum absolute difference. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: vectorized-arithmetic-and-small-input-precision-1
+#| echo: false
+learnr2::question(
+  "Add a new Python code chunk to work.qmd that defines a for-loop helper computing element-wise reciprocals 1.0 / values, draws 25,000 random integers from 1 to 99 with seed 1701, and prints a one-row DataFrame comparing mean runtime in milliseconds across 3 loop calls versus 100 vectorized 1.0 / big calls alongside the speedup factor and maximum absolute difference. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: vectorized-arithmetic-and-small-input-precision-1-answer
+#| echo: true
+rng = np.random.default_rng(1701)
+
+def compute_reciprocals(values):
+    output = np.empty(len(values))
+    for i in range(len(values)):
+        output[i] = 1.0 / values[i]
+    return output
+
+big = rng.integers(1, 100, size=25_000)
+t0 = perf_counter()
+for _ in range(3):
+    loop_out = compute_reciprocals(big)
+loop_ms = (perf_counter() - t0) / 3 * 1000
+
+t1 = perf_counter()
+for _ in range(100):
+    ufunc_out = 1.0 / big
+ufunc_ms = (perf_counter() - t1) / 100 * 1000
+
+pd.DataFrame({
+    "loop_ms": [round(loop_ms, 2)],
+    "ufunc_ms": [round(ufunc_ms, 4)],
+    "speedup": [round(loop_ms / ufunc_ms, 1)],
+    "max_abs_diff": [float(np.max(np.abs(loop_out - ufunc_out)))]
+})
+```
+
+###
+
+It turns out that the bottleneck here is not the operations themselves, but the type checking and function dispatches that CPython must do at each cycle of the loop. Both approaches return identical `float64` reciprocals (`max_abs_diff` equal to `0.0`), yet compiled vectorization finishes more than a thousand times faster on `25,000` integers.
+
+### Exercise 2
+
+Standard Python operators on arrays wrap compiled **NumPy** ufuncs directly. Replace the code in that working chunk to evaluate `-(0.5 * x + 1) ** 2` on `x = np.arange(4)`, check with `np.allclose()` that explicit ufunc calls (`np.negative()`, `np.power()`, `np.add()`, `np.multiply()`) give the exact same numbers, and display a four-row DataFrame with `x`, `np.arange(4) / np.arange(1, 5)` rounded to `4` decimals, the polynomial values, and `x % 2`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: vectorized-arithmetic-and-small-input-precision-2
+#| echo: false
+learnr2::question(
+  "Standard Python operators on arrays wrap compiled NumPy ufuncs directly. Replace the code in that working chunk to evaluate -(0.5 * x + 1) ** 2 on x = np.arange(4), check with np.allclose() that explicit ufunc calls (np.negative(), np.power(), np.add(), np.multiply()) give the exact same numbers, and display a four-row DataFrame with x, np.arange(4) / np.arange(1, 5) rounded to 4 decimals, the polynomial values, and x % 2. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: vectorized-arithmetic-and-small-input-precision-2-answer
+#| echo: true
+x = np.arange(4)
+poly_op = -(0.5 * x + 1) ** 2
+poly_ufunc = np.negative(np.power(np.add(np.multiply(0.5, x), 1), 2))
+print("Operators match explicit ufuncs:", np.allclose(poly_op, poly_ufunc))
+pd.DataFrame({
+    "x": x,
+    "adjacent_ratio": (np.arange(4) / np.arange(1, 5)).round(4),
+    "poly": poly_op,
+    "mod_2": np.mod(x, 2)
+})
+```
+
+###
+
+Ufuncs exist in two flavors: *unary ufuncs*, which operate on a single input, and *binary ufuncs*, which operate on two inputs. Chaining operators produces `[-1.0, -2.25, -4.0, -6.25]` with standard algebraic precedence while dispatching every step to C routines.
+
+### Exercise 3
+
+Replace the code in the working chunk to compute complex magnitudes on `np.array([3 - 4j, 4 - 3j, 2 + 0j, 0 + 1j])` with `np.abs()` and print a three-row DataFrame showing `theta = np.linspace(0, np.pi, 3)` alongside `np.sin(theta)`, `np.cos(theta)`, and `np.tan(theta)`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: vectorized-arithmetic-and-small-input-precision-3
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to compute complex magnitudes on np.array([3 - 4j, 4 - 3j, 2 + 0j, 0 + 1j]) with np.abs() and print a three-row DataFrame showing theta = np.linspace(0, np.pi, 3) alongside np.sin(theta), np.cos(theta), and np.tan(theta). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: vectorized-arithmetic-and-small-input-precision-3-answer
+#| echo: true
+z = np.array([3 - 4j, 4 - 3j, 2 + 0j, 0 + 1j])
+print("Complex magnitudes:", np.abs(z))
+theta = np.linspace(0, np.pi, 3)
+pd.DataFrame({
+    "theta_rad": theta.round(4),
+    "sin": np.sin(theta),
+    "cos": np.cos(theta),
+    "tan": np.tan(theta)
+})
+```
+
+###
+
+The values are computed to within machine precision, which is why values that should be zero do not always hit exactly zero. At `pi / 2` and `pi`, `cos` and `sin` return `6.12e-17` and `1.22e-16` rather than exact `0.0`, while `np.abs()` returns Euclidean complex magnitudes `[5.0, 5.0, 2.0, 1.0]`.
+
+### Exercise 4
+
+Replace the code in the working chunk to evaluate exponentials, natural and base-10 logarithms, and generalized factorials (`special.gamma()`) on `vals = np.array([1, 2, 5, 10])`, printing a four-row DataFrame alongside Gaussian error-function values `special.erf([0.0, 0.5, 1.0])` rounded to `4` decimals. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: vectorized-arithmetic-and-small-input-precision-4
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to evaluate exponentials, natural and base-10 logarithms, and generalized factorials (special.gamma()) on vals = np.array([1, 2, 5, 10]), printing a four-row DataFrame alongside Gaussian error-function values special.erf([0.0, 0.5, 1.0]) rounded to 4 decimals. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: vectorized-arithmetic-and-small-input-precision-4-answer
+#| echo: true
+vals = np.array([1, 2, 5, 10])
+print("Gaussian erf([0.0, 0.5, 1.0]):", special.erf([0.0, 0.5, 1.0]).round(4))
+pd.DataFrame({
+    "x": vals,
+    "exp_x": np.exp(vals).round(2),
+    "ln_x": np.log(vals).round(4),
+    "log10_x": np.log10(vals).round(4),
+    "gamma_x": special.gamma(vals)
+})
+```
+
+###
+
+Another excellent source for more specialized ufuncs is the submodule `scipy.special`. On positive integers `n`, `special.gamma(n)` equals `(n - 1)!`, returning `24.0` at `x = 5` and `362880.0` at `x = 10`, while `special.erf(1.0)` gives `0.8427` for Gaussian tail integrals.
+
+### Exercise 5
+
+In your own words, explain why a Python `for` loop computing reciprocals on a **NumPy** array runs orders of magnitude slower than a vectorized ufunc expression.
+
+```{r}
+#| label: vectorized-arithmetic-and-small-input-precision-5
+#| echo: false
+learnr2::question(
+  "In your own words, explain why a Python for loop computing reciprocals on a NumPy array runs orders of magnitude slower than a vectorized ufunc expression.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+In a Python `for` loop, the interpreter has to unbox each element, inspect its dynamic type, and look up the division method on every single iteration. A **NumPy** ufunc checks the array's static data type once and runs a compiled C loop directly over contiguous memory.
+
+###
+
+Computations using vectorization through ufuncs are nearly always more efficient than their counterparts implemented using Python loops, especially as the arrays grow in size.
+
+### Exercise 6
+
+Near `x = 0`, naive expressions `np.exp(x) - 1.0` and `np.log(1.0 + x)` add a tiny increment onto `1.0` before subtracting `1.0` back off. Replace the code in the working chunk to compare those naive formulas against `np.expm1(x)` and `np.log1p(x)` at `tiny = np.array([1e-4, 1e-8, 1e-12, 1e-16])` in a four-row DataFrame. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: vectorized-arithmetic-and-small-input-precision-6
+#| echo: false
+learnr2::question(
+  "Near x = 0, naive expressions np.exp(x) - 1.0 and np.log(1.0 + x) add a tiny increment onto 1.0 before subtracting 1.0 back off. Replace the code in the working chunk to compare those naive formulas against np.expm1(x) and np.log1p(x) at tiny = np.array([1e-4, 1e-8, 1e-12, 1e-16]) in a four-row DataFrame. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: vectorized-arithmetic-and-small-input-precision-6-answer
+#| echo: true
+tiny = np.array([1e-4, 1e-8, 1e-12, 1e-16])
+pd.DataFrame({
+    "x": tiny,
+    "exp_minus_1": np.exp(tiny) - 1.0,
+    "expm1": np.expm1(tiny),
+    "log_1_plus_x": np.log(1.0 + tiny),
+    "log1p": np.log1p(tiny)
+})
+```
+
+###
+
+Look closely at the bottom two rows: at `1e-12` both naive formulas drift to `1.000089e-12`, and at `1e-16` both collapse to `0.0` because `1.0 + 1e-16` rounds straight back to `1.0` in 64-bit floating point! Specialized `np.expm1()` and `np.log1p()` evaluate power-series approximations directly around `0` and preserve `1.000000e-16`.
+
+### Exercise 7
+
+Measure that precision loss across all `16` decades `x = 10**-1, 10**-2, ..., 10**-16` by using 50-digit `Decimal` arithmetic (`getcontext().prec = 50` and `Decimal(val).exp() - Decimal(1)`) as exact ground truth. Replace the code in the working chunk to build the full `16`-row relative-error DataFrame and display the six rows at exponents `-1`, `-4`, `-8`, `-12`, `-15`, and `-16`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: vectorized-arithmetic-and-small-input-precision-7
+#| echo: false
+learnr2::question(
+  "Measure that precision loss across all 16 decades x = 10**-1, 10**-2, ..., 10**-16 by using 50-digit Decimal arithmetic (getcontext().prec = 50 and Decimal(val).exp() - Decimal(1)) as exact ground truth. Replace the code in the working chunk to build the full 16-row relative-error DataFrame and display the six rows at exponents -1, -4, -8, -12, -15, and -16. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: vectorized-arithmetic-and-small-input-precision-7-answer
+#| echo: true
+getcontext().prec = 50
+exponents = np.arange(-1, -17, -1)
+xs = 10.0 ** exponents
+err_rows = []
+for k, val in zip(exponents, xs):
+    exact = Decimal(val).exp() - Decimal(1)
+    naive = float(np.exp(val) - 1.0)
+    spec_v = float(np.expm1(val))
+    err_rows.append({
+        "exponent": int(k),
+        "x": val,
+        "naive_rel_err": float(abs(Decimal(naive) - exact) / exact),
+        "expm1_rel_err": float(abs(Decimal(spec_v) - exact) / exact)
+    })
+err_df = pd.DataFrame(err_rows)
+err_df[err_df["exponent"].isin([-1, -4, -8, -12, -15, -16])]
+```
+
+###
+
+Each tenfold reduction in `x` costs naive `np.exp(x) - 1` roughly one decimal digit of its `53`-bit significand: relative error climbs from `7.75e-16` at `10^-1` to `1.11e-08` at `10^-8`, `11.0%` (`1.10e-01`) at `10^-15`, and `100%` (`1.0`) at `10^-16`, whereas `np.expm1()` stays below `1.1e-16` across every scale.
+
+### Exercise 8
+
+Look at the six-row relative-error table on your rendered page. Describe what this table shows.
+
+```{r}
+#| label: vectorized-arithmetic-and-small-input-precision-8
+#| echo: false
+learnr2::question(
+  "Look at the six-row relative-error table on your rendered page. Describe what this table shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This table compares the relative error of naive `np.exp(x) - 1` and specialized `np.expm1(x)` as `x` shrinks from `10^-1` down to `10^-16`. Naive subtraction steadily loses precision until reaching `100%` error at `10^-16`, while `np.expm1(x)` keeps relative error near `10^-17` to `10^-16` across the entire range.
+
+###
+
+Per-second compounding rates in finance and tiny log-likelihood increments in machine learning routinely hit `10^-9` to `10^-14`, where naive subtraction silently corrupts half or more of the digits.
+
+### Exercise 9
+
+Replace the code in the working chunk to draw a rough log-log line plot of `naive_rel_err` and `expm1_rel_err` against `x` across all `16` powers of ten from `10^-16` to `10^-1`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: vectorized-arithmetic-and-small-input-precision-9
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to draw a rough log-log line plot of naive_rel_err and expm1_rel_err against x across all 16 powers of ten from 10^-16 to 10^-1. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: vectorized-arithmetic-and-small-input-precision-9-answer
+#| echo: true
+#| fig-alt: "Rough log-log line plot of relative error for naive np.exp(x) - 1 versus specialized np.expm1(x) across x from 10^-16 to 10^-1, showing naive error climbing diagonally to 1.0 as x shrinks while expm1 stays flat near 10^-16."
+getcontext().prec = 50
+xs = 10.0 ** np.arange(-1, -17, -1)
+naive_err, spec_err = [], []
+for val in xs:
+    exact = Decimal(val).exp() - Decimal(1)
+    naive_err.append(float(abs(Decimal(float(np.exp(val) - 1.0)) - exact) / exact))
+    spec_err.append(float(abs(Decimal(float(np.expm1(val))) - exact) / exact))
+
+fig, ax = plt.subplots(figsize=(7, 4.2))
+ax.plot(xs, naive_err, marker="o", label="np.exp(x) - 1")
+ax.plot(xs, spec_err, marker="s", label="np.expm1(x)")
+ax.set_xscale("log")
+ax.set_yscale("log")
+ax.legend()
+plt.show()
+```
+
+###
+
+Plotting both error curves on logarithmic scales turns power-law precision loss into a straight diagonal line of slope `-1`, contrasting starkly with the flat machine-precision floor of `np.expm1()`.
+
+### Exercise 10
+
+Polish the graphic in that working chunk for publication: add a dashed horizontal line at IEEE-754 `float64` machine epsilon (`np.finfo(float).eps`, `2.22e-16`), a Title-Case title, a subtitle stating the cancellation takeaway, human-readable axis labels noting the log scales, a bottom `Source:` caption naming the 50-digit `Decimal` reference, a subtle grid, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: vectorized-arithmetic-and-small-input-precision-10
+#| echo: false
+learnr2::question(
+  "Polish the graphic in that working chunk for publication: add a dashed horizontal line at IEEE-754 float64 machine epsilon (np.finfo(float).eps, 2.22e-16), a Title-Case title, a subtitle stating the cancellation takeaway, human-readable axis labels noting the log scales, a bottom Source: caption naming the 50-digit Decimal reference, a subtle grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: vectorized-arithmetic-and-small-input-precision-10-answer
+#| echo: true
+#| fig-alt: "Polished log-log line chart of relative floating-point error across inputs x from 10^-16 to 10^-1, showing naive np.exp(x) - 1 losing one digit per decade up to 100% error at 10^-16 while np.expm1(x) remains below the 2.22e-16 float64 machine-epsilon line across all 16 decades."
+getcontext().prec = 50
+xs = 10.0 ** np.arange(-1, -17, -1)
+naive_err, spec_err = [], []
+for val in xs:
+    exact = Decimal(val).exp() - Decimal(1)
+    naive_err.append(float(abs(Decimal(float(np.exp(val) - 1.0)) - exact) / exact))
+    spec_err.append(float(abs(Decimal(float(np.expm1(val))) - exact) / exact))
+
+fig, ax = plt.subplots(figsize=(7.2, 4.5))
+ax.plot(xs, naive_err, marker="o", linewidth=2, color="#c0392b", label="Naive np.exp(x) - 1")
+ax.plot(xs, spec_err, marker="s", linewidth=2, color="#1f618d", label="Specialized np.expm1(x)")
+ax.axhline(np.finfo(float).eps, color="#555555", linestyle="--", linewidth=1.2, label="Float64 machine epsilon (2.22e-16)")
+ax.set_xscale("log")
+ax.set_yscale("log")
+fig.suptitle("Relative Error of exp(x) - 1 vs. np.expm1(x) Near Zero", fontsize=13, fontweight="bold", y=0.98)
+ax.set_title("Naive subtraction loses one digit per decade to reach 100% error at 10^-16, while expm1() holds machine precision", fontsize=9.4, color="#444444", pad=10)
+ax.set_xlabel("Input Magnitude x (log scale)")
+ax.set_ylabel("Relative Error vs. Exact Value (log scale)")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, which="major", alpha=0.3)
+ax.legend(frameon=False, loc="center right")
+fig.text(0.01, 0.01, "Source: IEEE-754 float64 evaluation benchmarked against 50-digit Python Decimal.exp()", fontsize=8.5, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Adding the `2.22e-16` machine-epsilon reference line anchors the bottom of the chart physically: no `float64` routine can beat `~10^-17` rounding noise, and `np.expm1()` hugs that theoretical floor across sixteen orders of magnitude.
+
+### Exercise 11
+
+Look at your finished relative-error graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: vectorized-arithmetic-and-small-input-precision-11
+#| echo: false
+learnr2::question(
+  "Look at your finished relative-error graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This log-log chart plots relative floating-point error on the vertical axis against positive input values `x` from `10^-16` to `10^-1` on the horizontal axis. As `x` moves left toward `10^-16`, naive `np.exp(x) - 1` rises steadily to a `100%` error of `1.0`, whereas `np.expm1(x)` stays flat right below the `2.22e-16` `float64` machine-epsilon line.
+
+###
+
+Whenever an algebraic formula subtracts nearly equal floats — such as `exp(x) - 1`, `log(1 + x)`, or `1 - cos(x)` — rewriting it with a specialized ufunc or half-angle identity prevents catastrophic cancellation.
+
+### Exercise 12
+
+Stage `work.qmd`, commit with the message below, and push to GitHub:
+
+```default
+Add NumPy ufunc cancellation error analysis
+```
+
+In the bash Terminal, run `git log --oneline -3`.
+
+CP/CR.
+
+```{r}
+#| label: vectorized-arithmetic-and-small-input-precision-12
+#| echo: false
+learnr2::question(
+  "Stage work.qmd, commit with the message \"Add NumPy ufunc cancellation error analysis\", and push to GitHub. In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+universal-functions $ git log --oneline -3
+8f2c41a Add NumPy ufunc cancellation error analysis
+3d91b07 Initial setup with work.qmd and .gitignore
+```
+
+###
+
+Recording a clean commit after Topic 1 locks in your benchmark and precision graphic before you add weather data to `work.qmd`.
+
+## Output buffers and ufunc methods on Seattle rainfall
+
+Every **NumPy** ufunc accepts an `out` destination buffer so large pipelines can write results directly into pre-allocated arrays or strided views without temporary copies, and every binary ufunc provides `.reduce()`, `.accumulate()`, and `.outer()` methods directly on the function object. This section applies all four capabilities to daily 2014 weather observations at Seattle-Tacoma International Airport to quantify Seattle's cumulative rainfall and summer dry spell.
+
+### Exercise 1
+
+Download `Seattle2014.csv` from `https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/boolean-arrays-and-masks/data/Seattle2014.csv` and save it as `data/Seattle2014.csv`. In the bash Terminal, run `ls data`.
+
+CP/CR.
+
+```{r}
+#| label: output-buffers-and-ufunc-methods-on-seattle-rainfall-1
+#| echo: false
+learnr2::question(
+  "Download Seattle2014.csv from https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/boolean-arrays-and-masks/data/Seattle2014.csv and save it as data/Seattle2014.csv. In the bash Terminal, run ls data. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+universal-functions $ ls data
+Seattle2014.csv
+```
+
+###
+
+`Seattle2014.csv` contains a complete calendar year of daily Global Historical Climatology Network (GHCN-Daily) station measurements from Seattle-Tacoma International Airport in 2014.
+
+### Exercise 2
+
+Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that reads `data/Seattle2014.csv` with **pandas** and prints its `(rows, columns)` shape alongside the first five rows of `STATION_NAME`, `DATE`, `PRCP`, `SNOW`, `TMAX`, and `TMIN`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: output-buffers-and-ufunc-methods-on-seattle-rainfall-2
+#| echo: false
+learnr2::question(
+  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that reads data/Seattle2014.csv with pandas and prints its (rows, columns) shape alongside the first five rows of STATION_NAME, DATE, PRCP, SNOW, TMAX, and TMIN. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: output-buffers-and-ufunc-methods-on-seattle-rainfall-2-answer
+#| echo: true
+seattle = pd.read_csv("data/Seattle2014.csv")
+print("Shape:", seattle.shape)
+seattle[["STATION_NAME", "DATE", "PRCP", "SNOW", "TMAX", "TMIN"]].head(5)
+```
+
+###
+
+Look at January 2 (`DATE` `20140102`): `PRCP` is `41` and `TMAX` is `106` because NOAA GHCN-Daily stores both precipitation and Celsius temperatures as integers in **tenths** of a unit (`4.1` mm and `10.6` degrees C)!
+
+### Exercise 3
+
+GHCN-Daily files also encode missing observations with the integer sentinel `-9999`. Replace the code in this second chunk to count `-9999` entries across every numeric column of `seattle` and print a two-row audit DataFrame comparing `PRCP` and `SNOW` minimums, maximums, and `-9999` counts. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: output-buffers-and-ufunc-methods-on-seattle-rainfall-3
+#| echo: false
+learnr2::question(
+  "GHCN-Daily files also encode missing observations with the integer sentinel -9999. Replace the code in this second chunk to count -9999 entries across every numeric column of seattle and print a two-row audit DataFrame comparing PRCP and SNOW minimums, maximums, and -9999 counts. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: output-buffers-and-ufunc-methods-on-seattle-rainfall-3-answer
+#| echo: true
+seattle = pd.read_csv("data/Seattle2014.csv")
+sentinel_counts = (seattle.select_dtypes(include="number") == -9999).sum()
+print("Columns with -9999:", sentinel_counts[sentinel_counts > 0].to_dict())
+pd.DataFrame({
+    "variable": ["PRCP (0.1 mm)", "SNOW (mm)"],
+    "min_val": [int(seattle["PRCP"].min()), int(seattle["SNOW"].min())],
+    "max_val": [int(seattle["PRCP"].max()), int(seattle["SNOW"].max())],
+    "sentinel_neg9999": [int((seattle["PRCP"] == -9999).sum()), int((seattle["SNOW"] == -9999).sum())]
+})
+```
+
+###
+
+Six columns carry `-9999` missing-value flags — including `2` days in `SNOW` that would drag an uncleaned snow total down by `-19,998` mm — whereas `PRCP` has `0` missing entries across all `365` days (`0` to `467` tenths of a millimeter).
+
+### Exercise 4
+
+Practice writing ufunc outputs directly into target memory with `out=`. Replace the code in the working chunk to write `2 ** np.arange(5)` into every even slot of `demo = np.zeros(10)` via `np.power(2, np.arange(5), out=demo[::2])`, and convert `seattle["PRCP"]` from tenths of a millimeter into a pre-allocated float buffer `mm = np.empty(len(seattle))` via `np.divide(..., 10.0, out=mm)`, printing `demo` and the first six entries of `mm`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: output-buffers-and-ufunc-methods-on-seattle-rainfall-4
+#| echo: false
+learnr2::question(
+  "Practice writing ufunc outputs directly into target memory with out=. Replace the code in the working chunk to write 2 ** np.arange(5) into every even slot of demo = np.zeros(10) via np.power(2, np.arange(5), out=demo[::2]), and convert seattle[\"PRCP\"] from tenths of a millimeter into a pre-allocated float buffer mm = np.empty(len(seattle)) via np.divide(..., 10.0, out=mm), printing demo and the first six entries of mm. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: output-buffers-and-ufunc-methods-on-seattle-rainfall-4-answer
+#| echo: true
+seattle = pd.read_csv("data/Seattle2014.csv")
+demo = np.zeros(10)
+np.power(2, np.arange(5), out=demo[::2])
+mm = np.empty(len(seattle))
+np.divide(seattle["PRCP"].to_numpy(), 10.0, out=mm)
+print("Strided view output:", demo)
+print("First 6 days (mm):", mm[:6])
+```
+
+###
+
+Passing `out=demo[::2]` writes `[1.0, 2.0, 4.0, 8.0, 16.0]` straight into alternating slots without allocating a temporary array first, and `mm[:6]` confirms January 2 and January 3 received `4.1` mm and `1.5` mm of rain.
+
+### Exercise 5
+
+Now summarize `mm` using `.reduce()` methods on binary ufuncs. Replace the code in the working chunk to compute annual total rainfall (`np.add.reduce(mm)`), wettest single-day rainfall (`np.maximum.reduce(mm)`), the date (`DATE`) of that wettest day, rainy-day count (`mm > 0`), and dry-day count (`mm == 0`) in a one-row DataFrame. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: output-buffers-and-ufunc-methods-on-seattle-rainfall-5
+#| echo: false
+learnr2::question(
+  "Now summarize mm using .reduce() methods on binary ufuncs. Replace the code in the working chunk to compute annual total rainfall (np.add.reduce(mm)), wettest single-day rainfall (np.maximum.reduce(mm)), the date (DATE) of that wettest day, rainy-day count (mm > 0), and dry-day count (mm == 0) in a one-row DataFrame. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: output-buffers-and-ufunc-methods-on-seattle-rainfall-5-answer
+#| echo: true
+seattle = pd.read_csv("data/Seattle2014.csv")
+mm = np.empty(len(seattle))
+np.divide(seattle["PRCP"].to_numpy(), 10.0, out=mm)
+wet_idx = int(mm.argmax())
+pd.DataFrame({
+    "total_mm": [round(float(np.add.reduce(mm)), 1)],
+    "max_daily_mm": [round(float(np.maximum.reduce(mm)), 1)],
+    "wettest_date": [int(seattle.loc[wet_idx, "DATE"])],
+    "rainy_days": [int(np.add.reduce(mm > 0))],
+    "dry_days": [int(np.add.reduce(mm == 0))]
+})
+```
+
+###
+
+A reduce repeatedly applies a given operation to the elements of an array until only a single result remains. Across 2014, Seattle actually had more dry days (`215`) than rainy days (`150`), accumulating `1232.8` mm (`48.5` inches) of rain and peaking at `46.7` mm on March 5 (`20140305`).
+
+### Exercise 6
+
+While `.reduce()` returns only the final scalar, `.accumulate()` preserves every intermediate running value. Replace the code in the working chunk to compute both `cum_mm = np.add.accumulate(mm)` and `run_max = np.maximum.accumulate(mm)`, and display a DataFrame of every day in 2014 that set a new positive daily rainfall record (`day_of_year`, `DATE`, `record_mm`, and `cumulative_mm`). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: output-buffers-and-ufunc-methods-on-seattle-rainfall-6
+#| echo: false
+learnr2::question(
+  "While .reduce() returns only the final scalar, .accumulate() preserves every intermediate running value. Replace the code in the working chunk to compute both cum_mm = np.add.accumulate(mm) and run_max = np.maximum.accumulate(mm), and display a DataFrame of every day in 2014 that set a new positive daily rainfall record (day_of_year, DATE, record_mm, and cumulative_mm). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: output-buffers-and-ufunc-methods-on-seattle-rainfall-6-answer
+#| echo: true
+seattle = pd.read_csv("data/Seattle2014.csv")
+mm = np.empty(len(seattle))
+np.divide(seattle["PRCP"].to_numpy(), 10.0, out=mm)
+cum_mm = np.add.accumulate(mm)
+run_max = np.maximum.accumulate(mm)
+rec_mask = np.r_[mm[0] > 0, run_max[1:] > run_max[:-1]]
+pd.DataFrame({
+    "day_of_year": np.flatnonzero(rec_mask) + 1,
+    "date": seattle.loc[rec_mask, "DATE"].to_numpy(),
+    "record_mm": mm[rec_mask],
+    "cumulative_mm": cum_mm[rec_mask].round(1)
+})
+```
+
+###
+
+Every single positive daily rainfall record of 2014 — climbing from `4.1` mm on day `2` (`20140102`) through `26.4` mm on February 16 (`20140216`) to `46.7` mm on March 5 (day `64`) — occurred in the first nine weeks, leaving `np.maximum.accumulate(mm)` flat for the remaining `301` days of the year!
+
+### Exercise 7
+
+Any binary ufunc can also evaluate all pairs of two vectors at once via `.outer()`. Replace the code in the working chunk to parse `DATE` into calendar quarters `Q1` through `Q4`, sum each quarter's rainfall with `np.add.reduce()`, and display `np.divide.outer(q_mm, q_mm)` rounded to `2` decimal places as a `4` by `4` DataFrame. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: output-buffers-and-ufunc-methods-on-seattle-rainfall-7
+#| echo: false
+learnr2::question(
+  "Any binary ufunc can also evaluate all pairs of two vectors at once via .outer(). Replace the code in the working chunk to parse DATE into calendar quarters Q1 through Q4, sum each quarter's rainfall with np.add.reduce(), and display np.divide.outer(q_mm, q_mm) rounded to 2 decimal places as a 4 by 4 DataFrame. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: output-buffers-and-ufunc-methods-on-seattle-rainfall-7-answer
+#| echo: true
+seattle = pd.read_csv("data/Seattle2014.csv")
+mm = np.empty(len(seattle))
+np.divide(seattle["PRCP"].to_numpy(), 10.0, out=mm)
+dates = pd.to_datetime(seattle["DATE"].astype(str))
+quarters = ((dates.dt.month - 1) // 3) + 1
+q_labels = ["Q1 (Jan-Mar)", "Q2 (Apr-Jun)", "Q3 (Jul-Sep)", "Q4 (Oct-Dec)"]
+q_mm = np.array([np.add.reduce(mm[quarters == q]) for q in [1, 2, 3, 4]])
+print("Quarterly totals (mm):", np.round(q_mm, 1))
+pd.DataFrame(np.divide.outer(q_mm, q_mm).round(2), index=q_labels, columns=q_labels)
+```
+
+###
+
+One `np.divide.outer()` call constructs the full pairwise ratio table: `Q1` (`489.2` mm) was `4.00` times wetter than `Q3` (`122.3` mm), and `Q4` (`416.4` mm) was `3.40` times wetter than `Q3`.
+
+### Exercise 8
+
+Before plotting the cumulative curve, isolate Seattle's four-month warm dry season (`June` through `September`, months `6` to `9`) against the other eight months (`Jan-May & Oct-Dec`). Replace the code in the working chunk to print a two-row DataFrame comparing days, rainy days, total millimeters via `np.add.reduce()`, and percentage of annual rainfall. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: output-buffers-and-ufunc-methods-on-seattle-rainfall-8
+#| echo: false
+learnr2::question(
+  "Before plotting the cumulative curve, isolate Seattle's four-month warm dry season (June through September, months 6 to 9) against the other eight months (Jan-May & Oct-Dec). Replace the code in the working chunk to print a two-row DataFrame comparing days, rainy days, total millimeters via np.add.reduce(), and percentage of annual rainfall. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: output-buffers-and-ufunc-methods-on-seattle-rainfall-8-answer
+#| echo: true
+seattle = pd.read_csv("data/Seattle2014.csv")
+mm = np.empty(len(seattle))
+np.divide(seattle["PRCP"].to_numpy(), 10.0, out=mm)
+dates = pd.to_datetime(seattle["DATE"].astype(str))
+is_summer = dates.dt.month.between(6, 9).to_numpy()
+annual_mm = float(np.add.reduce(mm))
+rows = []
+for label, mask in [("Jun-Sep (warm dry season)", is_summer), ("Jan-May & Oct-Dec (wet months)", ~is_summer)]:
+    tot = float(np.add.reduce(mm[mask]))
+    rows.append({
+        "period": label,
+        "days": int(mask.sum()),
+        "rainy_days": int((mm[mask] > 0).sum()),
+        "total_mm": round(tot, 1),
+        "pct_of_annual": round(tot / annual_mm * 100, 1)
+    })
+pd.DataFrame(rows)
+```
+
+###
+
+Although June through September covers `122` days — one third of the calendar year — those four months produced only `141.1` mm across `27` wet days, or `11.4%` of Seattle's `1,232.8` mm annual rainfall (`88.6%` fell during the cooler eight months).
+
+### Exercise 9
+
+Replace the code in that working chunk to draw a rough line plot of cumulative 2014 precipitation `np.add.accumulate(mm)` against `dates` across all `365` days. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: output-buffers-and-ufunc-methods-on-seattle-rainfall-9
+#| echo: false
+learnr2::question(
+  "Replace the code in that working chunk to draw a rough line plot of cumulative 2014 precipitation np.add.accumulate(mm) against dates across all 365 days. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: output-buffers-and-ufunc-methods-on-seattle-rainfall-9-answer
+#| echo: true
+#| fig-alt: "Rough line plot of cumulative 2014 precipitation in millimeters at Seattle-Tacoma Airport from January through December, rising steeply in winter and spring, flattening across summer, and climbing steeply again in autumn."
+seattle = pd.read_csv("data/Seattle2014.csv")
+mm = np.empty(len(seattle))
+np.divide(seattle["PRCP"].to_numpy(), 10.0, out=mm)
+dates = pd.to_datetime(seattle["DATE"].astype(str))
+cum_mm = np.add.accumulate(mm)
+
+fig, ax = plt.subplots(figsize=(7, 4.2))
+ax.plot(dates, cum_mm)
+ax.set_xlabel("Date")
+ax.set_ylabel("Cumulative Precipitation (mm)")
+plt.show()
+```
+
+###
+
+Plotting `np.add.accumulate(mm)` turns daily storm pulses into an S-shaped seasonal curve whose slope equals the rainfall rate: steep in winter and autumn, and nearly flat all summer.
+
+### Exercise 10
+
+Polish the cumulative rainfall plot in that working chunk into a finished graphic: shade the June 1 to September 30 dry window with `ax.axvspan()`, format monthly x-axis ticks (`Jan` to `Dec`) with `mdates`, mark the year-end total (`1,232.8` mm), add a Title-Case title, a takeaway subtitle citing the `11.4%` (`141.1` mm) June-September share, human-readable axis labels with units, a `Source:` caption naming NOAA GHCN-Daily (`n = 365` days), a subtle grid, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: output-buffers-and-ufunc-methods-on-seattle-rainfall-10
+#| echo: false
+learnr2::question(
+  "Polish the cumulative rainfall plot in that working chunk into a finished graphic: shade the June 1 to September 30 dry window with ax.axvspan(), format monthly x-axis ticks (Jan to Dec) with mdates, mark the year-end total (1,232.8 mm), add a Title-Case title, a takeaway subtitle citing the 11.4% (141.1 mm) June-September share, human-readable axis labels with units, a Source: caption naming NOAA GHCN-Daily (n = 365 days), a subtle grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: output-buffers-and-ufunc-methods-on-seattle-rainfall-10-answer
+#| echo: true
+#| fig-alt: "Polished seasonal accumulation curve of 2014 daily precipitation at Seattle-Tacoma International Airport reaching 1,232.8 mm by December 31, with a shaded June-to-September band highlighting the warm-season plateau where only 141.1 mm (11.4% of annual rain) fell."
+seattle = pd.read_csv("data/Seattle2014.csv")
+mm = np.empty(len(seattle))
+np.divide(seattle["PRCP"].to_numpy(), 10.0, out=mm)
+dates = pd.to_datetime(seattle["DATE"].astype(str))
+cum_mm = np.add.accumulate(mm)
+
+fig, ax = plt.subplots(figsize=(7.2, 4.5))
+ax.axvspan(
+    pd.Timestamp("2014-06-01"),
+    pd.Timestamp("2014-09-30"),
+    color="#f5cba7",
+    alpha=0.4,
+    label="Jun-Sep dry season (141.1 mm, 11.4%)"
+)
+ax.plot(dates, cum_mm, color="#1f618d", linewidth=2.3, label="Cumulative rainfall (1,232.8 mm total)")
+ax.scatter([dates.iloc[-1]], [cum_mm[-1]], color="#1f618d", zorder=4)
+ax.xaxis.set_major_locator(mdates.MonthLocator())
+ax.xaxis.set_major_formatter(mdates.DateFormatter("%b"))
+fig.suptitle("Cumulative Daily Precipitation in Seattle Across 2014", fontsize=13, fontweight="bold", y=0.98)
+ax.set_title("June through September contributed just 11.4% (141.1 mm) of Seattle's 1,232.8 mm annual total", fontsize=9.6, color="#444444", pad=10)
+ax.set_xlabel("Month of 2014")
+ax.set_ylabel("Cumulative Precipitation (mm)")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, alpha=0.3)
+ax.legend(frameon=False, loc="upper left")
+fig.text(0.01, 0.01, "Source: NOAA GHCN-Daily via Python Data Science Handbook, Seattle-Tacoma Airport, 2014 (n = 365 days)", fontsize=8.4, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Highlighting the four-month June-to-September band makes Seattle's Mediterranean-style rainfall regime unmistakable: despite its rainy reputation, summer cumulative precipitation barely budges from `675.3` mm on May 31 to `816.4` mm on September 30 before autumn storms add another `416.4` mm.
+
+### Exercise 11
+
+Look at your finished cumulative Seattle precipitation graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: output-buffers-and-ufunc-methods-on-seattle-rainfall-11
+#| echo: false
+learnr2::question(
+  "Look at your finished cumulative Seattle precipitation graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This line chart tracks cumulative daily precipitation in millimeters at Seattle-Tacoma International Airport from January through December 2014 up to a year-end total of `1,232.8` mm. Rainfall climbs steeply from January through April and again from October through December, while flattening across the shaded June-to-September dry season where only `141.1` mm (`11.4%` of the annual total) fell.
+
+###
+
+Cumulative ufunc curves (`np.add.accumulate()`) reveal seasonal regime shifts much more cleanly than raw daily bar charts because noisy storm-to-storm spikes integrate into smooth slope changes.
+
+## Summary
+
+This tutorial covered [Computation on NumPy Arrays: Universal Functions](https://jakevdp.github.io/PythonDataScienceHandbook/02.03-computation-on-arrays-ufuncs.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **NumPy** universal functions replace slow Python loops with compiled element-wise arithmetic and transcendental routines, how specialized functions in **NumPy** and **SciPy** prevent floating-point cancellation near zero, and how output buffers and ufunc methods summarize daily precipitation in **pandas** and **Matplotlib**.
+
+For further reading, consult the [NumPy Universal Functions (`ufunc`) Reference](https://numpy.org/doc/stable/reference/ufuncs.html) for the full list of available ufuncs, attributes, and methods, and the [SciPy Special Functions (`scipy.special`) Reference](https://docs.scipy.org/doc/scipy/reference/special.html) for gamma, Bessel, error, and statistical functions.
+
+Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
+
+### Exercise 1
+
+Render `work.qmd` one last time and inspect `work.html` in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub.
+
+Open your `universal-functions` repo on GitHub, click `work.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render work.qmd one last time and inspect work.html in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub. Open your universal-functions repo on GitHub, click work.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-username/universal-functions/blob/main/work.qmd
+```
+
+###
+
+Pushing the final `work.qmd` preserves every step behind your cancellation benchmark and Seattle precipitation graphics in version control.
+
+### Exercise 2
+
+Publish `work.qmd` to GitHub Pages by running this command in the bash Terminal:
+
+```bash
+quarto publish gh-pages work.qmd
+```
+
+Paste the published URL of your page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish work.qmd to GitHub Pages by running quarto publish gh-pages work.qmd in the bash Terminal. Paste the published URL of your page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-username.github.io/universal-functions/work.html
+```
+
+###
+
+Publishing `work.qmd` to GitHub Pages shares your finished **NumPy** ufunc analysis as a fast, standalone HTML page.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "universal-functions")
+```
