@@ -1,0 +1,1084 @@
+---
+title: "Pivot Tables"
+subtitle: "Multidimensional group aggregations, binned indices, margin totals, and outlier-cleaned CDC birth rates in pandas."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 25
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(out.width = "90%")
+library(reticulate)
+```
+
+```{python}
+#| label: setup-py
+#| include: false
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from matplotlib.ticker import PercentFormatter, StrMethodFormatter
+
+titanic = pd.read_csv("data/titanic.csv")
+births = pd.read_csv("data/births.csv")
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Pivot Tables](https://jakevdp.github.io/PythonDataScienceHandbook/03.09-pivot-tables.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[pandas](https://pandas.pydata.org/docs/)** summarizes tabular records across two or more dimensions with pivot tables, bins continuous variables into hierarchical grids, computes margin totals and multi-column aggregations, and combines **[NumPy](https://numpy.org/doc/stable/)** quantile clipping with **[Matplotlib](https://matplotlib.org/stable/)** graphics to analyze passenger survival and US daily birth rates. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `pivot-tables`. If you are not, create one and then connect to it.
+
+Create a new file, `work.qmd`, with the title `"Pivot Tables"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render work.qmd
+```
+
+Open `work.html` with Live Server (right-click it in the Explorer -> **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `work_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named pivot-tables. If you are not, create one and then connect to it. Create a new file, work.qmd, with the title \"Pivot Tables\" and your name as the author. In a bash Terminal, render it: quarto render work.qmd Open work.html with Live Server (right-click it in the Explorer -> Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with work_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+work_files
+```
+
+###
+
+A *pivot table* is a similar operation that is commonly seen in spreadsheets and other programs that operate on tabular data. Ignoring `work_files` keeps Quarto's generated HTML support folder out of version control while you build `work.qmd`.
+
+### Exercise 2
+
+Add a Python code chunk to `work.qmd` that imports `numpy as np`, `pandas as pd`, `matplotlib.pyplot as plt`, and both `PercentFormatter` and `StrMethodFormatter` from `matplotlib.ticker`. Add `execute: echo: false` to the YAML header so code stays hidden in `work.html`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a Python code chunk to work.qmd that imports numpy as np, pandas as pd, matplotlib.pyplot as plt, and both PercentFormatter and StrMethodFormatter from matplotlib.ticker. Add execute: echo: false to the YAML header so code stays hidden in work.html. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from matplotlib.ticker import PercentFormatter, StrMethodFormatter
+```
+
+###
+
+Loading **NumPy**, **pandas**, and **Matplotlib** in a single setup chunk makes every tool available to all later chunks in `work.qmd`.
+
+### Exercise 3
+
+Create a `data` directory at the top level of the `pivot-tables` repo. In the bash Terminal, run `ls`.
+
+CP/CR.
+
+```{r}
+#| label: introduction-3
+#| echo: false
+learnr2::question(
+  "Create a data directory at the top level of the pivot-tables repo. In the bash Terminal, run ls. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+pivot-tables $ ls
+data  work.html  work.qmd  work_files
+```
+
+###
+
+Keeping external CSV files inside `data/` separates raw inputs from `work.qmd` so relative paths stay consistent across machines.
+
+## Multidimensional survival grids on the Titanic
+
+The pivot table takes simple column-wise data as input, and groups the entries into a two-dimensional table that provides a multidimensional summarization of the data. This section downloads the passenger manifest from the RMS *Titanic*, compares manual multi-key grouping with concise two-dimensional and hierarchical pivot tables, and builds a finished survival-rate chart across ticket class, sex, and age group.
+
+### Exercise 1
+
+Download `titanic.csv` from `https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/pivot-tables/data/titanic.csv` and save it as `data/titanic.csv`. In the bash Terminal, run `ls data`.
+
+CP/CR.
+
+```{r}
+#| label: multidimensional-survival-grids-on-the-titanic-1
+#| echo: false
+learnr2::question(
+  "Download titanic.csv from https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/pivot-tables/data/titanic.csv and save it as data/titanic.csv. In the bash Terminal, run ls data. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+pivot-tables $ ls data
+titanic.csv
+```
+
+###
+
+`data/titanic.csv` records survival outcomes, ticket classes, fares in British pounds, and passenger demographics for `891` people aboard the *Titanic* in April `1912`.
+
+### Exercise 2
+
+Add a new Python code chunk to `work.qmd` that reads `data/titanic.csv`, prints its `(rows, columns)` shape alongside missing-value counts for `survived`, `sex`, `class`, `age`, and `fare`, and displays the first five rows of those five columns. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: multidimensional-survival-grids-on-the-titanic-2
+#| echo: false
+learnr2::question(
+  "Add a new Python code chunk to work.qmd that reads data/titanic.csv, prints its (rows, columns) shape alongside missing-value counts for survived, sex, class, age, and fare, and displays the first five rows of those five columns. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: multidimensional-survival-grids-on-the-titanic-2-answer
+#| echo: true
+titanic = pd.read_csv("data/titanic.csv")
+cols = ["survived", "sex", "class", "age", "fare"]
+print("Shape:", titanic.shape)
+print("Missing values:\n" + titanic[cols].isna().sum().to_string())
+titanic[cols].head()
+```
+
+###
+
+Notice right away that `age` is missing for `177` of the `891` passengers (`19.9%`), whereas `survived`, `sex`, `class`, and `fare` are complete across all `891` rows.
+
+### Exercise 3
+
+Replace the code in that working chunk to print mean survival by `sex` alone and then build a manual two-way table of mean survival (`sex` on the rows, `class` across the columns) by grouping on both columns and unstacking the inner index level, rounding both tables to `4` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: multidimensional-survival-grids-on-the-titanic-3
+#| echo: false
+learnr2::question(
+  "Replace the code in that working chunk to print mean survival by sex alone and then build a manual two-way table of mean survival (sex on the rows, class across the columns) by grouping on both columns and unstacking the inner index level, rounding both tables to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: multidimensional-survival-grids-on-the-titanic-3-answer
+#| echo: true
+titanic = pd.read_csv("data/titanic.csv")
+print(titanic.groupby("sex")[["survived"]].mean().round(4))
+titanic.groupby(["sex", "class"])["survived"].agg("mean").unstack().round(4)
+```
+
+###
+
+Overall survival reached `74.20%` (`0.7420`) among female passengers versus `18.89%` (`0.1889`) among male passengers. Chaining `groupby()` with `unstack()` exposes how strongly ticket class divided survival inside each sex, though the multi-step expression is verbose to read.
+
+### Exercise 4
+
+Replace the code in the working chunk to compute the exact same two-way survival-rate table (`sex` on the rows, `class` across the columns, rounded to `4` decimal places) in a single **pandas** pivot-table call. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: multidimensional-survival-grids-on-the-titanic-4
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to compute the exact same two-way survival-rate table (sex on the rows, class across the columns, rounded to 4 decimal places) in a single pandas pivot-table call. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: multidimensional-survival-grids-on-the-titanic-4-answer
+#| echo: true
+titanic = pd.read_csv("data/titanic.csv")
+titanic.pivot_table("survived", index="sex", columns="class", aggfunc="mean").round(4)
+```
+
+###
+
+First-class females survived with near certainty (hi, Rose!), while only one in eight or so third-class males survived (sorry, Jack!). Specifically, `96.81%` of First-class females survived compared with `13.54%` of Third-class males.
+
+### Exercise 5
+
+Extend that two-way survival pivot table in the working chunk so it includes `"All"` row and column marginal averages alongside the six interior cells, rounded to `4` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: multidimensional-survival-grids-on-the-titanic-5
+#| echo: false
+learnr2::question(
+  "Extend that two-way survival pivot table in the working chunk so it includes \"All\" row and column marginal averages alongside the six interior cells, rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: multidimensional-survival-grids-on-the-titanic-5-answer
+#| echo: true
+titanic = pd.read_csv("data/titanic.csv")
+titanic.pivot_table("survived", index="sex", columns="class", margins=True).round(4)
+```
+
+###
+
+Adding margins reports every one-way rate in the same view: survival fell from `62.96%` in First class to `47.28%` in Second class and `24.24%` in Third class, with an overall survival rate of `38.38%` across all `891` passengers.
+
+### Exercise 6
+
+Look at the survival pivot table with margins on your rendered page. Describe what this table shows.
+
+```{r}
+#| label: multidimensional-survival-grids-on-the-titanic-6
+#| echo: false
+learnr2::question(
+  "Look at the survival pivot table with margins on your rendered page. Describe what this table shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This table displays passenger survival rates on the *Titanic* cross-tabulated by sex and ticket class along with row and column marginal averages. Female survival falls from `96.81%` in First class and `92.11%` in Second class to `50.00%` in Third class, while male survival falls from `36.89%` in First class to `13.54%` in Third class for an overall survival rate of `38.38%`.
+
+###
+
+Notice that the `38.38%` corner entry weights each cell by passenger headcount (`491` of the `891` passengers rode in Third class) rather than taking a simple average of the six interior proportions.
+
+### Exercise 7
+
+Introduce passenger `age` as a third dimension in the working chunk by binning `age` at `[0, 18, 80]` into children and adolescents `(0, 18]` versus adults `(18, 80]` and displaying a multi-level survival pivot table with `sex` and binned `age` on the rows and `class` across the columns, rounded to `4` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: multidimensional-survival-grids-on-the-titanic-7
+#| echo: false
+learnr2::question(
+  "Introduce passenger age as a third dimension in the working chunk by binning age at [0, 18, 80] into children and adolescents (0, 18] versus adults (18, 80] and displaying a multi-level survival pivot table with sex and binned age on the rows and class across the columns, rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: multidimensional-survival-grids-on-the-titanic-7-answer
+#| echo: true
+titanic = pd.read_csv("data/titanic.csv")
+age_bins = pd.cut(titanic["age"], [0, 18, 80])
+titanic.pivot_table("survived", index=["sex", age_bins], columns="class", observed=False).round(4)
+```
+
+###
+
+Splitting at age `18` uncovers a sharp "women and children first" divide in Second class: `60.00%` of boys aged `18` and under survived (`0.6000`), whereas only `7.14%` of adult men in Second class survived (`0.0714`). Remember that the `177` passengers with missing `age` receive `NaN` from `cut()` and are silently excluded from these `714` age-binned records.
+
+### Exercise 8
+
+Add ticket price as a fourth dimension in the working chunk by splitting `fare` into two equal-count quantile halves and placing both the fare quantile and `class` along the columns opposite `sex` and binned `age` on the rows, rounded to `3` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: multidimensional-survival-grids-on-the-titanic-8
+#| echo: false
+learnr2::question(
+  "Add ticket price as a fourth dimension in the working chunk by splitting fare into two equal-count quantile halves and placing both the fare quantile and class along the columns opposite sex and binned age on the rows, rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: multidimensional-survival-grids-on-the-titanic-8-answer
+#| echo: true
+titanic = pd.read_csv("data/titanic.csv")
+age_bins = pd.cut(titanic["age"], [0, 18, 80])
+fare_bins = pd.qcut(titanic["fare"], 2)
+titanic.pivot_table(
+    "survived", index=["sex", age_bins], columns=[fare_bins, "class"], observed=False
+).round(3)
+```
+
+###
+
+Three First-class cells in the lower fare half `(-0.001, 14.454]` show `NaN` because zero First-class females or boys with recorded ages paid `14.45` pounds or less, while all `6` adult men holding complimentary `0`-pound First-class tickets perished (`0.000`).
+
+### Exercise 9
+
+Replace the code in the working chunk to summarize two variables with different summary functions in a single pivot table (`sex` on the rows, `class` across the columns): total survivor counts for `survived` and mean ticket price for `fare`, rounded to `2` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: multidimensional-survival-grids-on-the-titanic-9
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to summarize two variables with different summary functions in a single pivot table (sex on the rows, class across the columns): total survivor counts for survived and mean ticket price for fare, rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: multidimensional-survival-grids-on-the-titanic-9-answer
+#| echo: true
+titanic = pd.read_csv("data/titanic.csv")
+titanic.pivot_table(
+    index="sex", columns="class", aggfunc={"survived": "sum", "fare": "mean"}
+).round(2)
+```
+
+###
+
+The `aggfunc` keyword controls what type of aggregation is applied, which is a mean by default. Passing a dictionary maps each target column to its own reduction (`91` surviving First-class females at an average fare of `106.13` pounds versus `47` surviving Third-class males at `12.66` pounds) and selects those columns automatically.
+
+### Exercise 10
+
+Replace the code in the working chunk to build a pivot table of survival rates with `class` on the rows and `(sex, age_group)` (`0-18` and `19-80`) on the columns, and draw a rough connected line plot of survival rate across the three ticket classes for all four sex-and-age groups. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: multidimensional-survival-grids-on-the-titanic-10
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to build a pivot table of survival rates with class on the rows and (sex, age_group) (0-18 and 19-80) on the columns, and draw a rough connected line plot of survival rate across the three ticket classes for all four sex-and-age groups. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: multidimensional-survival-grids-on-the-titanic-10-answer
+#| echo: true
+#| fig-alt: "Rough line plot of Titanic survival proportions across First, Second, and Third class for four sex-and-age groups, showing high survival for females in First and Second class, intermediate survival for boys, and low survival for adult men."
+titanic = pd.read_csv("data/titanic.csv")
+age_grp = pd.cut(titanic["age"], [0, 18, 80], labels=["0-18", "19-80"])
+surv_grid = titanic.pivot_table(
+    "survived", index="class", columns=["sex", age_grp], observed=False
+)
+
+fig, ax = plt.subplots(figsize=(7, 4.2))
+for col in surv_grid.columns:
+    ax.plot(surv_grid.index, surv_grid[col], marker="o", label=f"{col[0]}, {col[1]}")
+ax.set_xlabel("Class")
+ax.set_ylabel("Survival Rate")
+ax.legend()
+plt.show()
+```
+
+###
+
+Plotting all four series across `First`, `Second`, and `Third` class reveals how boys (`male, 0-18`) tracked closer to female passengers in First (`80.0%`) and Second (`60.0%`) class before plunging to `21.6%` in Third class.
+
+### Exercise 11
+
+Polish the graphic in that working chunk for publication: encode sex by color and age group (`0-18` vs. `19-80`) by solid versus dashed lines with distinct markers, format vertical tick labels as percentages (`0%` to `100%`), use clean x-axis labels (`First Class`, `Second Class`, `Third Class`), add a Title-Case title, a takeaway subtitle stating `n = 714`, human-readable axis labels, a `Source:` caption noting the `177` excluded missing-age passengers, a subtle grid, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: multidimensional-survival-grids-on-the-titanic-11
+#| echo: false
+learnr2::question(
+  "Polish the graphic in that working chunk for publication: encode sex by color and age group (0-18 vs. 19-80) by solid versus dashed lines with distinct markers, format vertical tick labels as percentages (0% to 100%), use clean x-axis labels (First Class, Second Class, Third Class), add a Title-Case title, a takeaway subtitle stating n = 714, human-readable axis labels, a Source: caption noting the 177 excluded missing-age passengers, a subtle grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: multidimensional-survival-grids-on-the-titanic-11-answer
+#| echo: true
+#| fig-alt: "Finished connected line chart of Titanic survival percentages across First, Second, and Third Class for four sex-and-age groups (n = 714), showing females above 90% in First and Second Class, boys at 80% in First and 60% in Second Class, and adult men lowest at 7.1% in Second Class."
+titanic = pd.read_csv("data/titanic.csv")
+age_grp = pd.cut(titanic["age"], [0, 18, 80], labels=["0-18", "19-80"])
+surv_grid = titanic.pivot_table(
+    "survived", index="class", columns=["sex", age_grp], observed=False
+)
+
+series_specs = [
+    (("female", "0-18"), "Female, ages 0-18", "#1f77b4", "o", "-"),
+    (("female", "19-80"), "Female, ages 19-80", "#1f77b4", "s", "--"),
+    (("male", "0-18"), "Male, ages 0-18", "#d95f02", "o", "-"),
+    (("male", "19-80"), "Male, ages 19-80", "#d95f02", "s", "--"),
+]
+
+fig, ax = plt.subplots(figsize=(7.2, 4.5))
+x = np.arange(len(surv_grid.index))
+for col_key, label, color, marker, ls in series_specs:
+    ax.plot(
+        x, surv_grid[col_key], marker=marker, linestyle=ls,
+        linewidth=2, color=color, label=label
+    )
+
+ax.set_xticks(x, ["First Class", "Second Class", "Third Class"])
+ax.yaxis.set_major_formatter(PercentFormatter(1.0))
+ax.set_ylim(0, 1.05)
+fig.suptitle("Titanic Survival Rate by Ticket Class, Sex, and Age Group", fontsize=13, fontweight="bold", y=0.98)
+ax.set_title("Women and children survived at far higher rates than adult men in every class (n = 714)", fontsize=9.8, color="#444444", pad=10)
+ax.set_xlabel("Ticket Class")
+ax.set_ylabel("Survival Rate")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, alpha=0.3)
+ax.legend(frameon=False, loc="lower left")
+fig.text(0.01, 0.01, "Source: RMS Titanic passenger manifest via seaborn-data (n = 714 with known age, 177 missing ages excluded)", fontsize=8.5, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Adult men in Second class suffered the lowest survival rate of any demographic group at `7.1%` (`6` of `84`), whereas `100.0%` of Second-class girls (`14` of `14`) and `90.0%` of Second-class women (`54` of `60`) survived.
+
+### Exercise 12
+
+Look at your finished *Titanic* survival graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: multidimensional-survival-grids-on-the-titanic-12
+#| echo: false
+learnr2::question(
+  "Look at your finished Titanic survival graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This connected line chart plots *Titanic* survival rates from `0%` to `100%` across First, Second, and Third Class for four sex-and-age groups among the `714` passengers with recorded ages. Females in both age brackets exceed `90%` survival in First and Second Class before dropping to roughly `42%` to `51%` in Third Class, whereas boys fall from `80%` to `22%` across classes and adult men never exceed `38%`.
+
+###
+
+Pairing color for sex with solid-versus-dashed line styles for age group makes two grouping dimensions legible at once without splitting into separate panels.
+
+### Exercise 13
+
+Stage `work.qmd`, commit with the message below, and push to GitHub:
+
+```default
+Add Titanic survival pivot analysis
+```
+
+In the bash Terminal, run `git log --oneline -3`.
+
+CP/CR.
+
+```{r}
+#| label: multidimensional-survival-grids-on-the-titanic-13
+#| echo: false
+learnr2::question(
+  "Stage work.qmd, commit with the message \"Add Titanic survival pivot analysis\", and push to GitHub. In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+pivot-tables $ git log --oneline -3
+c91f4b2 Add Titanic survival pivot analysis
+4e28a10 Initial setup with work.qmd and .gitignore
+```
+
+###
+
+Committing after completing your first topic creates a clean checkpoint before you add a second dataset and graphic to `work.qmd`.
+
+## US daily birth rates and calendar anomalies
+
+Public administrative records often combine genuine daily counts with sentinel codes, impossible mistyped dates, and reporting-format changes that break date parsing until cleaned. This section downloads forty years of US live-birth records from the Centers for Disease Control and Prevention (CDC), summarizes births by decade and sex, strips invalid calendar rows with interquartile sigma-clipping, and builds the chapter's weekday birth-rate graphic.
+
+### Exercise 1
+
+Download `births.csv` from `https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/pivot-tables/data/births.csv` and save it as `data/births.csv`. In the bash Terminal, run `ls data`.
+
+CP/CR.
+
+```{r}
+#| label: us-daily-birth-rates-and-calendar-anomalies-1
+#| echo: false
+learnr2::question(
+  "Download births.csv from https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/pivot-tables/data/births.csv and save it as data/births.csv. In the bash Terminal, run ls data. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+pivot-tables $ ls data
+births.csv  titanic.csv
+```
+
+###
+
+`data/births.csv` tabulates US live births by `year`, `month`, `day`, and assigned sex (`gender`, coded `F` and `M`) from `1969` through `2008`.
+
+### Exercise 2
+
+Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that reads `data/births.csv`, prints its `(rows, columns)` shape and missing-value counts per column, and displays its first five and last five rows combined. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: us-daily-birth-rates-and-calendar-anomalies-2
+#| echo: false
+learnr2::question(
+  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that reads data/births.csv, prints its (rows, columns) shape and missing-value counts per column, and displays its first five and last five rows combined. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: us-daily-birth-rates-and-calendar-anomalies-2-answer
+#| echo: true
+births = pd.read_csv("data/births.csv")
+print("Shape:", births.shape)
+print("Missing values:\n" + births.isna().sum().to_string())
+pd.concat([births.head(5), births.tail(5)])
+```
+
+###
+
+Compare the head and tail carefully: `1969` rows record roughly `4,000` to `4,550` daily births per sex, whereas `2008` rows have `NaN` in `day` (`480` missing values overall) and six-figure monthly totals between `158,939` and `183,219` births!
+
+### Exercise 3
+
+Replace the code in this second working chunk to compute an integer `decade` column (`1960`, `1970`, ..., `2000`), build a pivot table summing total `births` with `decade` on the rows and `gender` across the columns, and append a `male_to_female` ratio column rounded to `4` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: us-daily-birth-rates-and-calendar-anomalies-3
+#| echo: false
+learnr2::question(
+  "Replace the code in this second working chunk to compute an integer decade column (1960, 1970, ..., 2000), build a pivot table summing total births with decade on the rows and gender across the columns, and append a male_to_female ratio column rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: us-daily-birth-rates-and-calendar-anomalies-3-answer
+#| echo: true
+births = pd.read_csv("data/births.csv")
+births["decade"] = 10 * (births["year"] // 10)
+dec_births = births.pivot_table("births", index="decade", columns="gender", aggfunc="sum")
+dec_births["male_to_female"] = (dec_births["M"] / dec_births["F"]).round(4)
+dec_births
+```
+
+###
+
+We see that male births outnumber female births in every decade. Across all five rows (with `1960` covering `1969` alone and `2000` covering `2000` through `2008`), the male-to-female live-birth ratio stays near `1.05`, edging down slightly from `1.0530` in `1969` to `1.0481` in the `2000`s.
+
+### Exercise 4
+
+Before constructing calendar dates, audit every row in `data/births.csv` that cannot form a valid calendar date. Replace the code in that working chunk to count rows with missing `day`, rows with sentinel `day == 99`, and remaining rows whose `(year, month, day)` integer date fails `%Y%m%d` date parsing (such as February `31` or June `31`), displaying a three-row DataFrame with each anomaly's row count, minimum `births`, and maximum `births`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: us-daily-birth-rates-and-calendar-anomalies-4
+#| echo: false
+learnr2::question(
+  "Before constructing calendar dates, audit every row in data/births.csv that cannot form a valid calendar date. Replace the code in that working chunk to count rows with missing day, rows with sentinel day == 99, and remaining rows whose (year, month, day) integer date fails %Y%m%d date parsing (such as February 31 or June 31), displaying a three-row DataFrame with each anomaly's row count, minimum births, and maximum births. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: us-daily-birth-rates-and-calendar-anomalies-4-answer
+#| echo: true
+births = pd.read_csv("data/births.csv")
+na_day = births[births["day"].isna()]
+day_99 = births[births["day"] == 99]
+rest = births[births["day"].notna() & (births["day"] != 99)]
+parsed = pd.to_datetime(
+    10000 * rest["year"] + 100 * rest["month"] + rest["day"].astype(int),
+    format="%Y%m%d", errors="coerce"
+)
+bad_cal = rest[parsed.isna()]
+
+pd.DataFrame({
+    "anomaly": [
+        "Missing day (1989-2008 monthly)",
+        "Sentinel day == 99",
+        "Impossible calendar date (e.g. Feb 31)"
+    ],
+    "rows": [len(na_day), len(day_99), len(bad_cal)],
+    "min_births": [int(na_day["births"].min()), int(day_99["births"].min()), int(bad_cal["births"].min())],
+    "max_births": [int(na_day["births"].max()), int(day_99["births"].max()), int(bad_cal["births"].max())]
+})
+```
+
+###
+
+All `937` problematic rows sit at extreme birth counts: the `480` monthly-only rows hold `142,259` to `199,622` births, whereas the `350` unknown-day (`day == 99`) rows hold `1` to `270` births and the `107` impossible dates (such as February `31` and November `31`) hold `1` to `62` mistyped births!
+
+### Exercise 5
+
+Apply the chapter's interquartile sigma-clipping filter in that working chunk: compute the `25`th, `50`th (`mu`), and `75`th percentiles of `births`, estimate `sig = 0.74 * (q75 - q25)`, keep rows strictly inside `(mu - 5 * sig, mu + 5 * sig)`, and print a one-row DataFrame showing `mu`, `sig`, the lower and upper cutoffs (rounded to `2` decimal places), the cleaned row count, and the count of rows dropped. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: us-daily-birth-rates-and-calendar-anomalies-5
+#| echo: false
+learnr2::question(
+  "Apply the chapter's interquartile sigma-clipping filter in that working chunk: compute the 25th, 50th (mu), and 75th percentiles of births, estimate sig = 0.74 * (q75 - q25), keep rows strictly inside (mu - 5 * sig, mu + 5 * sig), and print a one-row DataFrame showing mu, sig, the lower and upper cutoffs (rounded to 2 decimal places), the cleaned row count, and the count of rows dropped. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: us-daily-birth-rates-and-calendar-anomalies-5-answer
+#| echo: true
+births = pd.read_csv("data/births.csv")
+q25, mu, q75 = np.percentile(births["births"], [25, 50, 75])
+sig = 0.74 * (q75 - q25)
+clean = births.query("(births > @mu - 5 * @sig) & (births < @mu + 5 * @sig)")
+
+pd.DataFrame({
+    "median_mu": [mu],
+    "iqr_sig": [round(float(sig), 2)],
+    "lower_bound": [round(float(mu - 5 * sig), 2)],
+    "upper_bound": [round(float(mu + 5 * sig), 2)],
+    "clean_rows": [len(clean)],
+    "dropped_rows": [len(births) - len(clean)]
+})
+```
+
+###
+
+Filtering to `(1367.45, 8260.55)` drops all `937` anomalous rows in one step and leaves `14,610` clean rows, which equals every single calendar day from `1969` through `1988` (`7,305` days, including `5` leap days) multiplied by `2` sexes!
+
+### Exercise 6
+
+In your own words, explain what kinds of invalid date rows appeared in `data/births.csv` and why interquartile sigma-clipping removed all `937` of them at once.
+
+```{r}
+#| label: us-daily-birth-rates-and-calendar-anomalies-6
+#| echo: false
+learnr2::question(
+  "In your own words, explain what kinds of invalid date rows appeared in data/births.csv and why interquartile sigma-clipping removed all 937 of them at once.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+The raw dataset mixed `480` monthly-only totals from `1989` through `2008`, which had missing days and over `142,000` births per row, with `457` unknown-day (`day == 99`) and mistyped calendar rows like February `31`, which had at most `270` births per row. Because genuine daily birth counts per sex clustered tightly near a median of `4,814`, keeping values within five interquartile standard deviations (`1,367.45` to `8,260.55`) eliminated both low-count typos and high-count monthly rows together.
+
+###
+
+Using `0.74 * (q75 - q25)` instead of the ordinary sample standard deviation prevents those `480` six-figure monthly rows from blowing up the spread estimate before filtering.
+
+### Exercise 7
+
+Extend the sigma-clipped pipeline in that working chunk to cast `day` to `int`, assign a `DatetimeIndex` parsed from `10000 * year + 100 * month + day`, extract `dayofweek` (`0` for Monday through `6` for Sunday), and display a `7` by `3` pivot table of mean daily births per sex with weekday names (`Mon` through `Sun`) on the rows and `decade` across the columns, rounded to `1` decimal place. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: us-daily-birth-rates-and-calendar-anomalies-7
+#| echo: false
+learnr2::question(
+  "Extend the sigma-clipped pipeline in that working chunk to cast day to int, assign a DatetimeIndex parsed from 10000 * year + 100 * month + day, extract dayofweek (0 for Monday through 6 for Sunday), and display a 7 by 3 pivot table of mean daily births per sex with weekday names (Mon through Sun) on the rows and decade across the columns, rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: us-daily-birth-rates-and-calendar-anomalies-7-answer
+#| echo: true
+births = pd.read_csv("data/births.csv")
+births["decade"] = 10 * (births["year"] // 10)
+q25, mu, q75 = np.percentile(births["births"], [25, 50, 75])
+sig = 0.74 * (q75 - q25)
+clean = births.query("(births > @mu - 5 * @sig) & (births < @mu + 5 * @sig)").copy()
+clean["day"] = clean["day"].astype(int)
+clean.index = pd.to_datetime(
+    10000 * clean["year"] + 100 * clean["month"] + clean["day"], format="%Y%m%d"
+)
+clean["dayofweek"] = clean.index.dayofweek
+
+wd_table = clean.pivot_table("births", index="dayofweek", columns="decade", aggfunc="mean")
+wd_table.index = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+wd_table.round(1)
+```
+
+###
+
+Note that the 1990s and 2000s are missing because starting in 1989, the CDC data contains only the month of birth. Across all three remaining columns (`1960`, `1970`, and `1980`), mean births per sex peak on Tuesday (`5,503.8` in the `1980`s) and reach their weekly minimum on Sunday (`4,308.1` in the `1980`s).
+
+### Exercise 8
+
+Measure how the weekend birth gap changed across decades before plotting. Replace the final table display in that working chunk to compare each decade's Monday-through-Friday average against its Saturday-and-Sunday average and report the percentage drop on weekends, rounded to `1` decimal place. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: us-daily-birth-rates-and-calendar-anomalies-8
+#| echo: false
+learnr2::question(
+  "Measure how the weekend birth gap changed across decades before plotting. Replace the final table display in that working chunk to compare each decade's Monday-through-Friday average against its Saturday-and-Sunday average and report the percentage drop on weekends, rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: us-daily-birth-rates-and-calendar-anomalies-8-answer
+#| echo: true
+births = pd.read_csv("data/births.csv")
+births["decade"] = 10 * (births["year"] // 10)
+q25, mu, q75 = np.percentile(births["births"], [25, 50, 75])
+sig = 0.74 * (q75 - q25)
+clean = births.query("(births > @mu - 5 * @sig) & (births < @mu + 5 * @sig)").copy()
+clean["day"] = clean["day"].astype(int)
+clean.index = pd.to_datetime(
+    10000 * clean["year"] + 100 * clean["month"] + clean["day"], format="%Y%m%d"
+)
+clean["dayofweek"] = clean.index.dayofweek
+wd_table = clean.pivot_table("births", index="dayofweek", columns="decade", aggfunc="mean")
+
+wkday = wd_table.loc[0:4].mean()
+wkend = wd_table.loc[5:6].mean()
+pd.DataFrame({
+    "weekday_mean": wkday.round(1),
+    "weekend_mean": wkend.round(1),
+    "weekend_drop_pct": ((1 - wkend / wkday) * 100).round(1)
+})
+```
+
+###
+
+The weekend drop widened steadily from `11.9%` in `1969` (`4,496.7` vs. `5,102.1` per sex) to `14.0%` in the `1970`s and `18.2%` in the `1980`s (`4,396.0` vs. `5,375.0` per sex), reflecting growing hospital scheduling of cesarean sections and induced labor on weekdays.
+
+### Exercise 9
+
+Replace the summary table at the end of that working chunk with a rough line plot of mean daily births per sex across the seven days of the week (`Mon` through `Sun`) with one curve for each decade (`1960`, `1970`, `1980`). Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: us-daily-birth-rates-and-calendar-anomalies-9
+#| echo: false
+learnr2::question(
+  "Replace the summary table at the end of that working chunk with a rough line plot of mean daily births per sex across the seven days of the week (Mon through Sun) with one curve for each decade (1960, 1970, 1980). Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: us-daily-birth-rates-and-calendar-anomalies-9-answer
+#| echo: true
+#| fig-alt: "Rough line plot of mean daily US births per sex from Monday through Sunday for the 1960s, 1970s, and 1980s, showing high weekday plateaus and a sharp Saturday-Sunday drop across all three decades."
+births = pd.read_csv("data/births.csv")
+births["decade"] = 10 * (births["year"] // 10)
+q25, mu, q75 = np.percentile(births["births"], [25, 50, 75])
+sig = 0.74 * (q75 - q25)
+clean = births.query("(births > @mu - 5 * @sig) & (births < @mu + 5 * @sig)").copy()
+clean["day"] = clean["day"].astype(int)
+clean.index = pd.to_datetime(
+    10000 * clean["year"] + 100 * clean["month"] + clean["day"], format="%Y%m%d"
+)
+clean["dayofweek"] = clean.index.dayofweek
+wd_table = clean.pivot_table("births", index="dayofweek", columns="decade", aggfunc="mean")
+
+fig, ax = plt.subplots(figsize=(7, 4.2))
+wd_table.plot(ax=ax)
+ax.set_xticks(range(7), ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])
+ax.set_ylabel("Mean Births per Sex")
+plt.show()
+```
+
+###
+
+Every decade exhibits the same weekly rhythm: a Tuesday peak, a high Monday-through-Friday plateau, and a steep drop across Saturday and Sunday.
+
+### Exercise 10
+
+Polish the weekday birth-rate graphic in that working chunk for publication: add distinct markers and human-readable legend labels (`1960s (1969)`, `1970s`, `1980s (1980-1988)`), format the vertical axis with thousands commas, add a Title-Case title, a takeaway subtitle stating the `12%` to `18%` weekend drop, clear axis labels, a `Source:` caption citing the CDC `1969-1988` sigma-clipped daily records (`n = 14,610`), a subtle grid, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: us-daily-birth-rates-and-calendar-anomalies-10
+#| echo: false
+learnr2::question(
+  "Polish the weekday birth-rate graphic in that working chunk for publication: add distinct markers and human-readable legend labels (1960s (1969), 1970s, 1980s (1980-1988)), format the vertical axis with thousands commas, add a Title-Case title, a takeaway subtitle stating the 12% to 18% weekend drop, clear axis labels, a Source: caption citing the CDC 1969-1988 sigma-clipped daily records (n = 14,610), a subtle grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: us-daily-birth-rates-and-calendar-anomalies-10-answer
+#| echo: true
+#| fig-alt: "Polished line chart of mean daily US live births per sex from Monday through Sunday across the 1960s (1969), 1970s, and 1980s (1980-1988), showing Tuesday peaks near 4,885 to 5,504 and weekend drops of 12% to 18% down to Sunday lows near 3,979 to 4,342."
+births = pd.read_csv("data/births.csv")
+births["decade"] = 10 * (births["year"] // 10)
+q25, mu, q75 = np.percentile(births["births"], [25, 50, 75])
+sig = 0.74 * (q75 - q25)
+clean = births.query("(births > @mu - 5 * @sig) & (births < @mu + 5 * @sig)").copy()
+clean["day"] = clean["day"].astype(int)
+clean.index = pd.to_datetime(
+    10000 * clean["year"] + 100 * clean["month"] + clean["day"], format="%Y%m%d"
+)
+clean["dayofweek"] = clean.index.dayofweek
+wd_table = clean.pivot_table("births", index="dayofweek", columns="decade", aggfunc="mean")
+
+decade_specs = [
+    (1960, "1960s (1969)", "#4c72b0", "o"),
+    (1970, "1970s", "#55a868", "s"),
+    (1980, "1980s (1980-1988)", "#c44e52", "^"),
+]
+
+fig, ax = plt.subplots(figsize=(7.2, 4.5))
+for dec, label, color, marker in decade_specs:
+    ax.plot(range(7), wd_table[dec], marker=marker, linewidth=2, color=color, label=label)
+
+ax.set_xticks(range(7), ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])
+ax.yaxis.set_major_formatter(StrMethodFormatter("{x:,.0f}"))
+fig.suptitle("Mean US Daily Live Births by Day of the Week and Decade", fontsize=13, fontweight="bold", y=0.98)
+ax.set_title("Weekend births sit 12% to 18% below weekday averages due to scheduled weekday deliveries", fontsize=9.8, color="#444444", pad=10)
+ax.set_xlabel("Day of the Week")
+ax.set_ylabel("Mean Daily Live Births per Sex")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, alpha=0.3)
+ax.legend(title="Decade", frameon=False, loc="lower left")
+fig.text(0.01, 0.01, "Source: US CDC National Center for Health Statistics (1969-1988 daily records, n = 14,610 after sigma-clipping)", fontsize=8.5, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.93])
+plt.show()
+```
+
+###
+
+Notice how the `1980`s line towers above `1969` on every weekday (`5,503.8` vs. `5,286.1` on Tuesdays) yet dips slightly *below* `1969` on Sundays (`4,308.1` vs. `4,342.3`), showing that rising birth volume in the `1980`s was concentrated entirely on Monday through Friday.
+
+### Exercise 11
+
+Look at your finished US weekday birth-rate graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: us-daily-birth-rates-and-calendar-anomalies-11
+#| echo: false
+learnr2::question(
+  "Look at your finished US weekday birth-rate graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This line chart shows mean daily US live births per sex from Monday through Sunday across the `1960`s, `1970`s, and `1980`s using `14,610` cleaned daily records from `1969` through `1988`. In every decade, daily births peak on Tuesday and drop `12%` to `18%` on Saturday and Sunday because induced deliveries and scheduled cesarean sections occur mostly on weekdays.
+
+###
+
+Grouping the same `14,610` cleaned records by month and day of the year exposes analogous sharp one-day troughs on major US holidays including New Year's Day, Independence Day, Thanksgiving, and Christmas.
+
+## Summary
+
+This tutorial covered [Pivot Tables](https://jakevdp.github.io/PythonDataScienceHandbook/03.09-pivot-tables.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **pandas** summarizes tabular records across two or more dimensions with pivot tables, bins continuous variables into hierarchical grids, computes margin totals and multi-column aggregations, and combines **NumPy** quantile clipping with **Matplotlib** graphics to analyze passenger survival and US daily birth rates.
+
+For further reading, consult the [pandas Reshaping and Pivot Tables User Guide](https://pandas.pydata.org/docs/user_guide/reshaping.html) for cross-tabulations, stacking, and melting, and the [`DataFrame.pivot_table()` API Reference](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.pivot_table.html) for full details on missing-value handling and categorical grouping options.
+
+Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
+
+### Exercise 1
+
+Render `work.qmd` one last time and inspect `work.html` in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub.
+
+Open your `pivot-tables` repo on GitHub, click `work.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render work.qmd one last time and inspect work.html in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub. Open your pivot-tables repo on GitHub, click work.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-username/pivot-tables/blob/main/work.qmd
+```
+
+###
+
+Linking directly to `work.qmd` on GitHub preserves the complete reproducible code behind both finished graphics.
+
+### Exercise 2
+
+Publish `work.qmd` to GitHub Pages by running this command in the bash Terminal:
+
+```bash
+quarto publish gh-pages work.qmd
+```
+
+Paste the published URL of your page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish work.qmd to GitHub Pages by running quarto publish gh-pages work.qmd in the bash Terminal. Paste the published URL of your page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-username.github.io/pivot-tables/work.html
+```
+
+###
+
+Publishing `work.qmd` shares your *Titanic* survival and US birth-rate analyses as a standalone web report anyone can view in a browser.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "pivot-tables")
+```

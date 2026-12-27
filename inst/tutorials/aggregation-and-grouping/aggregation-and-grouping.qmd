@@ -1,0 +1,1102 @@
+---
+title: "Aggregation and Grouping"
+subtitle: "Summarizing pandas tables with split-apply-combine operations, group filters and transforms, and exoplanet discovery patterns."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 24
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(out.width = "90%")
+library(reticulate)
+```
+
+```{python}
+#| label: setup-py
+#| include: false
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+planets = pd.read_csv("data/planets.csv")
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Aggregation and Grouping](https://jakevdp.github.io/PythonDataScienceHandbook/03.08-aggregation-and-grouping.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[pandas](https://pandas.pydata.org/docs/)** summarizes columns and grouped subsets through split-apply-combine workflows, how grouped aggregation, filtering, transformation, and custom functions work alongside **[NumPy](https://numpy.org/doc/stable/)**, and how **[Matplotlib](https://matplotlib.org/stable/)** visualizes exoplanet detection methods across orbital scales and decades. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `aggregation-and-grouping`. If you are not, create one and then connect to it.
+
+Create a new file, `work.qmd`, with the title `"Aggregation and Grouping"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render work.qmd
+```
+
+Open `work.html` with Live Server (right-click it in the Explorer -> **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `work_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named aggregation-and-grouping. If you are not, create one and then connect to it. Create a new file, work.qmd, with the title \"Aggregation and Grouping\" and your name as the author. In a bash Terminal, render it: quarto render work.qmd Open work.html with Live Server (right-click it in the Explorer -> Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with work_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+work_files
+```
+
+###
+
+A fundamental piece of many data analysis tasks is efficient summarization: computing aggregations like `sum`, `mean`, `median`, `min`, and `max`, in which a single number summarizes aspects of a potentially large dataset. Listing `work_files` in `.gitignore` keeps Quarto's generated HTML support folder out of Git history.
+
+### Exercise 2
+
+Add a Python code chunk to `work.qmd` that imports `numpy as np`, `pandas as pd`, and `matplotlib.pyplot as plt`. Add `execute: echo: false` to the YAML header so code stays hidden in `work.html`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a Python code chunk to work.qmd that imports numpy as np, pandas as pd, and matplotlib.pyplot as plt. Add execute: echo: false to the YAML header so code stays hidden in work.html. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+```
+
+###
+
+Importing **NumPy**, **pandas**, and **Matplotlib** at the top of `work.qmd` makes array helpers, tabular grouping methods, and plotting tools available to every chunk below.
+
+### Exercise 3
+
+Create a `data` directory at the top level of the `aggregation-and-grouping` repo. In the bash Terminal, run `ls`.
+
+CP/CR.
+
+```{r}
+#| label: introduction-3
+#| echo: false
+learnr2::question(
+  "Create a data directory at the top level of the aggregation-and-grouping repo. In the bash Terminal, run ls. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+aggregation-and-grouping $ ls
+data  work.html  work.qmd  work_files
+```
+
+###
+
+Storing raw CSV inputs inside `data/` keeps external data separate from your Quarto source file.
+
+## Global summaries and split-apply-combine by method
+
+Column-wide **pandas** reductions summarize an entire table at once, whereas `groupby()` partitions rows by key before aggregating within each subset. This section inspects NASA exoplanet discoveries through `2014`, uncovers how listwise row deletion distorts global summaries, and compares discovery counts and orbital periods across detection methods.
+
+### Exercise 1
+
+Download `planets.csv` from `https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/aggregation-and-grouping/data/planets.csv` and save it as `data/planets.csv`. In the bash Terminal, run `ls data`.
+
+CP/CR.
+
+```{r}
+#| label: global-summaries-and-split-apply-combine-by-method-1
+#| echo: false
+learnr2::question(
+  "Download planets.csv from https://github.com/learnr2-tutorials/vanderplas.handbook/raw/refs/heads/main/inst/tutorials/aggregation-and-grouping/data/planets.csv and save it as data/planets.csv. In the bash Terminal, run ls data. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+aggregation-and-grouping $ ls data
+planets.csv
+```
+
+###
+
+`planets.csv` contains `1,035` confirmed exoplanet records compiled from the [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/) through `2014`.
+
+### Exercise 2
+
+Add a new Python code chunk to `work.qmd` that reads `data/planets.csv` with **pandas**, prints its shape and missing-value count per column, and displays its first five rows. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: global-summaries-and-split-apply-combine-by-method-2
+#| echo: false
+learnr2::question(
+  "Add a new Python code chunk to work.qmd that reads data/planets.csv with pandas, prints its shape and missing-value count per column, and displays its first five rows. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: global-summaries-and-split-apply-combine-by-method-2-answer
+#| echo: true
+planets = pd.read_csv("data/planets.csv")
+print("Shape:", planets.shape)
+print("Missing values:\n" + planets.isna().sum().to_string())
+planets.head(5)
+```
+
+###
+
+Every row records `method`, `number`, and `year` without gaps, whereas `mass` is missing in `522` of the `1,035` rows, `distance` in `227`, and `orbital_period` in `43`.
+
+### Exercise 3
+
+Check what happens when you call `dropna()` before summarizing. Replace the code in that working chunk to print the `method` counts remaining inside `planets.dropna()` and display a two-row DataFrame comparing `planets` against `planets.dropna()` on row count, valid `orbital_period` count, median `orbital_period` in days (`2` decimal places), and median `year`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: global-summaries-and-split-apply-combine-by-method-3
+#| echo: false
+learnr2::question(
+  "Check what happens when you call dropna() before summarizing. Replace the code in that working chunk to print the method counts remaining inside planets.dropna() and display a two-row DataFrame comparing planets against planets.dropna() on row count, valid orbital_period count, median orbital_period in days (2 decimal places), and median year. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: global-summaries-and-split-apply-combine-by-method-3-answer
+#| echo: true
+planets = pd.read_csv("data/planets.csv")
+print("Methods in dropna():", planets.dropna()["method"].value_counts().to_dict())
+pd.DataFrame({
+    "dataset": ["All planets", "planets.dropna()"],
+    "rows": [len(planets), len(planets.dropna())],
+    "valid_periods": [int(planets["orbital_period"].count()), int(planets.dropna()["orbital_period"].count())],
+    "median_period_d": [round(float(planets["orbital_period"].median()), 2), round(float(planets.dropna()["orbital_period"].median()), 2)],
+    "median_year": [int(planets["year"].median()), int(planets.dropna()["year"].median())]
+})
+```
+
+###
+
+Calling `planets.dropna()` discards `537` rows and leaves `497` `Radial Velocity` planets alongside just `1` `Transit` planet, inflating the median orbital period nearly ninefold from `39.98` days (`n = 992`) to `357.00` days (`n = 498`)! Because **pandas** aggregations skip `NaN` entries within each column automatically, summarizing `planets` directly preserves all `992` measured periods.
+
+### Exercise 4
+
+The next level of data summarization is the `groupby` operation, which allows you to quickly and efficiently compute aggregates on subsets of data. Replace the code in the working chunk to group `planets` by `method`, print the class name of that `GroupBy` object, and iterate over its `(method, group)` pairs to display a DataFrame with each method's row count and earliest discovery year sorted by row count descending. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: global-summaries-and-split-apply-combine-by-method-4
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to group planets by method, print the class name of that GroupBy object, and iterate over its (method, group) pairs to display a DataFrame with each method's row count and earliest discovery year sorted by row count descending. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: global-summaries-and-split-apply-combine-by-method-4-answer
+#| echo: true
+planets = pd.read_csv("data/planets.csv")
+gb = planets.groupby("method")
+print("GroupBy type:", type(gb).__name__)
+rows = [
+    {"method": method, "rows": group.shape[0], "first_year": int(group["year"].min())}
+    for method, group in gb
+]
+pd.DataFrame(rows).sort_values("rows", ascending=False)
+```
+
+###
+
+Calling `planets.groupby("method")` creates a `DataFrameGroupBy` view that defers computation until an action is requested. This "lazy evaluation" approach means that common aggregates can be implemented efficiently in a way that is almost transparent to the user.
+
+### Exercise 5
+
+Instead of looping manually in Python, index columns directly on the `GroupBy` object. Replace the code in the working chunk to group `planets` by `method` and display a summary DataFrame sorted by discovery count descending with total rows (`discoveries`), non-missing `orbital_period` count (`valid_periods`), and median `orbital_period` in days (`median_days`, rounded to `2` decimal places). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: global-summaries-and-split-apply-combine-by-method-5
+#| echo: false
+learnr2::question(
+  "Instead of looping manually in Python, index columns directly on the GroupBy object. Replace the code in the working chunk to group planets by method and display a summary DataFrame sorted by discovery count descending with total rows (discoveries), non-missing orbital_period count (valid_periods), and median orbital_period in days (median_days, rounded to 2 decimal places). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: global-summaries-and-split-apply-combine-by-method-5-answer
+#| echo: true
+planets = pd.read_csv("data/planets.csv")
+(
+    planets.groupby("method", as_index=False)
+    .agg(
+        discoveries=("method", "size"),
+        valid_periods=("orbital_period", "count"),
+        median_days=("orbital_period", lambda s: round(float(s.median()), 2)),
+    )
+    .sort_values("discoveries", ascending=False)
+)
+```
+
+###
+
+This gives an idea of the general scale of orbital periods (in days) that each method is sensitive to. `Transit` favors tight orbits with a `5.71`-day median (`397` rows), `Radial Velocity` centers near one Earth year at `360.20` days (`553` rows), and `Imaging` probes distant orbits with a `27,500.00`-day median across `12` measured periods out of `38` discoveries.
+
+### Exercise 6
+
+Look at the ten-row detection method summary table on your rendered page. Describe what this table shows.
+
+```{r}
+#| label: global-summaries-and-split-apply-combine-by-method-6
+#| echo: false
+learnr2::question(
+  "Look at the ten-row detection method summary table on your rendered page. Describe what this table shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This table summarizes all `10` exoplanet detection methods by total discoveries, measured orbital periods, and median orbital period in days. `Radial Velocity` (`553` planets, median `360.20` days) and `Transit` (`397` planets, median `5.71` days) dominate total counts, whereas `Imaging` (`38` planets) and `Microlensing` (`23` planets) detect much longer multi-year orbits with many missing period measurements.
+
+###
+
+The name "group by" comes from a command in the SQL database language, but it is perhaps more illuminative to think of it in the terms first coined by Hadley Wickham of Rstats fame: *split, apply, combine*.
+
+### Exercise 7
+
+Now check why `planets.dropna()` wiped out almost every non-`Radial Velocity` discovery in Exercise 3. Replace the code in the working chunk to keep the six methods with at least `5` discoveries and display each method's discovery count, percentage of rows with a non-missing `mass` (`1` decimal place), and median stellar `distance` in parsecs (`2` decimal places), sorted by discovery count descending. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: global-summaries-and-split-apply-combine-by-method-7
+#| echo: false
+learnr2::question(
+  "Now check why planets.dropna() wiped out almost every non-Radial Velocity discovery in Exercise 3. Replace the code in the working chunk to keep the six methods with at least 5 discoveries and display each method's discovery count, percentage of rows with a non-missing mass (1 decimal place), and median stellar distance in parsecs (2 decimal places), sorted by discovery count descending. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: global-summaries-and-split-apply-combine-by-method-7-answer
+#| echo: true
+planets = pd.read_csv("data/planets.csv")
+(
+    planets.groupby("method")
+    .filter(lambda g: len(g) >= 5)
+    .groupby("method", as_index=False)
+    .agg(
+        discoveries=("method", "size"),
+        mass_pct=("mass", lambda s: round(float(s.notna().mean() * 100), 1)),
+        median_dist_pc=("distance", lambda s: round(float(s.median()), 2)),
+    )
+    .sort_values("discoveries", ascending=False)
+)
+```
+
+###
+
+`Radial Velocity` measures stellar Doppler wobble directly, giving `92.2%` mass coverage around nearby stars (median `40.45` parsecs). By contrast, `Transit` surveys faint stars more than eight times farther away (median `341.00` parsecs), where spectroscopic mass follow-up succeeded for only `0.3%` (`1` of `397`) of transiting worlds!
+
+### Exercise 8
+
+`GroupBy` also dispatches Series methods like `describe()` to every group automatically. Replace the code in the working chunk to run `describe()` on `year` grouped by `method`, keeping `count`, `min`, `50%`, `max`, and `std` rounded to `1` decimal place and sorted by earliest discovery year (`min`). Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: global-summaries-and-split-apply-combine-by-method-8
+#| echo: false
+learnr2::question(
+  "GroupBy also dispatches Series methods like describe() to every group automatically. Replace the code in the working chunk to run describe() on year grouped by method, keeping count, min, 50%, max, and std rounded to 1 decimal place and sorted by earliest discovery year (min). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: global-summaries-and-split-apply-combine-by-method-8-answer
+#| echo: true
+planets = pd.read_csv("data/planets.csv")
+(
+    planets.groupby("method")["year"]
+    .describe()[["count", "min", "50%", "max", "std"]]
+    .round(1)
+    .sort_values("min")
+)
+```
+
+###
+
+`Radial Velocity` goes back to `1989.0` (median `2009.0`), `Transit` clusters around a `2012.0` median after NASA's *Kepler* space telescope launched in `2009`, and `Orbital Brightness Modulation` and `Transit Timing Variations` begin only in `2011.0`. Notice `NaN` in `std` for `Pulsation Timing Variations`, where `count` equals `1.0` (`2007.0`) and sample standard deviation divides by `n - 1 = 0`.
+
+### Exercise 9
+
+Replace the code in the working chunk to draw a rough horizontal dot-size plot of all `10` detection methods ordered from shortest to longest median `orbital_period` on a logarithmic x-axis, scaling point area by discovery count. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: global-summaries-and-split-apply-combine-by-method-9
+#| echo: false
+learnr2::question(
+  "Replace the code in the working chunk to draw a rough horizontal dot-size plot of all 10 detection methods ordered from shortest to longest median orbital_period on a logarithmic x-axis, scaling point area by discovery count. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: global-summaries-and-split-apply-combine-by-method-9-answer
+#| echo: true
+#| fig-alt: "Horizontal logarithmic dot chart of median orbital period in days across 10 exoplanet detection methods with marker size scaled by discovery count, spanning from Orbital Brightness Modulation below 1 day to Imaging near 27,500 days."
+planets = pd.read_csv("data/planets.csv")
+summary = (
+    planets.groupby("method", as_index=False)
+    .agg(
+        discoveries=("method", "size"),
+        median_days=("orbital_period", "median"),
+    )
+    .sort_values("median_days", ascending=True)
+)
+
+fig, ax = plt.subplots(figsize=(7.2, 4.4))
+ax.scatter(summary["median_days"], summary["method"], s=summary["discoveries"] * 0.55 + 30)
+ax.set_xscale("log")
+ax.set_xlabel("Median Orbital Period (days)")
+ax.set_ylabel("Detection Method")
+plt.show()
+```
+
+###
+
+Plotting median orbital periods on a logarithmic axis separates five orders of magnitude cleanly, from sub-day `Orbital Brightness Modulation` (`0.34` days) up to multi-decade `Imaging` (`27,500.00` days).
+
+### Exercise 10
+
+Polish the graphic in that working chunk for publication: append `(n=...)` discovery counts to the method labels, add a dashed vertical reference line at Earth's `365.25`-day orbit, include a Title-Case title, a concise subtitle stating the `Transit` (`5.71` d) versus `Radial Velocity` (`360.20` d) contrast, human-readable axis labels with units, a bottom `Source:` caption noting `992` measured periods across `1,035` rows, a subtle grid, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: global-summaries-and-split-apply-combine-by-method-10
+#| echo: false
+learnr2::question(
+  "Polish the graphic in that working chunk for publication: append (n=...) discovery counts to the method labels, add a dashed vertical reference line at Earth's 365.25-day orbit, include a Title-Case title, a concise subtitle stating the Transit (5.71 d) versus Radial Velocity (360.20 d) contrast, human-readable axis labels with units, a bottom Source: caption noting 992 measured periods across 1,035 rows, a subtle grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: global-summaries-and-split-apply-combine-by-method-10-answer
+#| echo: true
+#| fig-alt: "Polished horizontal dot-size chart of median orbital period in days on a log scale for 10 exoplanet detection methods with discovery counts in each label and a dashed line at Earth's 365.25-day orbit, showing Transit clustered at 5.71 days (n=397) and Radial Velocity near 1 year at 360.20 days (n=553)."
+planets = pd.read_csv("data/planets.csv")
+summary = (
+    planets.groupby("method", as_index=False)
+    .agg(
+        discoveries=("method", "size"),
+        median_days=("orbital_period", "median"),
+    )
+    .sort_values("median_days", ascending=True)
+)
+
+fig, ax = plt.subplots(figsize=(7.6, 4.7))
+labels = [f"{m} (n={n})" for m, n in zip(summary["method"], summary["discoveries"])]
+sizes = summary["discoveries"] * 0.55 + 32
+ax.scatter(summary["median_days"], labels, s=sizes, color="#2b6cb0", alpha=0.85, edgecolor="white", linewidth=1.0, zorder=3)
+ax.axvline(365.25, color="#c0392b", linestyle="--", linewidth=1.5, label="Earth orbit (365.25 days)")
+ax.set_xscale("log")
+fig.suptitle("Median Orbital Period and Discovery Count by Method", fontsize=12.8, fontweight="bold", y=0.97)
+ax.set_title("Transit finds 5.71-day worlds (n=397), Radial Velocity 360.20-day worlds (n=553)", fontsize=9.2, color="#444444", loc="right", pad=8)
+ax.set_xlabel("Median Orbital Period (days, log scale)")
+ax.set_ylabel("Detection Method (with discovery count)")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, which="major", alpha=0.3)
+ax.legend(frameon=False, loc="upper left", fontsize=8.8)
+fig.text(0.01, 0.01, "Source: NASA Exoplanet Archive via Python Data Science Handbook planets.csv (992 measured periods across 1,035 rows)", fontsize=8.2, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.94])
+plt.show()
+```
+
+###
+
+Geometric bias drives the separation across methods. Star-dimming transits are far likelier when a planet skims close to its star (`5.71`-day median), whereas direct `Imaging` (`27,500.00`-day median, roughly `75` Earth years) requires wide angular separation from stellar glare.
+
+### Exercise 11
+
+Look at your finished method comparison graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: global-summaries-and-split-apply-combine-by-method-11
+#| echo: false
+learnr2::question(
+  "Look at your finished method comparison graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This horizontal dot-size chart plots median orbital period in days on a logarithmic horizontal axis for all `10` exoplanet detection methods, with marker area and y-axis labels showing total discoveries and a dashed reference line marking Earth's `365.25`-day orbit. `Transit` (`n = 397`, median `5.71` days) and `Radial Velocity` (`n = 553`, median `360.20` days) account for most discoveries, while `Microlensing` (`3,300.00` days) and `Imaging` (`27,500.00` days) sample much wider orbits.
+
+###
+
+Comparing group counts alongside group medians prevents rare niches like `Orbital Brightness Modulation` (`n = 3`) from carrying the same visual weight as `Radial Velocity` (`n = 553`).
+
+### Exercise 12
+
+Stage `work.qmd`, commit with the message below, and push to GitHub:
+
+```default
+Add exoplanet method orbital period comparison
+```
+
+In the bash Terminal, run `git log --oneline -3`.
+
+CP/CR.
+
+```{r}
+#| label: global-summaries-and-split-apply-combine-by-method-12
+#| echo: false
+learnr2::question(
+  "Stage work.qmd, commit with the message \"Add exoplanet method orbital period comparison\", and push to GitHub. In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+aggregation-and-grouping $ git log --oneline -3
+9e24c1a Add exoplanet method orbital period comparison
+4d80f23 Initial setup with work.qmd and .gitignore
+```
+
+###
+
+Recording a clean commit after Topic 1 locks in your first finished plot before you build multi-key decade aggregations in a second chunk.
+
+## Group operations and discoveries across decades
+
+Beyond single-statistic summaries, `GroupBy` supports multi-column `agg()` specifications, group-wise `filter()`, shape-preserving `transform()`, arbitrary `apply()` functions, and external split keys such as dictionaries and computed Series. This section applies each tool to `planets.csv`, resolves a subtle multiplicity trap in the `number` column, and charts how exoplanet detection shifted across decades.
+
+### Exercise 1
+
+Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that groups `planets` by `method` and uses `agg()` to compute minimum `orbital_period`, median `orbital_period`, maximum `mass`, and latest `year` simultaneously, rounded to `2` decimal places. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: group-operations-and-discoveries-across-decades-1
+#| echo: false
+learnr2::question(
+  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that groups planets by method and uses agg() to compute minimum orbital_period, median orbital_period, maximum mass, and latest year simultaneously, rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: group-operations-and-discoveries-across-decades-1-answer
+#| echo: true
+planets = pd.read_csv("data/planets.csv")
+(
+    planets.groupby("method")
+    .agg(
+        min_days=("orbital_period", "min"),
+        median_days=("orbital_period", "median"),
+        max_mass=("mass", "max"),
+        latest_year=("year", "max"),
+    )
+    .round(2)
+)
+```
+
+###
+
+Named aggregation tuples inside `agg()` map distinct columns to tailored summary functions in one pass and produce flat, readable column headers. Notice that seven of the `10` methods have `NaN` for `max_mass` because none of their discovered planets carry a Doppler mass measurement in this archive.
+
+### Exercise 2
+
+A filtering operation allows you to drop data based on the group properties. Replace the code in this second chunk to use grouped `filter()` to retain only rows from detection methods with at least `20` total discoveries, printing the filtered shape and a DataFrame of remaining per-method counts. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: group-operations-and-discoveries-across-decades-2
+#| echo: false
+learnr2::question(
+  "Replace the code in this second chunk to use grouped filter() to retain only rows from detection methods with at least 20 total discoveries, printing the filtered shape and a DataFrame of remaining per-method counts. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: group-operations-and-discoveries-across-decades-2-answer
+#| echo: true
+planets = pd.read_csv("data/planets.csv")
+major = planets.groupby("method").filter(lambda g: len(g) >= 20)
+print("Filtered shape:", major.shape)
+major["method"].value_counts().rename_axis("method").reset_index(name="discoveries")
+```
+
+###
+
+Grouped `filter()` evaluates a predicate returning `True` or `False` per group and keeps individual rows from passing groups intact, retaining `1,011` of the `1,035` rows (`97.7%`) across `Radial Velocity`, `Transit`, `Imaging`, and `Microlensing`.
+
+### Exercise 3
+
+While aggregation must return a reduced version of the data, transformation can return some transformed version of the full data to recombine. Replace the code in that chunk to drop the `43` rows missing `orbital_period`, use grouped `transform()` to compute each planet's method-specific median period (`method_med_d`) and within-method ratio `orbital_period / method_med_d` (`period_ratio`, rounded to `1` decimal place), and print the table shape alongside the five rows with the largest `period_ratio`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: group-operations-and-discoveries-across-decades-3
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk to drop the 43 rows missing orbital_period, use grouped transform() to compute each planet's method-specific median period (method_med_d) and within-method ratio orbital_period / method_med_d (period_ratio, rounded to 1 decimal place), and print the table shape alongside the five rows with the largest period_ratio. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: group-operations-and-discoveries-across-decades-3-answer
+#| echo: true
+planets = pd.read_csv("data/planets.csv")
+valid_p = planets.dropna(subset=["orbital_period"]).copy()
+valid_p["method_med_d"] = valid_p.groupby("method")["orbital_period"].transform("median").round(2)
+valid_p["period_ratio"] = (valid_p["orbital_period"] / valid_p["method_med_d"]).round(1)
+print("Transformed shape:", valid_p.shape)
+valid_p.nlargest(5, "period_ratio")[["method", "orbital_period", "method_med_d", "period_ratio", "year"]]
+```
+
+###
+
+Because `transform()` returns a Series aligned row for row with its `992`-row input, you can standardize or compare each observation against its own group baseline without a separate merge. Row `944` (`Pulsar Timing`, `2003`, PSR B1620-26 b) orbits in `36,525.0` days (roughly `100` years), or `548.9` times the `66.54`-day `Pulsar Timing` median!
+
+### Exercise 4
+
+In your own words, explain how grouped `filter()` and grouped `transform()` differ in the rows they return.
+
+```{r}
+#| label: group-operations-and-discoveries-across-decades-4
+#| echo: false
+learnr2::question(
+  "In your own words, explain how grouped filter() and grouped transform() differ in the rows they return.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+Grouped `filter()` keeps or drops entire groups based on a group-level condition, returning fewer rows when some groups fail the test. Grouped `transform()` keeps the exact same row count and index as its input, broadcasting or computing a group-relative value for every row.
+
+###
+
+Together with `agg()`, which collapses each group into a single summary row, `filter()` and `transform()` cover the three structured group patterns in **pandas** before you reach for general-purpose `apply()`.
+
+### Exercise 5
+
+Use `apply()` when a custom calculation combines multiple columns inside each group. Replace the code in that chunk to apply a custom function across `planets.groupby("method")` returning each method's row count (`discoveries`), sum of the `number` column (`number_sum`), percentage of rows with `number > 1` (`multi_pct`, `1` decimal place), and maximum `number` (`max_number`), sorted by `discoveries` descending. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: group-operations-and-discoveries-across-decades-5
+#| echo: false
+learnr2::question(
+  "Use apply() when a custom calculation combines multiple columns inside each group. Replace the code in that chunk to apply a custom function across planets.groupby(\"method\") returning each method's row count (discoveries), sum of the number column (number_sum), percentage of rows with number > 1 (multi_pct, 1 decimal place), and maximum number (max_number), sorted by discoveries descending. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: group-operations-and-discoveries-across-decades-5-answer
+#| echo: true
+planets = pd.read_csv("data/planets.csv")
+
+def summarize_systems(g):
+    return pd.Series({
+        "discoveries": int(len(g)),
+        "number_sum": int(g["number"].sum()),
+        "multi_pct": round(float((g["number"] > 1).mean() * 100), 1),
+        "max_number": int(g["number"].max()),
+    })
+
+planets.groupby("method").apply(summarize_systems).sort_values("discoveries", ascending=False)
+```
+
+###
+
+Look closely at `discoveries` versus `number_sum`: `Radial Velocity` has `553` rows yet `number_sum` equals `952`, and `Transit` has `397` rows yet `number_sum` equals `776`! Meanwhile, `100.0%` of `Transit Timing Variations` discoveries occur in multi-planet systems (`number > 1`), because gravitational timing shifts require a second planet tugging on the transiting world.
+
+### Exercise 6
+
+Inspect why `number_sum` exceeds `discoveries`. Replace the code in that chunk to print the total row count of `planets` alongside `planets["number"].sum()`, and display all rows where `number == 7`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: group-operations-and-discoveries-across-decades-6
+#| echo: false
+learnr2::question(
+  "Inspect why number_sum exceeds discoveries. Replace the code in that chunk to print the total row count of planets alongside planets[\"number\"].sum(), and display all rows where number == 7. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: group-operations-and-discoveries-across-decades-6-answer
+#| echo: true
+planets = pd.read_csv("data/planets.csv")
+print("Total rows:", len(planets), "| Sum of number:", int(planets["number"].sum()))
+planets[planets["number"] == 7]
+```
+
+###
+
+Each row in `planets.csv` is already a single exoplanet, while `number` records how many total planets inhabit that host star system! For the seven-planet Kepler-90 system discovered in `2013` (`distance = 780.0` parsecs), all `7` rows repeat `number = 7`, so summing `number` counts that system as `49` (`7 * 7`) and inflates the `1,035`-planet catalog to `1,848`.
+
+### Exercise 7
+
+`groupby()` can also split an indexed DataFrame using a Python dictionary that maps index labels to broader categories. Replace the code in that chunk to set `method` as the index of `planets`, map the `10` methods into four physical detection families (`"Doppler & Astrometry"`, `"Transit & Eclipse"`, `"Direct & Lensing"`, and `"Stellar & Pulsar Timing"`), and display each family's discovery count, median `orbital_period` in days, and median `distance` in parsecs (`2` decimal places) sorted by discoveries descending. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: group-operations-and-discoveries-across-decades-7
+#| echo: false
+learnr2::question(
+  "groupby() can also split an indexed DataFrame using a Python dictionary that maps index labels to broader categories. Replace the code in that chunk to set method as the index of planets, map the 10 methods into four physical detection families (\"Doppler & Astrometry\", \"Transit & Eclipse\", \"Direct & Lensing\", and \"Stellar & Pulsar Timing\"), and display each family's discovery count, median orbital_period in days, and median distance in parsecs (2 decimal places) sorted by discoveries descending. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: group-operations-and-discoveries-across-decades-7-answer
+#| echo: true
+planets = pd.read_csv("data/planets.csv")
+family_map = {
+    "Radial Velocity": "Doppler & Astrometry",
+    "Astrometry": "Doppler & Astrometry",
+    "Transit": "Transit & Eclipse",
+    "Eclipse Timing Variations": "Transit & Eclipse",
+    "Transit Timing Variations": "Transit & Eclipse",
+    "Orbital Brightness Modulation": "Transit & Eclipse",
+    "Imaging": "Direct & Lensing",
+    "Microlensing": "Direct & Lensing",
+    "Pulsar Timing": "Stellar & Pulsar Timing",
+    "Pulsation Timing Variations": "Stellar & Pulsar Timing",
+}
+fam = (
+    planets.set_index("method")
+    .groupby(family_map)
+    .agg(
+        discoveries=("year", "size"),
+        median_days=("orbital_period", "median"),
+        median_dist_pc=("distance", "median"),
+    )
+    .round(2)
+    .sort_values("discoveries", ascending=False)
+)
+fam.index.name = "family"
+fam
+```
+
+###
+
+Passing a dictionary directly to `groupby()` consolidates rare index labels without mutating the underlying DataFrame, contrasting nearby `"Doppler & Astrometry"` worlds (`555` discoveries, median `39.94` pc) with distant `"Transit & Eclipse"` (`413` discoveries, median `343.00` pc) and wide-orbit `"Direct & Lensing"` (`61` discoveries, median `7,336.50` days).
+
+### Exercise 8
+
+Now reproduce the chapter's multi-key grouping example by combining a column name with a computed Series. Replace the code in that chunk to compute a `decade` string Series (`"1980s"`, `"1990s"`, `"2000s"`, `"2010s"`) from `year`, group `planets` by `["method", decade]`, sum `number`, and reshape the result into a `10` by `4` integer table using `unstack()` and `fillna(0)`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: group-operations-and-discoveries-across-decades-8
+#| echo: false
+learnr2::question(
+  "Now reproduce the chapter's multi-key grouping example by combining a column name with a computed Series. Replace the code in that chunk to compute a decade string Series (\"1980s\", \"1990s\", \"2000s\", \"2010s\") from year, group planets by [\"method\", decade], sum number, and reshape the result into a 10 by 4 integer table using unstack() and fillna(0). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: group-operations-and-discoveries-across-decades-8-answer
+#| echo: true
+planets = pd.read_csv("data/planets.csv")
+decade = (10 * (planets["year"] // 10)).astype(str) + "s"
+decade.name = "decade"
+planets.groupby(["method", decade])["number"].sum().unstack().fillna(0).astype(int)
+```
+
+###
+
+Grouping on `["method", decade]` produces a two-level MultiIndex Series, `unstack()` pivots `decade` into four columns, and `fillna(0)` replaces missing method-decade cells with `0`. Because this reproduces the chapter's `["number"].sum()`, multi-planet systems inflate the `2010s` `Transit` cell to `712` even though `Transit` has only `397` rows in total!
+
+### Exercise 9
+
+Fix that multiplicity overcount before plotting. Replace the code in the working chunk to count actual planet rows per `["method", decade]` with `count()`, `unstack()`, and `fillna(0)` as integers, printing the per-decade column sums alongside the `10` by `4` discovery count table. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: group-operations-and-discoveries-across-decades-9
+#| echo: false
+learnr2::question(
+  "Fix that multiplicity overcount before plotting. Replace the code in the working chunk to count actual planet rows per [\"method\", decade] with count(), unstack(), and fillna(0) as integers, printing the per-decade column sums alongside the 10 by 4 discovery count table. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: group-operations-and-discoveries-across-decades-9-answer
+#| echo: true
+planets = pd.read_csv("data/planets.csv")
+decade = (10 * (planets["year"] // 10)).astype(str) + "s"
+decade.name = "decade"
+cnt_decade = planets.groupby(["method", decade])["number"].count().unstack().fillna(0).astype(int)
+print("Decade row totals:", cnt_decade.sum().to_dict())
+cnt_decade
+```
+
+###
+
+True discovery counts sum to exactly `1,035` planets: `1` in the `1980s` (`1989`), `31` in the `1990s`, `406` in the `2000s`, and `597` in the first five years of the `2010s` (`2010`–`2014`), where `Transit` (`335`) surpassed `Radial Velocity` (`215`).
+
+### Exercise 10
+
+Collapse the six methods with fewer than `20` discoveries into `"Other (6 methods)"` in the working chunk and draw a rough stacked bar chart of confirmed exoplanet discoveries across the four decades (`1980s`, `1990s`, `2000s`, `2010s`) for `"Radial Velocity"`, `"Transit"`, `"Imaging"`, `"Microlensing"`, and `"Other (6 methods)"`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: group-operations-and-discoveries-across-decades-10
+#| echo: false
+learnr2::question(
+  "Collapse the six methods with fewer than 20 discoveries into \"Other (6 methods)\" in the working chunk and draw a rough stacked bar chart of confirmed exoplanet discoveries across the four decades (1980s, 1990s, 2000s, 2010s) for \"Radial Velocity\", \"Transit\", \"Imaging\", \"Microlensing\", and \"Other (6 methods)\". Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: group-operations-and-discoveries-across-decades-10-answer
+#| echo: true
+#| fig-alt: "Stacked bar chart of exoplanet discoveries across the 1980s, 1990s, 2000s, and 2010s by detection method group, showing rapid growth from 1 discovery in the 1980s to 597 in 2010 through 2014 led by Transit and Radial Velocity."
+planets = pd.read_csv("data/planets.csv")
+decade = (10 * (planets["year"] // 10)).astype(str) + "s"
+top_methods = ["Radial Velocity", "Transit", "Imaging", "Microlensing"]
+method_grp = planets["method"].where(planets["method"].isin(top_methods), "Other (6 methods)")
+order = ["Radial Velocity", "Transit", "Imaging", "Microlensing", "Other (6 methods)"]
+dec_counts = (
+    planets.assign(method_group=method_grp, decade=decade)
+    .groupby(["decade", "method_group"])["number"]
+    .count()
+    .unstack()
+    .fillna(0)[order]
+)
+
+fig, ax = plt.subplots(figsize=(7.2, 4.4))
+bottom = np.zeros(len(dec_counts))
+for col in dec_counts.columns:
+    vals = dec_counts[col].to_numpy()
+    ax.bar(dec_counts.index, vals, bottom=bottom, label=col)
+    bottom += vals
+ax.set_xlabel("Decade")
+ax.set_ylabel("Discovered Exoplanets")
+ax.legend()
+plt.show()
+```
+
+###
+
+Consolidating six rare methods (`24` planets combined) into `"Other (6 methods)"` keeps the legend compact so the dramatic handoff from `Radial Velocity` in the `2000s` to `Transit` in the `2010s` stands out immediately.
+
+### Exercise 11
+
+Improve the stacked bar chart in that working chunk into a finished graphic: add total count labels above each decade bar (`1`, `31`, `406`, `597`), a Title-Case title, a subtitle stating how `Transit` (`335`) overtook `Radial Velocity` (`215`) in `2010`–`2014`, human-readable axis labels noting that `2010s` covers `2010`–`2014`, a bottom `Source:` caption (`n = 1,035`, `1989`–`2014`), subtle horizontal grid lines, and hidden top and right spines. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: group-operations-and-discoveries-across-decades-11
+#| echo: false
+learnr2::question(
+  "Improve the stacked bar chart in that working chunk into a finished graphic: add total count labels above each decade bar (1, 31, 406, 597), a Title-Case title, a subtitle stating how Transit (335) overtook Radial Velocity (215) in 2010-2014, human-readable axis labels noting that 2010s covers 2010-2014, a bottom Source: caption (n = 1,035, 1989-2014), subtle horizontal grid lines, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{python}
+#| label: group-operations-and-discoveries-across-decades-11-answer
+#| echo: true
+#| fig-alt: "Polished stacked bar chart of 1,035 confirmed exoplanet discoveries by decade from the 1980s through 2010-2014 across five detection method groups, showing totals rising from 1 and 31 to 406 in the 2000s and 597 in 2010-2014 as Transit surged to 335 discoveries ahead of Radial Velocity at 215."
+planets = pd.read_csv("data/planets.csv")
+decade = (10 * (planets["year"] // 10)).astype(str) + "s"
+top_methods = ["Radial Velocity", "Transit", "Imaging", "Microlensing"]
+method_grp = planets["method"].where(planets["method"].isin(top_methods), "Other (6 methods)")
+order = ["Radial Velocity", "Transit", "Imaging", "Microlensing", "Other (6 methods)"]
+dec_counts = (
+    planets.assign(method_group=method_grp, decade=decade)
+    .groupby(["decade", "method_group"])["number"]
+    .count()
+    .unstack()
+    .fillna(0)[order]
+)
+
+fig, ax = plt.subplots(figsize=(7.4, 4.6))
+colors = ["#2b6cb0", "#dd6b20", "#2f855a", "#805ad5", "#718096"]
+bottom = np.zeros(len(dec_counts))
+for col, color in zip(dec_counts.columns, colors):
+    vals = dec_counts[col].to_numpy()
+    ax.bar(dec_counts.index, vals, bottom=bottom, label=col, color=color, width=0.58, edgecolor="white", linewidth=0.6)
+    bottom += vals
+for idx, total in enumerate(bottom):
+    ax.text(idx, total + 12, f"{int(total)}", ha="center", va="bottom", fontsize=9, color="#333333")
+ax.set_ylim(0, 680)
+fig.suptitle("Exoplanet Discoveries by Decade and Detection Method", fontsize=13, fontweight="bold", y=0.97)
+ax.set_title("Transit surged to 335 of 597 discoveries in 2010–2014, overtaking Radial Velocity (215)", fontsize=9.5, color="#444444", pad=8)
+ax.set_xlabel("Discovery Decade (2010s covers 2010–2014)")
+ax.set_ylabel("Confirmed Exoplanets Discovered")
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(True, axis="y", alpha=0.3)
+ax.legend(frameon=False, loc="upper left", fontsize=8.8)
+fig.text(0.01, 0.01, "Source: NASA Exoplanet Archive via Python Data Science Handbook planets.csv (n = 1,035, 1989–2014)", fontsize=8.5, color="#555555")
+fig.tight_layout(rect=[0, 0.04, 1, 0.94])
+plt.show()
+```
+
+###
+
+Even though the `"2010s"` bar spans just five calendar years (`2010`–`2014`), its `597` discoveries already exceed the entire `2000s` (`406`) thanks to space-based transit photometry from NASA's *Kepler* mission.
+
+### Exercise 12
+
+Look at your finished exoplanet discoveries by decade graphic in `work.html`. Describe what this graphic shows.
+
+```{r}
+#| label: group-operations-and-discoveries-across-decades-12
+#| echo: false
+learnr2::question(
+  "Look at your finished exoplanet discoveries by decade graphic in work.html. Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+This stacked bar chart displays confirmed exoplanet discoveries across four decades from `1989` through `2014`, broken down into `Radial Velocity`, `Transit`, `Imaging`, `Microlensing`, and six minor methods. Total discoveries climb from `1` in the `1980s` and `31` in the `1990s` to `406` in the `2000s` and `597` in `2010`–`2014`, with `Transit` jumping from `62` to `335` to overtake `Radial Velocity` (`215`).
+
+###
+
+Noting truncated time bins like `"2010s covers 2010–2014"` directly on the axis label prevents readers from mistaking a partial five-year window for a full ten-year decade.
+
+## Summary
+
+This tutorial covered [Aggregation and Grouping](https://jakevdp.github.io/PythonDataScienceHandbook/03.08-aggregation-and-grouping.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **pandas** summarizes columns and grouped subsets through split-apply-combine workflows, how grouped aggregation, filtering, transformation, and custom functions work alongside **NumPy**, and how **Matplotlib** visualizes exoplanet detection methods across orbital scales and decades.
+
+For further reading, consult the [pandas GroupBy User Guide](https://pandas.pydata.org/docs/user_guide/groupby.html) for complete details on named aggregations, window operations, and split-key specifications, and the [NASA Exoplanet Archive Documentation](https://exoplanetarchive.ipac.caltech.edu/docs/intro.html) for current planet catalogs beyond `2014`.
+
+Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
+
+### Exercise 1
+
+Render `work.qmd` one last time and inspect `work.html` in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub.
+
+Open your `aggregation-and-grouping` repo on GitHub, click `work.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render work.qmd one last time and inspect work.html in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub. Open your aggregation-and-grouping repo on GitHub, click work.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-username/aggregation-and-grouping/blob/main/work.qmd
+```
+
+###
+
+Linking directly to `work.qmd` on GitHub preserves the reproducible code behind every summary table and graphic.
+
+### Exercise 2
+
+Publish `work.qmd` to GitHub Pages by running this command in the bash Terminal:
+
+```bash
+quarto publish gh-pages work.qmd
+```
+
+Paste the published URL of your page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish work.qmd to GitHub Pages by running quarto publish gh-pages work.qmd in the bash Terminal. Paste the published URL of your page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-username.github.io/aggregation-and-grouping/work.html
+```
+
+###
+
+Publishing `work.qmd` shares your exoplanet split-apply-combine analysis as a standalone web page that anyone can read in a browser.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "aggregation-and-grouping")
+```
