@@ -203,8 +203,9 @@ Appendix):
   benchmarks so every topic ends on an informative finished graphic.
   Datasets that the book downloads dynamically via
   `seaborn.load_dataset()`, `fetch_20newsgroups()`,
-  `fetch_lfw_people()`, or external URLs are replaced with offline
-  CSV/JSON extracts shipped in `data/` or bundled offline datasets in
-  **Scikit-Learn** (`load_digits()`, `load_iris()`, `load_wine()`,
-  `load_breast_cancer()`) and **scikit-image** (`skimage.data`), so no
-  tutorial makes network calls at render time.
+  `fetch_lfw_people()`, `fetch_openml()`, or external URLs are replaced
+  with offline CSV/JSON extracts shipped in `data/` or bundled offline
+  datasets in **Scikit-Learn** (`load_digits()`, `load_iris()`,
+  `load_wine()`, `load_breast_cancer()`) and **scikit-image**
+  (`skimage.data`, including `lfw_subset()`), so no tutorial makes
+  network calls at render time.
