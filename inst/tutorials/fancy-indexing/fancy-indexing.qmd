@@ -37,7 +37,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [Fancy Indexing](https://jakevdp.github.io/PythonDataScienceHandbook/02.07-fancy-indexing.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[NumPy](https://numpy.org/doc/stable/)** selects and reshapes subsets with integer index arrays, how random row subsampling partitions **[pandas](https://pandas.pydata.org/docs/)** tables and coordinate matrices for **[Matplotlib](https://matplotlib.org/stable/)** scatter plots, and how unbuffered universal-function updates build fast custom histograms without dropping duplicate indices. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+This tutorial covers [Fancy Indexing](https://jakevdp.github.io/PythonDataScienceHandbook/02.07-fancy-indexing.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will use **[NumPy](https://numpy.org/doc/stable/)** index arrays to select and change many elements at once, with **[pandas](https://pandas.pydata.org/docs/)** for tables and **[Matplotlib](https://matplotlib.org/stable/)** for plots. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -75,7 +75,7 @@ work_files
 
 ###
 
-Fancy indexing is conceptually simple: it means passing an array of indices to access multiple array elements at once. Keeping `work_files` in `.gitignore` leaves Quarto's generated HTML assets out of Git history while you build `work.qmd`.
+Fancy indexing is conceptually simple: it means passing an array of indices to access multiple array elements at once.
 
 ### Exercise 2
 
@@ -104,15 +104,15 @@ import matplotlib.pyplot as plt
 
 ###
 
-Loading **NumPy**, **pandas**, and **Matplotlib** in a single setup chunk makes vectorized array indexing, formatted summary tables, and plotting available throughout `work.qmd`.
+**NumPy** holds the arrays that fancy indexing works on, **pandas** turns results into labeled tables, and **Matplotlib** draws the plots. `perf_counter()` is a clock for timing code.
 
 ## Vectorized selection and random subsampling
 
-Passing integer arrays inside square brackets gathers arbitrary positions in one compiled step and shapes the output to match the index arrays rather than the source buffer. This section explores one-dimensional and multidimensional index broadcasting, compares slice views against fancy-indexed copies, and draws a reproducible random subsample without replacement from a correlated bivariate normal cloud.
+An array of positions inside square brackets selects many elements in one step. This section uses that idea to pick elements, rows, and a random subsample of points.
 
 ### Exercise 1
 
-Add a new Python code chunk to `work.qmd` that initializes a random generator with seed `1701`, draws `10` random integers on `[0, 100)` into `x`, indexes `x` with the `2` by `2` array `[[3, 7], [4, 5]]`, and prints `x`, both shapes, and the `2` by `2` result as a DataFrame. Render.
+Add a new Python chunk that draws 10 random integers below 100 into `x`, with seed 1701. Index `x` with the 2 by 2 index array `[[3, 7], [4, 5]]`, and show the result as a table. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -120,7 +120,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: vectorized-selection-and-random-subsampling-1
 #| echo: false
 learnr2::question(
-  "Add a new Python code chunk to work.qmd that initializes a random generator with seed 1701, draws 10 random integers on [0, 100) into x, indexes x with the 2 by 2 array [[3, 7], [4, 5]], and prints x, both shapes, and the 2 by 2 result as a DataFrame. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a new Python chunk that draws 10 random integers below 100 into x, with seed 1701. Index x with the 2 by 2 index array [[3, 7], [4, 5]], and show the result as a table. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -141,11 +141,11 @@ pd.DataFrame(x[ind], index=["Index row 0", "Index row 1"], columns=["Index col 0
 
 ###
 
-Even though `x` is a flat vector of length `10`, passing a `2` by `2` grid of integer offsets returns the `2` by `2` matrix `[[30, 15], [80, 67]]` whose layout mirrors `ind`.
+Although `x` is flat, a 2 by 2 index array returns a 2 by 2 result. The result takes the shape of the index array, not the shape of `x`.
 
 ### Exercise 2
 
-Replace the code in that working chunk to reshape `0` through `11` into a `3` by `4` matrix `X`, define `row = np.array([0, 1, 2])` and `col = np.array([2, 1, 3])`, print the paired selection `X[row, col]` with its shape, and display `X` as a labeled DataFrame. Render.
+Replace the code so that it reshapes 0 through 11 into a 3 by 4 matrix `X`. Select three elements at once by pairing the row positions `row = [0, 1, 2]` with the column positions `col = [2, 1, 3]`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -153,7 +153,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: vectorized-selection-and-random-subsampling-2
 #| echo: false
 learnr2::question(
-  "Replace the code in that working chunk to reshape 0 through 11 into a 3 by 4 matrix X, define row = np.array([0, 1, 2]) and col = np.array([2, 1, 3]), print the paired selection X[row, col] with its shape, and display X as a labeled DataFrame. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it reshapes 0 through 11 into a 3 by 4 matrix X. Select three elements at once by pairing the row positions row = [0, 1, 2] with the column positions col = [2, 1, 3]. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -173,11 +173,11 @@ pd.DataFrame(X, index=["Row 0", "Row 1", "Row 2"], columns=["Col 0", "Col 1", "C
 
 ###
 
-Notice that the first value in the result is `X[0, 2]`, the second is `X[1, 1]`, and the third is `X[2, 3]`. Zipping two equal-length one-dimensional index arrays pulls `[2, 5, 11]` along those exact coordinate pairs rather than extracting a rectangular block.
+Notice that the first value in the result is `X[0, 2]`, the second is `X[1, 1]`, and the third is `X[2, 3]`. The two index arrays pair up element by element, so they pick three values, not a block.
 
 ### Exercise 3
 
-Replace the code in the working chunk so `row` is reshaped into a `3` by `1` column vector and combined with `col` (`[2, 1, 3]`) to extract a `3` by `3` grid from `X`, displaying its shape and labeled DataFrame. Render.
+Change the code so that `row` acts as a column, and combine it with `col` to pull a 3 by 3 grid out of `X`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -185,7 +185,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: vectorized-selection-and-random-subsampling-3
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk so row is reshaped into a 3 by 1 column vector and combined with col ([2, 1, 3]) to extract a 3 by 3 grid from X, displaying its shape and labeled DataFrame. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code so that row acts as a column, and combine it with col to pull a 3 by 3 grid out of X. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -206,17 +206,17 @@ pd.DataFrame(grid, index=["Row 0", "Row 1", "Row 2"], columns=["Col 2", "Col 1",
 
 ###
 
-It is always important to remember with fancy indexing that the return value reflects the *broadcasted shape of the indices*, rather than the shape of the array being indexed. Broadcasting `(3, 1)` against `(3,)` produces a `(3, 3)` coordinate grid that reorders columns `[2, 1, 3]` across all three rows at once.
+It is always important to remember with fancy indexing that the return value reflects the *broadcasted shape of the indices*, rather than the shape of the array being indexed. A column of 3 positions against a row of 3 positions broadcasts to a 3 by 3 grid.
 
 ### Exercise 4
 
-In your own words, explain what determines the shape of the output array when you apply fancy indexing in **NumPy**.
+In your own words, what determines the shape of the result of fancy indexing?
 
 ```{r}
 #| label: vectorized-selection-and-random-subsampling-4
 #| echo: false
 learnr2::question(
-  "In your own words, explain what determines the shape of the output array when you apply fancy indexing in NumPy.",
+  "In your own words, what determines the shape of the result of fancy indexing?",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -227,15 +227,15 @@ learnr2::question(
 
 ###
 
-Output dimensions come directly from broadcasting the integer index arrays together, completely independent of the target array's dimensions. Passing a `2` by `2` index matrix into a flat vector produces a `2` by `2` matrix, and broadcasting a `(3, 1)` row vector against a `(3,)` column vector produces a `3` by `3` matrix.
+The shape comes from the index arrays, broadcast together, not from the array being indexed. A 2 by 2 index array gives a 2 by 2 result, even from a flat vector.
 
 ###
 
-Keeping index broadcasting in mind prevents silent bug surprises when extracting diagonal entries (`X[row, col]`) versus rectangular submatrices (`X[row[:, None], col]`).
+The same `row` and `col` give three values when paired and a 3 by 3 grid when `row` is a column. Checking the shape of a result is a quick way to tell which one the AI wrote.
 
 ### Exercise 5
 
-Fancy indexing also mixes cleanly with scalar positions, slices, and Boolean masks. Replace the code in the working chunk to evaluate scalar-plus-fancy (`X[2, [2, 0, 1]]`), slice-plus-fancy (`X[1:, [2, 0, 1]]`), and column-vector-plus-mask (`X[row[:, np.newaxis], [True, False, True, False]]`) on `X`, printing a three-row DataFrame with each expression's output shape and nested list values. Render.
+Replace the code so that it combines the column positions `[2, 0, 1]` with row 2, and then with rows 1 onward. Also combine `row`, as a column, with the mask `[True, False, True, False]`. Show each result's shape and values in a table. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -243,7 +243,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: vectorized-selection-and-random-subsampling-5
 #| echo: false
 learnr2::question(
-  "Fancy indexing also mixes cleanly with scalar positions, slices, and Boolean masks. Replace the code in the working chunk to evaluate scalar-plus-fancy (X[2, [2, 0, 1]]), slice-plus-fancy (X[1:, [2, 0, 1]]), and column-vector-plus-mask (X[row[:, np.newaxis], [True, False, True, False]]) on X, printing a three-row DataFrame with each expression's output shape and nested list values. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it combines the column positions [2, 0, 1] with row 2, and then with rows 1 onward. Also combine row, as a column, with the mask [True, False, True, False]. Show each result's shape and values in a table. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -271,11 +271,11 @@ pd.DataFrame({
 
 ###
 
-All of these indexing options combined lead to a very flexible set of operations for efficiently accessing and modifying array values. Scalar index `2` drops the row dimension to leave `(3,)`, slice `1:` keeps `2` rows to form `(2, 3)`, and the four-element mask selects columns `0` and `2` to form `(3, 2)`.
+All of these indexing options combined lead to a very flexible set of operations for efficiently accessing and modifying array values. A single row index drops the row dimension, while a slice keeps it.
 
 ### Exercise 6
 
-Check an essential memory difference between standard slices and fancy indexing. Replace the code in the working chunk to take a slice `X_a[1:, :2]` on one fresh `3` by `4` matrix `X_a` and a fancy selection `X_b[1:, [0, 1]]` on a second fresh matrix `X_b`, overwrite element `[0, 0]` of each result with `99`, and print a two-row DataFrame showing `np.shares_memory()` and cell `[1, 0]` of the parent matrix afterward. Render.
+Replace the code so that it takes rows 1 onward and columns 0 and 1 of a fresh `X`, once with a slice and once with the list `[0, 1]`. Set the first element of each result to 99, and show which parent changed. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -283,7 +283,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: vectorized-selection-and-random-subsampling-6
 #| echo: false
 learnr2::question(
-  "Check an essential memory difference between standard slices and fancy indexing. Replace the code in the working chunk to take a slice X_a[1:, :2] on one fresh 3 by 4 matrix X_a and a fancy selection X_b[1:, [0, 1]] on a second fresh matrix X_b, overwrite element [0, 0] of each result with 99, and print a two-row DataFrame showing np.shares_memory() and cell [1, 0] of the parent matrix afterward. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it takes rows 1 onward and columns 0 and 1 of a fresh X, once with a slice and once with the list [0, 1]. Set the first element of each result to 99, and show which parent changed. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -313,11 +313,11 @@ pd.DataFrame({
 
 ###
 
-Because arbitrary index lists rarely have uniform memory strides, fancy indexing always allocates a fresh copy (`shares_memory` is `False`, leaving `X_b[1, 0]` at `4`), whereas slicing returns a strided view whose edit mutates `X_a[1, 0]` to `99`.
+A slice is a view of its parent, so editing it changed the parent to 99. Fancy indexing always returns a copy, so that parent kept its 4.
 
 ### Exercise 7
 
-Now generate the chapter's correlated two-dimensional point cloud. Replace the code in the working chunk to initialize a generator with seed `1701`, draw `100` observations `pts` from a bivariate normal distribution with mean `[0, 0]` and covariance `[[1, 2], [2, 5]]`, and print `pts.shape`, the sample correlation between the two coordinates, and a two-row summary DataFrame with each coordinate's mean, standard deviation, minimum, and maximum rounded to `2` decimal places. Render.
+Replace the code so that it draws 100 points `pts` from a two-dimensional normal distribution with mean `[0, 0]` and covariance `[[1, 2], [2, 5]]`, using seed 1701. Show the correlation of the two coordinates and a summary of each. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -325,7 +325,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: vectorized-selection-and-random-subsampling-7
 #| echo: false
 learnr2::question(
-  "Now generate the chapter's correlated two-dimensional point cloud. Replace the code in the working chunk to initialize a generator with seed 1701, draw 100 observations pts from a bivariate normal distribution with mean [0, 0] and covariance [[1, 2], [2, 5]], and print pts.shape, the sample correlation between the two coordinates, and a two-row summary DataFrame with each coordinate's mean, standard deviation, minimum, and maximum rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it draws 100 points pts from a two-dimensional normal distribution with mean [0, 0] and covariance [[1, 2], [2, 5]], using seed 1701. Show the correlation of the two coordinates and a summary of each. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -351,11 +351,11 @@ pd.DataFrame({
 
 ###
 
-One common use of fancy indexing is the selection of subsets of rows from a matrix. Across these `100` draws, `x2` has more than double the spread of `x1` (`2.38` vs. `1.04`) and a strong positive correlation of `0.88`, closely tracking the theoretical correlation $2 / \sqrt{1 \times 5} \approx 0.89$.
+One common use of fancy indexing is the selection of subsets of rows from a matrix. Here the second coordinate of `pts` spreads more than twice as widely as the first, and the two have a correlation of 0.88.
 
 ### Exercise 8
 
-See what goes wrong if you subsample rows *with* replacement by mistake. Replace the code in the working chunk to draw `pts` (`100` rows, seed `1701`) and then draw `20` row indices first with `replace=True` and next with `replace=False`, printing a two-row DataFrame comparing requested sample size (`20`), unique row indices, and duplicate draws. Render.
+Replace the code so that, after drawing `pts`, it picks 20 random row positions with replacement and then 20 without. Show how many positions in each set are unique. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -363,7 +363,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: vectorized-selection-and-random-subsampling-8
 #| echo: false
 learnr2::question(
-  "See what goes wrong if you subsample rows with replacement by mistake. Replace the code in the working chunk to draw pts (100 rows, seed 1701) and then draw 20 row indices first with replace=True and next with replace=False, printing a two-row DataFrame comparing requested sample size (20), unique row indices, and duplicate draws. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that, after drawing pts, it picks 20 random row positions with replacement and then 20 without. Show how many positions in each set are unique. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -388,11 +388,11 @@ pd.DataFrame({
 
 ###
 
-Sampling `20` indices from `100` with `replace=True` repeats row `40` twice (`19` unique rows and `1` duplicate), which would leak duplicate observations across a train/validation split unless `replace=False` enforces `20` distinct rows.
+With replacement, one row came up twice, leaving 19 unique rows. Sampling without replacement guarantees 20 distinct rows, which is what a subsample needs.
 
 ### Exercise 9
 
-Partition `pts` cleanly into `20` sampled points and `80` unsampled points. Replace the code in the working chunk to draw `pts` (`100` rows, seed `1701`), draw `indices = rng.choice(pts.shape[0], 20, replace=False)` immediately afterward, build a Boolean mask marking those `20` indices, and print a three-row DataFrame comparing row count, coordinate means, coordinate standard deviations, and correlation across all `100` rows, the `20` sampled rows, and the `80` remaining rows (rounded to `2` decimal places). Render.
+Replace the code so that, right after drawing `pts`, it picks 20 row positions `indices` without replacement. Split `pts` into those 20 rows and the other 80, and compare the means, spread, and correlation of all rows and each part. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -400,7 +400,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: vectorized-selection-and-random-subsampling-9
 #| echo: false
 learnr2::question(
-  "Partition pts cleanly into 20 sampled points and 80 unsampled points. Replace the code in the working chunk to draw pts (100 rows, seed 1701), draw indices = rng.choice(pts.shape[0], 20, replace=False) immediately afterward, build a Boolean mask marking those 20 indices, and print a three-row DataFrame comparing row count, coordinate means, coordinate standard deviations, and correlation across all 100 rows, the 20 sampled rows, and the 80 remaining rows (rounded to 2 decimal places). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that, right after drawing pts, it picks 20 row positions indices without replacement. Split pts into those 20 rows and the other 80, and compare the means, spread, and correlation of all rows and each part. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -430,11 +430,11 @@ pd.DataFrame({
 
 ###
 
-Converting the `20` integer indices into a Boolean mask splits the `100` rows into two disjoint subsets (`20` and `80` points) that both preserve the `0.88` bivariate correlation.
+A Boolean mask built from `indices` picks the 20 sampled rows, and its opposite picks the other 80. No row lands in both parts.
 
 ### Exercise 10
 
-Replace the code in the working chunk to draw a rough scatter plot of all `100` points in `pts` (`seed=1701`) and overplot large open circles around the `20` fancy-indexed points `pts[indices]`. Render.
+Replace the code so that it makes a scatter plot of all the points in `pts` and circles the 20 points in `pts[indices]`. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -442,7 +442,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: vectorized-selection-and-random-subsampling-10
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough scatter plot of all 100 points in pts (seed=1701) and overplot large open circles around the 20 fancy-indexed points pts[indices]. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code so that it makes a scatter plot of all the points in pts and circles the 20 points in pts[indices]. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -469,11 +469,11 @@ plt.show()
 
 ###
 
-Overplotting hollow rings confirms visually that uniform random indexing without replacement spreads the `20` chosen points across both the dense center and the outer tails of the ellipse.
+The 20 circled points spread across the whole cloud, from the dense center out to the tails. That is what a random subsample should look like.
 
 ### Exercise 11
 
-Polish the scatter plot in that working chunk for publication: plot the `80` unsampled points and the `20` highlighted sample points with clear colors, rings, and legend labels including sample counts, and add a Title-Case title, a subtitle stating how the `20`-point subsample preserves the `0.88` correlation across the `100` draws, human-readable axis labels with units, a `Source:` caption naming the distribution parameters and seed `1701`, a light grid, and hidden top and right spines. Render.
+Improve the plot. Color the 80 unsampled points and the 20 sampled points differently, with a legend. Add a title, a subtitle stating the takeaway, axis labels, a caption naming the source, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -481,7 +481,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: vectorized-selection-and-random-subsampling-11
 #| echo: false
 learnr2::question(
-  "Polish the scatter plot in that working chunk for publication: plot the 80 unsampled points and the 20 highlighted sample points with clear colors, rings, and legend labels including sample counts, and add a Title-Case title, a subtitle stating how the 20-point subsample preserves the 0.88 correlation across the 100 draws, human-readable axis labels with units, a Source: caption naming the distribution parameters and seed 1701, a light grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Improve the plot. Color the 80 unsampled points and the 20 sampled points differently, with a legend. Add a title, a subtitle stating the takeaway, axis labels, a caption naming the source, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -521,17 +521,17 @@ plt.show()
 
 ###
 
-Drawing row indices once with `rng.choice(..., replace=False)` and slicing complementary subsets is the exact mechanism behind holdout validation splits and bootstrap-free subsampling in scientific computing.
+Drawing row positions without replacement and splitting the rows into two parts is how a holdout split for model validation works.
 
 ### Exercise 12
 
-Look at your finished random subsampling scatter plot in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
 #| label: vectorized-selection-and-random-subsampling-12
 #| echo: false
 learnr2::question(
-  "Look at your finished random subsampling scatter plot in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -542,11 +542,11 @@ learnr2::question(
 
 ###
 
-This scatter plot displays `100` correlated two-dimensional normal points with `x1` on the horizontal axis and `x2` on the vertical axis, separating `80` unsampled points from `20` fancy-indexed sample points marked with dark outer rings. Both subsets follow the same upward diagonal trend with a correlation of `0.88` from roughly `-3` to `2.4` on `x1` and `-6.8` to `4.4` on `x2`.
+The plot shows 100 points from a correlated normal distribution, rising from bottom left to top right. The 20 sampled points, in red with rings, spread across the whole cloud and keep the correlation of 0.88.
 
 ###
 
-Plotting sampled and unsampled partitions side by side catches accidental sorting bias — such as taking `pts[:20]` when rows are ordered by time or magnitude — before fitting a model.
+Taking the first 20 rows instead of a random 20 can give a biased subsample when the rows are sorted. A plot like this one makes such a bias easy to spot.
 
 ### Exercise 13
 
@@ -580,15 +580,15 @@ fancy-indexing $ git log --oneline -3
 
 ###
 
-Recording a clean commit after Topic 1 locks in your subsampling scatter plot before you add a second working chunk for in-place array updates and custom binning.
+Fancy indexing accepts a list as well as an array, so `x[[3, 7, 4]]` and `x[np.array([3, 7, 4])]` return the same three elements.
 
 ## Unbuffered in-place updates and custom binning
 
-Indexed assignment mutates selected slots of an array directly, yet duplicate indices trigger a subtle buffering trap when combined with `+=` or `-=`. This section exposes why `x[i] += 1` silently drops repeated increments, fixes the bug with unbuffered universal-function `.at()` methods, and benchmarks a custom binary-search histogram against `np.histogram()`.
+Fancy indexing can also change values, but `+=` updates a repeated position only once. This section fixes that problem and uses the fix to build a histogram.
 
 ### Exercise 1
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 scatter plot chunk intact above it) that creates `x = np.arange(10)` and `i = np.array([2, 1, 8, 4])`, sets `x[i] = 99` on one copy and then subtracts `10` at `i` on a second step, and displays a `10`-row DataFrame comparing `index`, `original`, `after_set_99`, and `after_minus_10`. Render.
+Start a new Python chunk at the bottom of `work.qmd`. Make `x` hold 0 through 9, set its elements at the positions `i = [2, 1, 8, 4]` to 99, and then subtract 10 from them. Show each step in a table. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -596,7 +596,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: unbuffered-in-place-updates-and-custom-binning-1
 #| echo: false
 learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 scatter plot chunk intact above it) that creates x = np.arange(10) and i = np.array([2, 1, 8, 4]), sets x[i] = 99 on one copy and then subtracts 10 at i on a second step, and displays a 10-row DataFrame comparing index, original, after_set_99, and after_minus_10. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new Python chunk at the bottom of work.qmd. Make x hold 0 through 9, set its elements at the positions i = [2, 1, 8, 4] to 99, and then subtract 10 from them. Show each step in a table. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -623,11 +623,11 @@ pd.DataFrame({
 
 ###
 
-Just as fancy indexing can be used to access parts of an array, it can also be used to modify parts of an array. When every index in `i` (`[2, 1, 8, 4]`) is distinct, both direct assignment (`99`) and augmented subtraction (`89`) update those four positions cleanly while leaving the other six slots untouched.
+Just as fancy indexing can be used to access parts of an array, it can also be used to modify parts of an array. With four distinct positions, those elements became 99 and then 89, and the other six stayed as they were.
 
 ### Exercise 2
 
-Now test what happens when `i` contains duplicate indices. Replace the code in this second working chunk to assign `[4, 6]` to indices `[0, 0]` of a length-`10` integer zero array `z`, and then add `1` in place (`+= 1`) at `i = [2, 3, 3, 4, 4, 4]` on a second length-`10` integer zero array `x`, printing `z[0]` alongside a six-row DataFrame (`index 0` to `5`) comparing how many times each index appears in `i` against `x[:6]`. Render.
+Replace the code so that it adds 1 to a length-10 array of zeros at the positions `i = [2, 3, 3, 4, 4, 4]`. Compare how often each position appears in `i` with its new value. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -635,7 +635,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: unbuffered-in-place-updates-and-custom-binning-2
 #| echo: false
 learnr2::question(
-  "Now test what happens when i contains duplicate indices. Replace the code in this second working chunk to assign [4, 6] to indices [0, 0] of a length-10 integer zero array z, and then add 1 in place (+= 1) at i = [2, 3, 3, 4, 4, 4] on a second length-10 integer zero array x, printing z[0] alongside a six-row DataFrame (index 0 to 5) comparing how many times each index appears in i against x[:6]. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it adds 1 to a length-10 array of zeros at the positions i = [2, 3, 3, 4, 4, 4]. Compare how often each position appears in i with its new value. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -663,11 +663,11 @@ pd.DataFrame({
 
 ###
 
-Python expands `x[i] += 1` into `x[i] = x[i] + 1`, evaluating `x[i] + 1` once against a temporary copy `[0, 0, 0, 0, 0, 0]` before writing `1` repeatedly into slots `2`, `3`, and `4`. Instead of recording `2` at index `3` and `3` at index `4`, three of the six increments vanish!
+Positions 3 and 4 hold 1, not 2 and 3. Python computes `x[i] + 1` once and then assigns it, so a repeated position gets the same value several times instead of growing.
 
 ### Exercise 3
 
-Fix those dropped increments with `np.add.at()`. Replace the code in that chunk to compare `x_buf[i] += 1` against `np.add.at(x_unbuf, i, 1)` on length-`10` zero arrays with `i = [2, 3, 3, 4, 4, 4]`, printing both total sums and a six-row DataFrame (`index 0` to `5`) with `buffered_plus_equals`, `unbuffered_add_at`, and `lost_increments`. Render.
+Replace the code so that it adds 1 at the same positions `i` in a way that counts every repeat. Compare the result with the plain `+=` version. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -675,7 +675,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: unbuffered-in-place-updates-and-custom-binning-3
 #| echo: false
 learnr2::question(
-  "Fix those dropped increments with np.add.at(). Replace the code in that chunk to compare x_buf[i] += 1 against np.add.at(x_unbuf, i, 1) on length-10 zero arrays with i = [2, 3, 3, 4, 4, 4], printing both total sums and a six-row DataFrame (index 0 to 5) with buffered_plus_equals, unbuffered_add_at, and lost_increments. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it adds 1 at the same positions i in a way that counts every repeat. Compare the result with the plain += version. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -704,11 +704,11 @@ pd.DataFrame({
 
 ###
 
-The `at` method does an in-place application of the given operator at the specified indices (here, `i`) with the specified value (here, 1). Because each addition mutates `x_unbuf` immediately before the next entry of `i` is read, slots `2`, `3`, and `4` reach `[1, 2, 3]` and preserve all `6` updates.
+The `at` method does an in-place application of the given operator at the specified indices (here, `i`) with the specified value (here, 1). Each repeat now counts, so all 6 additions survive.
 
 ### Exercise 4
 
-Every binary universal function in **NumPy** exposes `.at()`, not just `np.add()`. Replace the code in that chunk to draw `12` random channel IDs on `[0, 4)` and `12` uniform sensor readings on `[10.0, 50.0)` rounded to `1` decimal place (using seed `1701`), and accumulate each channel's event count, total signal, and peak reading in place via `.at()` without sorting, printing the four-row channel summary DataFrame. Render.
+Replace the code so that, with seed 1701, it draws 12 random channels from 0 to 3 and 12 readings between 10 and 50, rounded to one decimal. Find each channel's number of events, total, and largest reading. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -716,7 +716,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: unbuffered-in-place-updates-and-custom-binning-4
 #| echo: false
 learnr2::question(
-  "Every binary universal function in NumPy exposes .at(), not just np.add(). Replace the code in that chunk to draw 12 random channel IDs on [0, 4) and 12 uniform sensor readings on [10.0, 50.0) rounded to 1 decimal place (using seed 1701), and accumulate each channel's event count, total signal, and peak reading in place via .at() without sorting, printing the four-row channel summary DataFrame. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that, with seed 1701, it draws 12 random channels from 0 to 3 and 12 readings between 10 and 50, rounded to one decimal. Find each channel's number of events, total, and largest reading. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -748,11 +748,11 @@ pd.DataFrame({
 
 ###
 
-In a single unsorted pass over the `12` readings, `np.add.at()` and `np.maximum.at()` accumulate channel `1`'s `5` events (`124.8` total) and pinpoint channel `0`'s `48.6` peak.
+Universal functions such as `np.add()` and `np.maximum()` each have an `at` method, so one pass can build totals and track a maximum. Channel 1 had 5 events, with a total of 124.8.
 
 ### Exercise 5
 
-Now start building the chapter's custom histogram bin finder. Replace the code in that chunk to draw `100` standard normal values `x` with seed `1701`, create `20` evenly spaced bin edges `bins = np.linspace(-5, 5, 20)`, locate each value's insertion slot with `np.searchsorted(bins, x)`, and print the minimum and maximum slot indices alongside a five-row DataFrame showing the first `5` values of `x`, their assigned slot `k`, and the bracketing interval `(bins[k - 1], bins[k]]` rounded to `2` decimal places. Render.
+Replace the code so that, with seed 1701, it draws 100 standard normal values `x` and makes 20 evenly spaced bin edges `bins` from -5 to 5. Find the bin each value falls in, and show the first five values with their bins. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -760,7 +760,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: unbuffered-in-place-updates-and-custom-binning-5
 #| echo: false
 learnr2::question(
-  "Now start building the chapter's custom histogram bin finder. Replace the code in that chunk to draw 100 standard normal values x with seed 1701, create 20 evenly spaced bin edges bins = np.linspace(-5, 5, 20), locate each value's insertion slot with np.searchsorted(bins, x), and print the minimum and maximum slot indices alongside a five-row DataFrame showing the first 5 values of x, their assigned slot k, and the bracketing interval (bins[k - 1], bins[k]] rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that, with seed 1701, it draws 100 standard normal values x and makes 20 evenly spaced bin edges bins from -5 to 5. Find the bin each value falls in, and show the first five values with their bins. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -786,11 +786,11 @@ pd.DataFrame({
 
 ###
 
-Four of the very first five normal draws (`0.439`, `0.328`, `0.683`, and `0.692`) land inside the same slot `11` (`0.26` to `0.79`), immediately showing why bin indices repeat heavily and require unbuffered counting.
+Four of the first five values land in bin 11. With repeated bin numbers like these, a plain `+=` would undercount.
 
 ### Exercise 6
 
-Accumulate those `100` slot indices into `counts = np.zeros_like(bins, dtype=int)` with `np.add.at()` and verify how `counts` aligns with `np.histogram(x, bins)`. Replace the code in that chunk to print the underflow slot `counts[0]`, the maximum absolute difference between `counts[1:]` and `np.histogram(x, bins)[0]`, and a DataFrame of the `11` non-zero intervals showing `left_edge`, `right_edge`, `custom_at`, and `np_histogram`. Render.
+Replace the code so that it counts the values in each bin, storing the counts in `counts`. Compare them with the counts from **NumPy**'s own histogram function. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -798,7 +798,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: unbuffered-in-place-updates-and-custom-binning-6
 #| echo: false
 learnr2::question(
-  "Accumulate those 100 slot indices into counts = np.zeros_like(bins, dtype=int) with np.add.at() and verify how counts aligns with np.histogram(x, bins). Replace the code in that chunk to print the underflow slot counts[0], the maximum absolute difference between counts[1:] and np.histogram(x, bins)[0], and a DataFrame of the 11 non-zero intervals showing left_edge, right_edge, custom_at, and np_histogram. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it counts the values in each bin, storing the counts in counts. Compare them with the counts from NumPy's own histogram function. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -828,11 +828,11 @@ df_bins[df_bins["custom_at"] > 0].reset_index(drop=True)
 
 ###
 
-Because `20` fenceposts enclose `19` interior intervals, `np.searchsorted()` reserves index `0` for values at or below `-5.0` (`0` points) and maps slots `1` through `19` (`counts[1:]`) into exact `0`-difference agreement with `np.histogram()`, peaking at `32` points in `(0.26, 0.79]`.
+Twenty edges make 19 bins, and the custom counts match **NumPy**'s in every one. The extra slot `counts[0]` holds values below the lowest edge, and here it is empty.
 
 ### Exercise 7
 
-Quantify the exact damage if someone wrote `bad_counts[slots] += 1` instead of `np.add.at(counts, slots, 1)` on those `100` draws. Replace the code in that chunk to compute both arrays on the seed-`1701` sample and print a two-row DataFrame comparing `total_counted`, `lost_points`, `occupied_bins`, and `max_bin_count`. Render.
+Replace the code so that it counts the same 100 values twice, once with a plain `+=` and once with the `at` method. Compare the totals, the number of bins used, and the largest bin count. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -840,7 +840,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: unbuffered-in-place-updates-and-custom-binning-7
 #| echo: false
 learnr2::question(
-  "Quantify the exact damage if someone wrote bad_counts[slots] += 1 instead of np.add.at(counts, slots, 1) on those 100 draws. Replace the code in that chunk to compute both arrays on the seed-1701 sample and print a two-row DataFrame comparing total_counted, lost_points, occupied_bins, and max_bin_count. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it counts the same 100 values twice, once with a plain += and once with the at method. Compare the totals, the number of bins used, and the largest bin count. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -873,11 +873,11 @@ pd.DataFrame({
 
 ###
 
-Buffered `+= 1` turns the histogram into a binary occupancy indicator, capping all `11` non-empty bins at `1` and silently discarding `89` of the `100` observations — including `31` of the `32` points in the central peak!
+The plain `+=` sets every non-empty bin to 1, so it counts only 11 of the 100 values. The central bin alone loses 31 of its 32 points.
 
 ### Exercise 8
 
-Now benchmark `np.histogram(arr, bins)` against the custom `np.add.at(counts, np.searchsorted(bins, arr), 1)` routine across sample sizes `100`, `1_000`, `10_000`, `100_000`, and `500_000` on `bins = np.linspace(-5, 5, 20)` (using `perf_counter()` across multiple repetitions per size with seed `1701`), printing a five-row DataFrame with mean runtime in microseconds for each method and the ratio `np_us / custom_us`. Render.
+Replace the code so that it times **NumPy**'s histogram against the custom bin-and-count method for 100, 1,000, 10,000, 100,000, and 500,000 values, with seed 1701. Show the average time of each and their ratio. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -885,7 +885,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: unbuffered-in-place-updates-and-custom-binning-8
 #| echo: false
 learnr2::question(
-  "Now benchmark np.histogram(arr, bins) against the custom np.add.at(counts, np.searchsorted(bins, arr), 1) routine across sample sizes 100, 1_000, 10_000, 100_000, and 500_000 on bins = np.linspace(-5, 5, 20) (using perf_counter() across multiple repetitions per size with seed 1701), printing a five-row DataFrame with mean runtime in microseconds for each method and the ratio np_us / custom_us. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it times NumPy's histogram against the custom bin-and-count method for 100, 1,000, 10,000, 100,000, and 500,000 values, with seed 1701. Show the average time of each and their ratio. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -930,44 +930,19 @@ pd.DataFrame(rows)
 
 ###
 
-What this comparison shows is that algorithmic efficiency is almost never a simple question. At `n = 100` and `1,000`, `np.searchsorted()` plus `np.add.at()` runs roughly two to four times faster (`np_over_custom > 1`) by skipping validation overhead, whereas above `n = 10,000` `np.histogram()` pulls roughly three times ahead (`np_over_custom` near `0.35`) by exploiting direct uniform-bin arithmetic instead of per-point binary search.
+What this comparison shows is that algorithmic efficiency is almost never a simple question. The custom method is faster for 100 and 1,000 values, but **NumPy** pulls ahead above 10,000.
 
 ### Exercise 9
 
-Look at the five-row histogram timing table on your rendered page. Describe what this table shows.
+Replace the code so that it plots the custom histogram, `counts[1:]` over `bins`, as a rough step or bar plot. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
 #| label: unbuffered-in-place-updates-and-custom-binning-9
 #| echo: false
 learnr2::question(
-  "Look at the five-row histogram timing table on your rendered page. Describe what this table shows.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-This table compares the mean runtime in microseconds of `np.histogram()` and custom `np.searchsorted()` plus `np.add.at()` binning across five sample sizes from `100` to `500,000` normal values. The custom routine is several times faster on small arrays of `100` and `1,000` points, while `np.histogram()` crosses over by `10,000` points and runs about three times faster on `100,000` and `500,000` points.
-
-###
-
-Knowing both regimes helps in simulation loops: binning `100` particles ten thousand times favors low-overhead `searchsorted()` plus `add.at()`, whereas binning millions of rows once favors `np.histogram()`.
-
-### Exercise 10
-
-Replace the code in this second working chunk to draw a rough step or bar plot of your custom `19`-interval histogram (`counts[1:]` across `bins = np.linspace(-5, 5, 20)`) on the `100` standard normal values drawn with seed `1701`. Render.
-
-Take a screenshot of the plot in your rendered page and paste it below.
-
-```{r}
-#| label: unbuffered-in-place-updates-and-custom-binning-10
-#| echo: false
-learnr2::question(
-  "Replace the code in this second working chunk to draw a rough step or bar plot of your custom 19-interval histogram (counts[1:] across bins = np.linspace(-5, 5, 20)) on the 100 standard normal values drawn with seed 1701. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code so that it plots the custom histogram, counts[1:] over bins, as a rough step or bar plot. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -978,7 +953,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: unbuffered-in-place-updates-and-custom-binning-10-answer
+#| label: unbuffered-in-place-updates-and-custom-binning-9-answer
 #| echo: true
 #| fig-alt: "Step histogram of 100 standard normal values across 19 intervals from -5 to 5, rising sharply to a peak of 32 counts just above zero and zero in the outer tails beyond -2.5 and 3.5."
 rng = np.random.default_rng(1701)
@@ -996,19 +971,19 @@ plt.show()
 
 ###
 
-Plotting `counts[1:]` against the `20` bin edges with `ax.stairs()` aligns each count cleanly over its exact half-open interval `(bins[k - 1], bins[k]]` without shifting bars by half a bin width.
+A step plot draws each count across its whole bin, from one edge to the next. The counts rise to a peak just above 0 and fall to 0 in both tails.
 
-### Exercise 11
+### Exercise 10
 
-Polish that custom histogram in the second working chunk into a finished graphic: draw filled bars for the `19` `np.add.at()` + `np.searchsorted()` counts, overlay open markers at the bin midpoints from `np.histogram()` to show exact agreement, add a dashed step trace of buffered `counts[slots] += 1` to display the `89` dropped points, and supply a Title-Case title, a subtitle stating the `32`-count peak versus the `1`-count buffered cap (`n = 100`), human-readable axis labels with units, a `Source:` caption, light horizontal grid lines, and hidden top and right spines. Render.
+Improve the plot. Draw the custom counts as bars, mark **NumPy**'s counts as points, and add the plain `+=` counts as a dashed line. Add a title, a takeaway subtitle, axis labels, a caption, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: unbuffered-in-place-updates-and-custom-binning-11
+#| label: unbuffered-in-place-updates-and-custom-binning-10
 #| echo: false
 learnr2::question(
-  "Polish that custom histogram in the second working chunk into a finished graphic: draw filled bars for the 19 np.add.at() + np.searchsorted() counts, overlay open markers at the bin midpoints from np.histogram() to show exact agreement, add a dashed step trace of buffered counts[slots] += 1 to display the 89 dropped points, and supply a Title-Case title, a subtitle stating the 32-count peak versus the 1-count buffered cap (n = 100), human-readable axis labels with units, a Source: caption, light horizontal grid lines, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Improve the plot. Draw the custom counts as bars, mark NumPy's counts as points, and add the plain += counts as a dashed line. Add a title, a takeaway subtitle, axis labels, a caption, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1019,7 +994,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: unbuffered-in-place-updates-and-custom-binning-11-answer
+#| label: unbuffered-in-place-updates-and-custom-binning-10-answer
 #| echo: true
 #| fig-alt: "Polished histogram comparing unbuffered np.add.at() bin counts (filled blue bars peaking at 32), matching np.histogram() counts (open dark circles), and buffered counts[slots] += 1 counts (crimson dashed step line capped flat at 1 across 11 bins, losing 89 of 100 standard normal observations)."
 rng = np.random.default_rng(1701)
@@ -1053,17 +1028,17 @@ plt.show()
 
 ###
 
-Placing all three curves on the same `19` intervals shows both halves of the lesson at once: `np.searchsorted()` plus `np.add.at()` reproduces `np.histogram()` down to every single count, whereas buffered `+= 1` flattens the entire bell curve to height `1`.
+The custom counts and **NumPy**'s agree in every bin, while the plain `+=` flattens the whole bell curve to a height of 1.
 
-### Exercise 12
+### Exercise 11
 
-Look at your finished custom histogram graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
-#| label: unbuffered-in-place-updates-and-custom-binning-12
+#| label: unbuffered-in-place-updates-and-custom-binning-11
 #| echo: false
 learnr2::question(
-  "Look at your finished custom histogram graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -1074,23 +1049,23 @@ learnr2::question(
 
 ###
 
-This chart plots counts per bin across `19` uniform intervals from `-5` to `5` for `100` standard normal draws. The blue bars from `np.searchsorted()` plus `np.add.at()` match the open circles from `np.histogram()` in every bin and peak at `32` observations just above zero, while the dashed crimson line from buffered `counts[i] += 1` stays flat at `1` across `11` occupied bins and loses `89` observations.
+The plot shows counts of 100 normal values in 19 bins from -5 to 5. The custom bars and **NumPy**'s points match everywhere, peaking at 32, while the dashed line for the plain `+=` stays flat at 1.
 
 ###
 
-Whenever you accumulate weights, gradients, or event counts by integer index in **NumPy** (or scatter-add operations in deep learning frameworks), always verify that repeated indices use an unbuffered primitive like `np.add.at()` or `np.bincount()`.
+Any count built by position, such as a histogram, must handle repeated positions. Check that the code uses an `at` method or `np.bincount()`, not a plain `+=`.
 
 ## Summary
 
-This tutorial covered [Fancy Indexing](https://jakevdp.github.io/PythonDataScienceHandbook/02.07-fancy-indexing.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **NumPy** selects and reshapes subsets with integer index arrays, how random row subsampling partitions **pandas** tables and coordinate matrices for **Matplotlib** scatter plots, and how unbuffered universal-function updates build fast custom histograms without dropping duplicate indices.
+This tutorial covered [Fancy Indexing](https://jakevdp.github.io/PythonDataScienceHandbook/02.07-fancy-indexing.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You selected elements and rows with index arrays, drew a random subsample of points, and built a histogram that counts repeated positions correctly.
 
-For further reading, consult the [NumPy Indexing on ndarrays Guide](https://numpy.org/doc/stable/user/basics.indexing.html#integer-array-indexing) for multidimensional integer and Boolean combination rules, and the [NumPy ufunc.at Reference](https://numpy.org/doc/stable/reference/generated/numpy.ufunc.at.html) for unbuffered in-place universal function operations.
+The **NumPy** guides to [integer array indexing](https://numpy.org/doc/stable/user/basics.indexing.html#integer-array-indexing) and [`ufunc.at`](https://numpy.org/doc/stable/reference/generated/numpy.ufunc.at.html) cover both ideas in more detail.
 
 Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
 
 ### Exercise 1
 
-Render `work.qmd` one last time and inspect `work.html` in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub.
+Render `work.qmd` one last time and check that both finished graphics look clean. Commit and push.
 
 Open your `fancy-indexing` repo on GitHub, click `work.qmd`, and paste the URL of that page below.
 
@@ -1098,7 +1073,7 @@ Open your `fancy-indexing` repo on GitHub, click `work.qmd`, and paste the URL o
 #| label: summary-1
 #| echo: false
 learnr2::question(
-  "Render work.qmd one last time and inspect work.html in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub. Open your fancy-indexing repo on GitHub, click work.qmd, and paste the URL of that page below.",
+  "Render work.qmd one last time and check that both finished graphics look clean. Commit and push. Open your fancy-indexing repo on GitHub, click work.qmd, and paste the URL of that page below.",
   type = "reflection_editable",
   show_text = FALSE
 )
@@ -1112,7 +1087,7 @@ https://github.com/your-username/fancy-indexing/blob/main/work.qmd
 
 ###
 
-Linking directly to `work.qmd` on GitHub records the complete reproducible code behind your subsampling scatter plot and custom histogram comparison.
+Key to efficiently using Python in data-intensive applications is not only knowing about general convenience routines like `np.histogram` and when they're appropriate, but also knowing how to make use of lower-level functionality when you need more pointed behavior.
 
 ### Exercise 2
 
@@ -1142,7 +1117,7 @@ https://your-username.github.io/fancy-indexing/work.html
 
 ###
 
-Publishing `work.qmd` shares your finished **NumPy** subsampling and custom-binning graphics as a standalone web page anyone can view in a browser.
+Another method that is similar in spirit is the `reduceat` method of ufuncs, which you can read about in the [NumPy documentation](https://numpy.org/doc/stable/reference/ufuncs.html).
 
 ## Your Answers
 

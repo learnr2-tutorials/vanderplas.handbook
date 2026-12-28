@@ -55,7 +55,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [Text and Annotation](https://jakevdp.github.io/PythonDataScienceHandbook/04.09-text-and-annotation.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[Matplotlib](https://matplotlib.org/stable/)** places aligned text labels, transforms coordinates across data, axes, and figure reference frames, and draws customizable arrow callouts to highlight calendar anomalies in **[pandas](https://pandas.pydata.org/docs/)** and **[NumPy](https://numpy.org/doc/stable/)** time series. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+This tutorial covers [Text and Annotation](https://jakevdp.github.io/PythonDataScienceHandbook/04.09-text-and-annotation.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will label plots with text, place it in data, axes, or figure coordinates, and add arrows that point out holidays in US birth data, using **[Matplotlib](https://matplotlib.org/stable/)**, **[pandas](https://pandas.pydata.org/docs/)**, and **[NumPy](https://numpy.org/doc/stable/)**. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -93,7 +93,7 @@ work_files
 
 ###
 
-Creating a good visualization involves guiding the reader so that the figure tells a story. Keeping `work_files` out of version control prevents Quarto's generated HTML support assets from cluttering your repository.
+Creating a good visualization involves guiding the reader so that the figure tells a story. Text and arrows are the main tools for that guidance.
 
 ### Exercise 2
 
@@ -123,7 +123,7 @@ import matplotlib.pyplot as plt
 
 ###
 
-Perhaps the most basic types of annotations you will use are axes labels and titles, but the options go beyond this. Importing the top-level `mpl` namespace alongside `plt` gives direct access to date locators, date formatters, and artist classes used throughout `work.qmd`.
+Perhaps the most basic types of annotations you will use are axes labels and titles, but the options go beyond this. **Matplotlib** can also place free text anywhere on a plot and draw arrows from that text to a point.
 
 ### Exercise 3
 
@@ -150,11 +150,11 @@ data  work.html  work.qmd  work_files
 
 ###
 
-Storing downloaded CSV files inside `data/` keeps raw external inputs separate from your Quarto report.
+The `data` directory will hold `births.csv`, the daily US birth records used in both sections.
 
 ## Coordinate transforms and seasonal daily births
 
-Placing text inside a graphic requires choosing whether each label moves with the plotted values or stays anchored at a fixed fraction of the axes or figure canvas. This section cleans twenty years of daily US birth records, aggregates them onto a `366`-day leap calendar, measures how **Matplotlib**'s three coordinate transforms behave under rescaling, and builds a seasonal daily-births graphic.
+Text on a plot can move with the data or stay fixed at a spot on the axes or the figure. This section cleans 20 years of daily US births, tests **Matplotlib**'s three coordinate systems, and labels a seasonal births graphic.
 
 ### Exercise 1
 
@@ -181,11 +181,11 @@ births.csv
 
 ###
 
-`data/births.csv` contains US live-birth counts compiled by the Centers for Disease Control and Prevention (CDC) from `1969` through `2008`, split by `year`, `month`, `day`, and assigned sex (`gender`, coded `F` and `M`).
+`data/births.csv` holds US birth counts compiled by the Centers for Disease Control and Prevention (CDC) from 1969 through 2008, by `year`, `month`, `day`, and `gender`.
 
 ### Exercise 2
 
-Add a new Python code chunk to `work.qmd` that reads `data/births.csv`, prints its `(rows, columns)` shape, and summarizes the three kinds of invalid calendar rows (`Missing day (1989-2008 monthly)`, `Sentinel day == 99`, and `Impossible date (e.g. Feb 31)` failing `%Y%m%d` date parsing) in a three-row DataFrame with row counts, minimum `births`, and maximum `births`. Render.
+Add a new chunk that reads `data/births.csv` and prints its shape. Count the rows that are not valid daily dates (missing days, days coded 99, and impossible dates such as February 31), with the range of `births` in each group. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -193,7 +193,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: coordinate-transforms-and-seasonal-daily-births-2
 #| echo: false
 learnr2::question(
-  "Add a new Python code chunk to work.qmd that reads data/births.csv, prints its (rows, columns) shape, and summarizes the three kinds of invalid calendar rows (Missing day (1989-2008 monthly), Sentinel day == 99, and Impossible date (e.g. Feb 31) failing %Y%m%d date parsing) in a three-row DataFrame with row counts, minimum births, and maximum births. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a new chunk that reads data/births.csv and prints its shape. Count the rows that are not valid daily dates (missing days, days coded 99, and impossible dates such as February 31), with the range of births in each group. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -229,11 +229,11 @@ pd.DataFrame({
 
 ###
 
-Out of `15,547` total rows, `937` cannot form valid daily dates: `480` monthly totals after `1988` hold `142,259` to `199,622` births, `350` unknown-day codes (`day == 99`) hold `1` to `270` births, and `107` impossible calendar entries such as February `31` hold `1` to `62` mistyped births.
+Of the 15,547 rows, 937 are not valid daily dates. After 1988 the file holds only monthly totals, so the daily records run from 1969 to 1988.
 
 ### Exercise 3
 
-Replace the code in that working chunk to clean `data/births.csv` with interquartile sigma-clipping (`sig = 0.74 * (q75 - q25)` around median `mu`, keeping rows strictly inside `mu +/- 5 * sig`), parse `%Y%m%d` dates, average `births` by `(month, day)` onto the `366`-day leap year `2012` (`births_by_date`), and display a seven-row `metric` / `value` DataFrame reporting cleaned rows, calendar days, annual mean per sex, combined two-sex daily mean, Leap Day (`Feb 29`) mean, minimum day, and maximum day. Render.
+Replace the code in that chunk so that it drops outliers more than 5 robust standard deviations from the median, parses the dates, and averages `births` by month and day into `births_by_date`, placed on leap year 2012. Show a short summary. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -241,7 +241,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: coordinate-transforms-and-seasonal-daily-births-3
 #| echo: false
 learnr2::question(
-  "Replace the code in that working chunk to clean data/births.csv with interquartile sigma-clipping (sig = 0.74 * (q75 - q25) around median mu, keeping rows strictly inside mu +/- 5 * sig), parse %Y%m%d dates, average births by (month, day) onto the 366-day leap year 2012 (births_by_date), and display a seven-row metric / value DataFrame reporting cleaned rows, calendar days, annual mean per sex, combined two-sex daily mean, Leap Day (Feb 29) mean, minimum day, and maximum day. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it drops outliers more than 5 robust standard deviations from the median, parses the dates, and averages births by month and day into births_by_date, placed on leap year 2012. Show a short summary. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -281,13 +281,15 @@ pd.DataFrame({
 })
 ```
 
+The rest of this section uses this object. If your numbers differ from ours, replace your code with ours.
+
 ###
 
-Notice two crucial details: mapping `(month, day)` pairs onto leap year `2012` preserves February `29` (`4,623.4` births per sex across `5` leap years between `1969` and `1988`), and because `births.csv` stores separate `F` and `M` rows per date, `births_by_date` reports mean daily births *per sex* (`4,824.1`, half of the `9,648.1` combined daily total)!
+The file has separate rows for each sex, so `births_by_date` holds mean daily births per sex, 4,824.1, about half the combined 9,648.1. Using leap year 2012 keeps February 29 in the calendar.
 
 ### Exercise 4
 
-Replace the summary table at the end of that working chunk to list the `5` highest-birth calendar days and `5` lowest-birth calendar days in `births_by_date`, showing group (`"Highest 5"` vs. `"Lowest 5"`), date formatted as `"%b %d"`, mean births per sex rounded to `1` decimal place, and percentage difference from the `4,824.1` annual mean rounded to `1` decimal place. Render.
+Replace the summary at the end of that chunk so that it lists the 5 days of the year with the most births and the 5 with the fewest, with each day's percentage difference from the annual mean. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -295,7 +297,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: coordinate-transforms-and-seasonal-daily-births-4
 #| echo: false
 learnr2::question(
-  "Replace the summary table at the end of that working chunk to list the 5 highest-birth calendar days and 5 lowest-birth calendar days in births_by_date, showing group (\"Highest 5\" vs. \"Lowest 5\"), date formatted as \"%b %d\", mean births per sex rounded to 1 decimal place, and percentage difference from the 4,824.1 annual mean rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the summary at the end of that chunk so that it lists the 5 days of the year with the most births and the 5 with the fewest, with each day's percentage difference from the annual mean. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -321,11 +323,11 @@ pd.DataFrame({
 
 ###
 
-When we're visualizing data like this, it is often useful to annotate certain features of the plot to draw the reader's attention. Every one of the five highest days falls between September `16` (`5,322.9`, `+10.3%`) and September `24` (`5,284.0`, `+9.5%`), whereas the five lowest days fall on or adjacent to Christmas, New Year's Day, and Independence Day (`3,844.4` to `4,335.3`).
+All five highest days fall in late September, and the five lowest fall on or next to Christmas, New Year's Day, and Independence Day. When we're visualizing data like this, it is often useful to annotate certain features of the plot to draw the reader's attention.
 
 ### Exercise 5
 
-Before annotating the seasonal curve, test how **Matplotlib**'s three coordinate transforms behave when axis limits change. Replace the code in the working chunk to draw a `1` by `2` figure with a light-gray background: set `[0, 10]` on both axes in the left panel and `[0, 2]` by `[-6, 6]` in the right panel, place `". Data: (1, 5)"` via `ax.transData` and `". Axes: (0.5, 0.1)"` via `ax.transAxes` inside both panels, and place `". Figure: (0.03, 0.93)"` via `fig.transFigure` on the canvas. Render.
+Replace the summary at the end of that chunk with two panels, one with limits [0, 10] by [0, 10] and one with [0, 2] by [-6, 6]. Label (1, 5) in data coordinates and (0.5, 0.1) in axes coordinates in each, and (0.03, 0.93) in figure coordinates. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -333,7 +335,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: coordinate-transforms-and-seasonal-daily-births-5
 #| echo: false
 learnr2::question(
-  "Before annotating the seasonal curve, test how Matplotlib's three coordinate transforms behave when axis limits change. Replace the code in the working chunk to draw a 1 by 2 figure with a light-gray background: set [0, 10] on both axes in the left panel and [0, 2] by [-6, 6] in the right panel, place \". Data: (1, 5)\" via ax.transData and \". Axes: (0.5, 0.1)\" via ax.transAxes inside both panels, and place \". Figure: (0.03, 0.93)\" via fig.transFigure on the canvas. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the summary at the end of that chunk with two panels, one with limits [0, 10] by [0, 10] and one with [0, 2] by [-6, 6]. Label (1, 5) in data coordinates and (0.5, 0.1) in axes coordinates in each, and (0.03, 0.93) in figure coordinates. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -365,11 +367,11 @@ plt.show()
 
 ###
 
-Sometimes it's preferable to anchor the text to a fixed position on the axes or figure, independent of the data. Narrowing the x-limits from `[0, 10]` to `[0, 2]` shifts `(1, 5)` in `ax.transData` from `10%` across the box to `50%` across, while `(0.5, 0.1)` in `ax.transAxes` stays locked near the bottom center.
+In the right panel, the data label moves from a tenth of the way across to halfway, while the axes label stays at the bottom center. Sometimes it's preferable to anchor the text to a fixed position on the axes or figure, independent of the data.
 
 ### Exercise 6
 
-Measure that coordinate behavior numerically in display pixels. Replace the code in the working chunk to create a single `6` by `4` figure at `100` DPI with `[0, 10]` limits on both axes, compute display pixel positions for `(1, 5)` in `ax.transData`, `(0.5, 0.1)` in `ax.transAxes`, and `(0.2, 0.2)` in `fig.transFigure` before and after rescaling the axes to `[0, 2]` by `[-6, 6]`, close the figure, and display a three-row DataFrame with initial pixels, rescaled pixels, and Euclidean pixel shift rounded to `1` decimal place. Render.
+Replace the panels at the end of that chunk with one 6 by 4 inch figure at 100 DPI, both axes from 0 to 10. Find the pixel positions of (1, 5) in data, (0.5, 0.1) in axes, and (0.2, 0.2) in figure coordinates, before and after changing the limits to [0, 2] by [-6, 6]. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -377,7 +379,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: coordinate-transforms-and-seasonal-daily-births-6
 #| echo: false
 learnr2::question(
-  "Measure that coordinate behavior numerically in display pixels. Replace the code in the working chunk to create a single 6 by 4 figure at 100 DPI with [0, 10] limits on both axes, compute display pixel positions for (1, 5) in ax.transData, (0.5, 0.1) in ax.transAxes, and (0.2, 0.2) in fig.transFigure before and after rescaling the axes to [0, 2] by [-6, 6], close the figure, and display a three-row DataFrame with initial pixels, rescaled pixels, and Euclidean pixel shift rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the panels at the end of that chunk with one 6 by 4 inch figure at 100 DPI, both axes from 0 to 10. Find the pixel positions of (1, 5) in data, (0.5, 0.1) in axes, and (0.2, 0.2) in figure coordinates, before and after changing the limits to [0, 2] by [-6, 6]. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -417,17 +419,17 @@ pd.DataFrame({
 
 ###
 
-A typical user rarely needs to worry about the details of the transforms, but it is helpful knowledge to have when considering the placement of text on a figure. Rescaling the axes moves `(1, 5)` in `ax.transData` by `226.0` pixels from `(121.5, 198.0)` to `(307.5, 326.3)`, whereas `ax.transAxes` and `fig.transFigure` shift by `0.0` pixels.
+Changing the limits moves the data label by 226.0 pixels, while the other two stay put. A typical user rarely needs to worry about the details of the transforms, but it is helpful knowledge to have when considering the placement of text on a figure.
 
 ### Exercise 7
 
-In your own words, explain how `ax.transData`, `ax.transAxes`, and `fig.transFigure` interpret `(x, y)` coordinates, and state which one moves when you change the axis limits.
+In your own words, what happens to text placed in data coordinates, and to text placed in axes or figure coordinates, when you change the axis limits?
 
 ```{r}
 #| label: coordinate-transforms-and-seasonal-daily-births-7
 #| echo: false
 learnr2::question(
-  "In your own words, explain how ax.transData, ax.transAxes, and fig.transFigure interpret (x, y) coordinates, and state which one moves when you change the axis limits.",
+  "In your own words, what happens to text placed in data coordinates, and to text placed in axes or figure coordinates, when you change the axis limits?",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -438,15 +440,15 @@ learnr2::question(
 
 ###
 
-`ax.transData` expresses `(x, y)` in the actual horizontal and vertical scale units of your plotted series, whereas `ax.transAxes` uses `[0, 1]` proportions across the inner plot frame and `fig.transFigure` uses `[0, 1]` proportions across the whole outer canvas. Rescaling the axis limits shifts only `ax.transData` labels, while `ax.transAxes` and `fig.transFigure` labels stay put.
+Text placed in data coordinates moves with the data when the axis limits change. Text placed in axes or figure coordinates stays at the same spot.
 
 ###
 
-That division of roles is why source captions belong in `fig.transFigure`, corner summary boxes belong in `ax.transAxes`, and peak or outlier labels belong in `ax.transData`.
+So a caption belongs in figure coordinates, a corner summary box in axes coordinates, and a label on a peak in data coordinates.
 
 ### Exercise 8
 
-Summarize monthly seasonality in `births_by_date` before plotting the `366`-day series. Replace the code in the working chunk to group `births_by_date` by calendar month (`1` through `12`), compute each month's mean, minimum, and maximum daily births per sex rounded to `1` decimal place, and display the `12`-row DataFrame indexed by three-letter month names (`Jan` through `Dec`). Render.
+Replace the pixel table at the end of that chunk so that it shows the mean, smallest, and largest daily births per sex in each month of `births_by_date`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -454,7 +456,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: coordinate-transforms-and-seasonal-daily-births-8
 #| echo: false
 learnr2::question(
-  "Summarize monthly seasonality in births_by_date before plotting the 366-day series. Replace the code in the working chunk to group births_by_date by calendar month (1 through 12), compute each month's mean, minimum, and maximum daily births per sex rounded to 1 decimal place, and display the 12-row DataFrame indexed by three-letter month names (Jan through Dec). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the pixel table at the end of that chunk so that it shows the mean, smallest, and largest daily births per sex in each month of births_by_date. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -478,11 +480,11 @@ month_summary
 
 ###
 
-Monthly averages climb from an April trough of `4,634.0` births per sex to a late-summer September peak of `5,171.6` (`+11.6%` above April), reflecting higher late-autumn and winter conception rates nine months earlier.
+Monthly means rise from 4,634.0 in April to 5,171.6 in September. The September peak reflects more conceptions in late autumn and winter, nine months earlier.
 
 ### Exercise 9
 
-Replace the monthly table at the end of that working chunk with a rough `366`-day line plot of `births_by_date` that places direct gray text labels at six US holidays (`New Year's Day`, `Independence Day`, `Labor Day`, `Halloween`, `Thanksgiving`, and `Christmas`) with horizontal alignment keywords (`left`, `center`, `right`) and centers three-letter month abbreviations at the `15`th of each month along the horizontal axis. Render.
+Replace the monthly table at the end of that chunk with a line plot of `births_by_date` across the year. Add text labels at New Year's Day, Independence Day, Labor Day, Halloween, Thanksgiving, and Christmas, and center the month names under each month. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -490,7 +492,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: coordinate-transforms-and-seasonal-daily-births-9
 #| echo: false
 learnr2::question(
-  "Replace the monthly table at the end of that working chunk with a rough 366-day line plot of births_by_date that places direct gray text labels at six US holidays (New Year's Day, Independence Day, Labor Day, Halloween, Thanksgiving, and Christmas) with horizontal alignment keywords (left, center, right) and centers three-letter month abbreviations at the 15th of each month along the horizontal axis. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the monthly table at the end of that chunk with a line plot of births_by_date across the year. Add text labels at New Year's Day, Independence Day, Labor Day, Halloween, Thanksgiving, and Christmas, and center the month names under each month. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -525,11 +527,11 @@ plt.show()
 
 ###
 
-Setting major ticks on month boundaries (`MonthLocator()`) with `NullFormatter()` while formatting minor ticks on the `15`th of each month centers `"Jan"` through `"Dec"` between grid dividers instead of cramming labels under day `1`.
+Each month name sits on the 15th, centered between unlabeled ticks at the month boundaries. Each text label can be aligned left, center, or right of its point, which keeps it from running off the plot.
 
 ### Exercise 10
 
-Polish the `366`-day seasonal curve in that working chunk into a finished graphic that puts all three coordinate transforms to work cleanly: plot `births_by_date` with thousands-comma y-ticks and centered month labels, draw a dashed line at the `4,824.1` annual mean, highlight and label the September `16` peak (`5,322.9`) and December `25` trough (`3,844.4`) via `ax.transData`, place a rounded seasonal summary box in the upper-left corner via `ax.transAxes` (`Sep mean: 5,171.6`, `Apr mean: 4,634.0`, `n = 14,610`), and supply a Title-Case title, takeaway subtitle, clear axis labels, `fig.transFigure` `Source:` caption, light grid, and hidden top and right spines. Render.
+Finish the plot, with a dashed line at the annual mean, labels on the September 16 peak and the December 25 low, and a summary box in the upper left corner. Add a title, a subtitle with the takeaway, axis labels, and a caption. Hide the top and right spines and add a light grid. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -537,7 +539,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: coordinate-transforms-and-seasonal-daily-births-10
 #| echo: false
 learnr2::question(
-  "Polish the 366-day seasonal curve in that working chunk into a finished graphic that puts all three coordinate transforms to work cleanly: plot births_by_date with thousands-comma y-ticks and centered month labels, draw a dashed line at the 4,824.1 annual mean, highlight and label the September 16 peak (5,322.9) and December 25 trough (3,844.4) via ax.transData, place a rounded seasonal summary box in the upper-left corner via ax.transAxes (Sep mean: 5,171.6, Apr mean: 4,634.0, n = 14,610), and supply a Title-Case title, takeaway subtitle, clear axis labels, fig.transFigure Source: caption, light grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the plot, with a dashed line at the annual mean, labels on the September 16 peak and the December 25 low, and a summary box in the upper left corner. Add a title, a subtitle with the takeaway, axis labels, and a caption. Hide the top and right spines and add a light grid. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -611,17 +613,17 @@ plt.show()
 
 ###
 
-Assigning each text layer to its natural transform keeps the upper-left summary box tucked neatly at `(0.02, 0.93)` in axes space even when padding is added to the date and birth limits.
+Each label uses the coordinate system that fits it: data for the peak and the low, axes for the summary box, and figure for the caption. The summary box stays in its corner even if the axis limits change.
 
 ### Exercise 11
 
-Look at your finished seasonal daily-births graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
 #| label: coordinate-transforms-and-seasonal-daily-births-11
 #| echo: false
 learnr2::question(
-  "Look at your finished seasonal daily-births graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -632,11 +634,11 @@ learnr2::question(
 
 ###
 
-This line chart plots mean daily US live births per sex across all `366` days of the year from `1969` through `1988`, centered around an annual mean of `4,824.1`. Births dip through spring (`4,634.0` in April) before rising to a broad July-through-September wave that peaks at `5,322.9` on September `16`, punctuated by sharp downward spikes on major holidays down to `3,844.4` on Christmas Day.
+The line chart shows mean daily US births per sex for each day of the year, 1969 to 1988, around an annual mean of 4,824.1. Births dip in spring, peak at 5,322.9 on September 16, and fall sharply on holidays, down to 3,844.4 on Christmas.
 
 ###
 
-Notice the subtle high-frequency sawtooth ripple riding along every month of the `366`-day curve, caused by weekend birth drops partially averaging out across `20` calendar years.
+The small ripple along the curve comes from weekends, when fewer births happen. Averaging over 20 years only partly smooths it out.
 
 ### Exercise 12
 
@@ -670,15 +672,15 @@ text-and-annotation $ git log --oneline -3
 
 ###
 
-Committing after completing your first graphic preserves a clean checkpoint before you add arrow callouts and holiday analysis below it.
+Sigma clipping set its cutoffs from the median and the spread of the middle half of the data. A few extreme values cannot pull those cutoffs around.
 
 ## Arrow callouts and holiday drops in US births
 
-Plain text placed near a dense time series can still leave readers guessing which exact trough a label refers to when neighboring dates spike up and down. This section tests curved and angled arrow callouts, uncovers why floating weekday holidays look deceptively shallow on a fixed-date average, and builds a cohesive annotated US holiday births graphic.
+A text label near a jagged line can leave readers unsure which point it means. This section uses arrows to point at holidays in the births data, and finds that holidays on moving dates look shallower than they are.
 
 ### Exercise 1
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that plots `cos(x)` across `1,000` points from `0` to `20` radians with equal axis scaling, attaches a shrink-adjusted black polygon arrow pointing to the local maximum at `(6.28, 1)` from text at `(10, 4)`, and attaches a bent `angle3` `"->"` arrow (`angleA=0, angleB=-90`) pointing to the local minimum at `(5 * pi, -1)` from text at `(2, -6)`. Render.
+Start a new chunk that plots cos(x) over 1,000 points from 0 to 20, with equal scales on both axes. Add an arrow to the maximum at (6.28, 1) from text at (10, 4), and a bent arrow to the minimum at (5π, -1) from text at (2, -6). Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -686,7 +688,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: arrow-callouts-and-holiday-drops-in-us-births-1
 #| echo: false
 learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that plots cos(x) across 1,000 points from 0 to 20 radians with equal axis scaling, attaches a shrink-adjusted black polygon arrow pointing to the local maximum at (6.28, 1) from text at (10, 4), and attaches a bent angle3 \"->\" arrow (angleA=0, angleB=-90) pointing to the local minimum at (5 * pi, -1) from text at (2, -6). Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Start a new chunk that plots cos(x) over 1,000 points from 0 to 20, with equal scales on both axes. Add an arrow to the maximum at (6.28, 1) from text at (10, 4), and a bent arrow to the minimum at (5π, -1) from text at (2, -6). Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -718,11 +720,11 @@ plt.show()
 
 ###
 
-Along with tickmarks and text, another useful annotation mark is the simple arrow. Unlike low-level polygon patches that distort whenever x- and y-units have unequal scales, `FancyArrowPatch` connectors compute their geometry in display space so arrowheads stay clean across any aspect ratio.
+Along with tickmarks and text, another useful annotation mark is the simple arrow. **Matplotlib** draws annotation arrows in screen space, so their heads keep their shape even when the two axes use different scales.
 
 ### Exercise 2
 
-Verify how `textcoords="offset points"` keeps a callout label at a constant screen distance from its data target regardless of y-axis rescaling. Replace the code in this second working chunk to plot `births_by_date` at `100` DPI, attach a curved `"->"` annotation (`connectionstyle="arc3,rad=-0.2"`) to New Year's Day (`"2012-01-01"`, `4009.2`) with `xytext=(50, -30)` in `"offset points"`, evaluate the tip and text-anchor display pixels under `ylim=(3600, 5400)` versus `ylim=(0, 10000)`, close the figure, and display a two-row DataFrame comparing tip y-pixels, label y-pixels, `dx_px`, and `dy_px`. Render.
+Replace the code in that chunk so that it plots `births_by_date` at 100 DPI and labels New Year's Day with a curved arrow, its text 50 points right of and 30 points below the tip. Compare the pixel positions of tip and text with y limits of (3600, 5400) and (0, 10000). Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -730,7 +732,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: arrow-callouts-and-holiday-drops-in-us-births-2
 #| echo: false
 learnr2::question(
-  "Verify how textcoords=\"offset points\" keeps a callout label at a constant screen distance from its data target regardless of y-axis rescaling. Replace the code in this second working chunk to plot births_by_date at 100 DPI, attach a curved \"->\" annotation (connectionstyle=\"arc3,rad=-0.2\") to New Year's Day (\"2012-01-01\", 4009.2) with xytext=(50, -30) in \"offset points\", evaluate the tip and text-anchor display pixels under ylim=(3600, 5400) versus ylim=(0, 10000), close the figure, and display a two-row DataFrame comparing tip y-pixels, label y-pixels, dx_px, and dy_px. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it plots births_by_date at 100 DPI and labels New Year's Day with a curved arrow, its text 50 points right of and 30 points below the tip. Compare the pixel positions of tip and text with y limits of (3600, 5400) and (0, 10000). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -772,11 +774,11 @@ pd.DataFrame(rows)
 
 ###
 
-The arrow style is controlled through the `arrowprops` dictionary, which has numerous options available. Because `1` typographic point equals `1 / 72` of an inch, `(50, -30)` offset points at `100` DPI always translates to `(69.4, -41.7)` pixels (`50 * 100 / 72` and `-30 * 100 / 72`), moving in lockstep with the arrow tip when `ylim` changes!
+A point is 1/72 of an inch, so the text stays 69.4 pixels right of and 41.7 pixels below the tip, whatever the y limits. The arrow style is controlled through the `arrowprops` dictionary, which has numerous options available.
 
 ### Exercise 3
 
-Measure the exact birth counts on the six annotated calendar dates before drawing callouts. Replace the code in this second working chunk to build a six-row DataFrame for `New Year's Day` (`2012-01-01`), `Independence Day` (`2012-07-04`), `Labor Day (Sep 4)` (`2012-09-04`), `Halloween` (`2012-10-31`), `Thanksgiving (Nov 25)` (`2012-11-25`), and `Christmas Day` (`2012-12-25`), reporting formatted date, `holiday_births`, that calendar month's `month_mean`, and `vs_month_pct` rounded to `1` decimal place. Render.
+Replace the code in that chunk so that it compares births on January 1, July 4, September 4, October 31, November 25, and December 25, the six holidays on the plot, with the mean for each one's month, as a percentage. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -784,7 +786,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: arrow-callouts-and-holiday-drops-in-us-births-3
 #| echo: false
 learnr2::question(
-  "Measure the exact birth counts on the six annotated calendar dates before drawing callouts. Replace the code in this second working chunk to build a six-row DataFrame for New Year's Day (2012-01-01), Independence Day (2012-07-04), Labor Day (Sep 4) (2012-09-04), Halloween (2012-10-31), Thanksgiving (Nov 25) (2012-11-25), and Christmas Day (2012-12-25), reporting formatted date, holiday_births, that calendar month's month_mean, and vs_month_pct rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it compares births on January 1, July 4, September 4, October 31, November 25, and December 25, the six holidays on the plot, with the mean for each one's month, as a percentage. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -822,11 +824,11 @@ pd.DataFrame(rows)
 
 ###
 
-Look at the stark contrast in `vs_month_pct`: fixed-date major holidays plunge by `-13.6%` to `-19.3%` below their monthly mean (and even superstitious/elective avoidance on Halloween dips `-4.5%`), whereas `Sep 04` (`-3.1%`) and `Nov 25` (`-2.0%`) barely budge!
+The fixed-date holidays fall 13.6% to 19.3% below their monthly means. September 4 and November 25 dip only 3.1% and 2.0%.
 
 ### Exercise 4
 
-Uncover why `Sep 04` and `Nov 25` look so shallow by checking the *actual* floating holiday dates in your cleaned `1969`–`1988` daily records! Replace the code in this second working chunk to filter September rows to the first Monday (`day <= 7` and `dayofweek == 0` for Labor Day) and November rows to the fourth Thursday (`day` in `22..28` and `dayofweek == 3` for Thanksgiving), displaying a two-row DataFrame comparing `fixed_date_mean` (`Sep 04` / `Nov 25`), `actual_holiday_mean`, `other_days_mean` in that month, and `actual_drop_pct` rounded to `1` decimal place. Render.
+Replace the code in that chunk so that it finds births on the real Labor Day, the first Monday of September, and the real Thanksgiving, the fourth Thursday of November, in the 1969 to 1988 records. Compare each with the other days of its month. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -834,7 +836,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: arrow-callouts-and-holiday-drops-in-us-births-4
 #| echo: false
 learnr2::question(
-  "Uncover why Sep 04 and Nov 25 look so shallow by checking the actual floating holiday dates in your cleaned 1969-1988 daily records! Replace the code in this second working chunk to filter September rows to the first Monday (day <= 7 and dayofweek == 0 for Labor Day) and November rows to the fourth Thursday (day in 22..28 and dayofweek == 3 for Thanksgiving), displaying a two-row DataFrame comparing fixed_date_mean (Sep 04 / Nov 25), actual_holiday_mean, other_days_mean in that month, and actual_drop_pct rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it finds births on the real Labor Day, the first Monday of September, and the real Thanksgiving, the fourth Thursday of November, in the 1969 to 1988 records. Compare each with the other days of its month. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -871,44 +873,19 @@ pd.DataFrame({
 
 ###
 
-On the actual holiday itself, Labor Day drops `-15.4%` (`4,398.2` vs. `5,198.3`) and Thanksgiving drops `-16.9%` (`3,965.4` vs. `4,773.0`), making Thanksgiving the second-lowest birth day in the US behind Christmas (`3,844.4`)! Averaging by fixed calendar date smears `20` floating holidays across `7` calendar dates (`Sep 01`–`07` and `Nov 22`–`28`).
+On the real holidays, births fall 15.4% on Labor Day and 16.9% on Thanksgiving. A fixed-date average spreads each holiday across 7 calendar dates, which hides most of the drop.
 
 ### Exercise 5
 
-Look at the two-row floating-holiday table on your rendered page. Explain why Thanksgiving and Labor Day look like shallow dips on the `366`-day curve even though births drop by more than `15%` on the actual holidays.
+Replace the code in that chunk so that it shows births for each day from December 23 through December 31, with each day's percentage rise above Christmas. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
 #| label: arrow-callouts-and-holiday-drops-in-us-births-5
 #| echo: false
 learnr2::question(
-  "Look at the two-row floating-holiday table on your rendered page. Explain why Thanksgiving and Labor Day look like shallow dips on the 366-day curve even though births drop by more than 15% on the actual holidays.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-Labor Day falls on the first Monday of September and Thanksgiving falls on the fourth Thursday of November, so each holiday shifts across seven different calendar dates from year to year. When `1969` through `1988` are averaged by calendar date, the `-15.4%` Labor Day drop and `-16.9%` Thanksgiving drop get diluted across seven dates instead of concentrating on a single day like Christmas or July `4`.
-
-###
-
-That calendar dilution explains why horizontal bracket spans (`|-|`) communicate floating-holiday troughs far more honestly than single-point arrows.
-
-### Exercise 6
-
-Inspect one more sharp feature at the right edge of `births_by_date` before drawing the annotated plot: check every day from December `23` through December `31` in a nine-row DataFrame showing formatted date, `mean_births` rounded to `1` decimal place, and percentage rebound above the December `25` trough (`3,844.4`) rounded to `1` decimal place. Render.
-
-In the R Terminal, run `show_file("work.qmd")`. CP/CR.
-
-```{r}
-#| label: arrow-callouts-and-holiday-drops-in-us-births-6
-#| echo: false
-learnr2::question(
-  "Inspect one more sharp feature at the right edge of births_by_date before drawing the annotated plot: check every day from December 23 through December 31 in a nine-row DataFrame showing formatted date, mean_births rounded to 1 decimal place, and percentage rebound above the December 25 trough (3,844.4) rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it shows births for each day from December 23 through December 31, with each day's percentage rise above Christmas. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -917,7 +894,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: arrow-callouts-and-holiday-drops-in-us-births-6-answer
+#| label: arrow-callouts-and-holiday-drops-in-us-births-5-answer
 #| echo: true
 dec_end = births_by_date["births"].loc["2012-12-23":"2012-12-31"]
 xmas_val = float(births_by_date["births"].loc["2012-12-25"])
@@ -931,19 +908,19 @@ pd.DataFrame({
 
 ###
 
-Five days after the `3,844.4` Christmas trough, daily births surge by `+34.5%` to `5,172.4` on December `30`, as scheduled deliveries deferred between Christmas and New Year's Day (and timed ahead of the December `31` US tax-year cutoff) crowd into December `28`–`30`!
+Births jump 34.5% from Christmas to December 30. Scheduled deliveries put off over Christmas, some timed before the tax year ends, crowd into the last days of December.
 
-### Exercise 7
+### Exercise 6
 
-Now build the chapter's showcase holiday-annotation plot in this second working chunk (`figsize=(10, 4)`, `ylim=(3600, 5400)`), practicing six distinct `arrowprops` and `bbox` combinations on `births_by_date`: an `arc3` curved `"->"` arrow for New Year's Day, an unshaded rounded box for Independence Day, a `|-|` data-coordinate bracket bar across `Sep 01`–`07` for Labor Day Weekend, a `fancy` bent `angle3` arrow for Halloween, a gray `round4` box with a curved `angle` connector for Thanksgiving, and a translucent `wedge` arrow for Christmas. Render.
+Replace the code in that chunk so that it recreates the chapter's holiday plot of `births_by_date`, labeling each of the six holidays with a different style of arrow, box, or bracket. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: arrow-callouts-and-holiday-drops-in-us-births-7
+#| label: arrow-callouts-and-holiday-drops-in-us-births-6
 #| echo: false
 learnr2::question(
-  "Now build the chapter's showcase holiday-annotation plot in this second working chunk (figsize=(10, 4), ylim=(3600, 5400)), practicing six distinct arrowprops and bbox combinations on births_by_date: an arc3 curved \"->\" arrow for New Year's Day, an unshaded rounded box for Independence Day, a |-| data-coordinate bracket bar across Sep 01-07 for Labor Day Weekend, a fancy bent angle3 arrow for Halloween, a gray round4 box with a curved angle connector for Thanksgiving, and a translucent wedge arrow for Christmas. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code in that chunk so that it recreates the chapter's holiday plot of births_by_date, labeling each of the six holidays with a different style of arrow, box, or bracket. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -954,7 +931,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: arrow-callouts-and-holiday-drops-in-us-births-7-answer
+#| label: arrow-callouts-and-holiday-drops-in-us-births-6-answer
 #| echo: true
 #| fig-alt: "Showcase line plot of daily US births per sex across the calendar year demonstrating six different Matplotlib annotation arrow styles and bounding boxes at major US holidays."
 fig, ax = plt.subplots(figsize=(10, 4))
@@ -997,19 +974,19 @@ plt.show()
 
 ###
 
-Notice two flaws in that demonstration graphic: mixing six incompatible arrow geometries, font sizes, and box fills creates visual noise, and hard-coding `xy=("2012-01-01", 4100)` or `xy=("2012-07-04", 4250)` misses the actual curve troughs (`4,009.2` and `4,335.3`)!
+Six different arrow styles make the plot noisy. Some arrows also miss their troughs, because their tips were typed in by hand rather than taken from the data.
 
-### Exercise 8
+### Exercise 7
 
-Audit the seven `Annotation` artists stored in `ax.texts` on that showcase figure by closing the figure instead of displaying it and printing a seven-row DataFrame with each annotation's text (`"(bracket bar)"` when empty), `textcoords` mode, `arrowstyle` (`"(none)"` when absent), and boolean `has_bbox`. Render.
+Replace the code in that chunk so that, instead of showing the plot, it lists each of its 7 annotations with its text, its coordinate system, its arrow style, and whether it has a box. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: arrow-callouts-and-holiday-drops-in-us-births-8
+#| label: arrow-callouts-and-holiday-drops-in-us-births-7
 #| echo: false
 learnr2::question(
-  "Audit the seven Annotation artists stored in ax.texts on that showcase figure by closing the figure instead of displaying it and printing a seven-row DataFrame with each annotation's text (\"(bracket bar)\" when empty), textcoords mode, arrowstyle (\"(none)\" when absent), and boolean has_bbox. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that, instead of showing the plot, it lists each of its 7 annotations with its text, its coordinate system, its arrow style, and whether it has a box. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -1018,7 +995,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: arrow-callouts-and-holiday-drops-in-us-births-8-answer
+#| label: arrow-callouts-and-holiday-drops-in-us-births-7-answer
 #| echo: true
 fig, ax = plt.subplots(figsize=(10, 4))
 births_by_date.plot(ax=ax, legend=False)
@@ -1062,19 +1039,19 @@ audit_df
 
 ###
 
-Notice how the Labor Day bracket works under the hood: passing an empty string `""` with both `xycoords="data"` and `textcoords="data"` repurposes `Annotation` into a pure two-ended `|-|` data-interval caliper spanning `Sep 01` to `Sep 07`!
+The Labor Day bracket is an annotation with no text. Both of its ends are in data coordinates, so it spans September 1 to 7.
 
-### Exercise 9
+### Exercise 8
 
-Look up the exact programmatic coordinates needed for a disciplined redesign before plotting. Replace the code in this second working chunk to print a six-row DataFrame giving the exact `births_by_date` value on the four fixed holidays (`Jan 01`, `Jul 04`, `Oct 31`, `Dec 25`) and the minimum value inside each `7`-day floating window (`Sep 01`–`07` for Labor Day and `Nov 22`–`28` for Thanksgiving), rounded to `1` decimal place. Render.
+Replace the code in that chunk so that it finds the births on January 1, July 4, October 31, and December 25, and the lowest value in September 1 to 7 and in November 22 to 28. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: arrow-callouts-and-holiday-drops-in-us-births-9
+#| label: arrow-callouts-and-holiday-drops-in-us-births-8
 #| echo: false
 learnr2::question(
-  "Look up the exact programmatic coordinates needed for a disciplined redesign before plotting. Replace the code in this second working chunk to print a six-row DataFrame giving the exact births_by_date value on the four fixed holidays (Jan 01, Jul 04, Oct 31, Dec 25) and the minimum value inside each 7-day floating window (Sep 01-07 for Labor Day and Nov 22-28 for Thanksgiving), rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it finds the births on January 1, July 4, October 31, and December 25, and the lowest value in September 1 to 7 and in November 22 to 28. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -1083,7 +1060,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: arrow-callouts-and-holiday-drops-in-us-births-9-answer
+#| label: arrow-callouts-and-holiday-drops-in-us-births-8-answer
 #| echo: true
 s = births_by_date["births"]
 pd.DataFrame({
@@ -1109,19 +1086,19 @@ pd.DataFrame({
 
 ###
 
-Pulling `y_births` directly from `births_by_date` guarantees that every fixed-holiday arrow tip lands right on its data point (`4,009.2`, `4,335.3`, `4,662.8`, `3,844.4`) and both `|-|` brackets sit cleanly beneath their `7`-day minimums (`4,908.3` and `4,511.6`).
+Taking these values from the data puts each arrow tip exactly on its point. The two brackets can then sit just below their weekly lows, 4,908.3 and 4,511.6.
 
-### Exercise 10
+### Exercise 9
 
-Redesign the holiday-annotated `births_by_date` plot in this second working chunk into a cohesive, publication-ready graphic: use one consistent crimson `"->"` arrow style (`arc3` curve, `"offset points"`) anchored programmatically at the four fixed holidays with their monthly percentage drops, highlight the `7`-day Labor Day (`Sep 01`–`07`) and Thanksgiving (`Nov 22`–`28`) windows with subtle gold vertical bands and `|-|` brackets stating their true holiday drops (`-15.4%` on Mon, `-16.9%` on Thu), format y-ticks with thousands commas, center three-letter month labels, and supply all four labeled slots (`fig.suptitle()`, `ax.set_title()`, axis labels, `fig.text()` `Source:` caption), light grid lines, and hidden top and right spines. Render.
+Redesign the plot, with one arrow style for the four fixed holidays, each labeled with its drop, and a shaded band with a bracket for the Labor Day and Thanksgiving weeks. Add a title, a subtitle with the takeaway, axis labels, and a caption. Hide the top and right spines and add a light grid. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: arrow-callouts-and-holiday-drops-in-us-births-10
+#| label: arrow-callouts-and-holiday-drops-in-us-births-9
 #| echo: false
 learnr2::question(
-  "Redesign the holiday-annotated births_by_date plot in this second working chunk into a cohesive, publication-ready graphic: use one consistent crimson \"->\" arrow style (arc3 curve, \"offset points\") anchored programmatically at the four fixed holidays with their monthly percentage drops, highlight the 7-day Labor Day (Sep 01-07) and Thanksgiving (Nov 22-28) windows with subtle gold vertical bands and |-| brackets stating their true holiday drops (-15.4% on Mon, -16.9% on Thu), format y-ticks with thousands commas, center three-letter month labels, and supply all four labeled slots (fig.suptitle(), ax.set_title(), axis labels, fig.text() Source: caption), light grid lines, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Redesign the plot, with one arrow style for the four fixed holidays, each labeled with its drop, and a shaded band with a bracket for the Labor Day and Thanksgiving weeks. Add a title, a subtitle with the takeaway, axis labels, and a caption. Hide the top and right spines and add a light grid. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1132,7 +1109,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: arrow-callouts-and-holiday-drops-in-us-births-10-answer
+#| label: arrow-callouts-and-holiday-drops-in-us-births-9-answer
 #| echo: true
 #| fig-alt: "Polished annotated line chart of mean daily US live births per sex across the 366-day year (1969-1988), pairing uniform crimson curved arrows on fixed-date holiday plunges (Christmas -19.3%, New Year's Day -13.7%, Independence Day -13.6%, Halloween -4.5%) with shaded 7-day bracketed spans for floating weekday holidays (Labor Day -15.4% on Monday, Thanksgiving -16.9% on Thursday)."
 s = births_by_date["births"]
@@ -1208,17 +1185,17 @@ plt.show()
 
 ###
 
-Matching annotation form to statistical structure—crimson point arrows for fixed-date plunges and gold `|-|` brackets for `7`-day floating windows—turns decorative arrows into a visual encoding of *why* the troughs differ in width.
+Arrows mark holidays fixed to one date, and brackets mark holidays that move within a week. The shape of each mark now tells the reader something about the holiday.
 
-### Exercise 11
+### Exercise 10
 
-Look at your finished annotated US holiday births graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
-#| label: arrow-callouts-and-holiday-drops-in-us-births-11
+#| label: arrow-callouts-and-holiday-drops-in-us-births-10
 #| echo: false
 learnr2::question(
-  "Look at your finished annotated US holiday births graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -1229,23 +1206,23 @@ learnr2::question(
 
 ###
 
-This annotated line chart shows mean daily US live births per sex across all `366` calendar days from `1969` through `1988`, highlighting six US holidays. Crimson arrows mark sharp single-day drops on fixed-date holidays—led by Christmas Day (`-19.3%`), New Year's Day (`-13.7%`), Independence Day (`-13.6%`), and Halloween (`-4.5%`)—while gold `7`-day brackets mark Labor Day (`Sep 1`–`7`, `-15.4%` on the actual Monday) and Thanksgiving (`Nov 22`–`28`, `-16.9%` on the actual Thursday), followed by a steep post-Christmas surge at year-end.
+The chart shows mean daily US births per sex for each day of the year, 1969 to 1988, with six holidays marked. Arrows show sharp drops on fixed-date holidays, led by Christmas at -19.3%, and brackets mark the Labor Day and Thanksgiving weeks.
 
 ###
 
-Declarative grammar-of-graphics libraries such as **[Altair](https://altair-viz.github.io/)** layer text and rule marks from annotation DataFrames, whereas **Matplotlib**'s `offset points` and `arc3` connectors give pixel-exact typography around crowded peaks and troughs.
+Declarative libraries such as **[Altair](https://altair-viz.github.io/)** add text and rule marks from a table of annotations. **Matplotlib** instead gives exact control over where each label and arrow goes.
 
 ## Summary
 
-This tutorial covered [Text and Annotation](https://jakevdp.github.io/PythonDataScienceHandbook/04.09-text-and-annotation.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **Matplotlib** places aligned text labels, transforms coordinates across data, axes, and figure reference frames, and draws customizable arrow callouts to highlight calendar anomalies in **pandas** and **NumPy** time series.
+This tutorial covered [Text and Annotation](https://jakevdp.github.io/PythonDataScienceHandbook/04.09-text-and-annotation.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You labeled plots with text, placed it in data, axes, and figure coordinates, and added arrows that point out holidays in US birth data, using **Matplotlib**, **pandas**, and **NumPy**.
 
-For further reading, consult the [Matplotlib Annotations Guide](https://matplotlib.org/stable/users/explain/text/annotations.html) for the full catalog of `arrowstyle`, `connectionstyle`, and `boxstyle` parameters, and the [Matplotlib Transformations Tutorial](https://matplotlib.org/stable/users/explain/artists/transforms_tutorial.html) for blended data-and-axes coordinate pipelines.
+For more, see the [Matplotlib Annotations Guide](https://matplotlib.org/stable/users/explain/text/annotations.html) and the [Matplotlib Transformations Tutorial](https://matplotlib.org/stable/users/explain/artists/transforms_tutorial.html).
 
 Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
 
 ### Exercise 1
 
-Render `work.qmd` one last time and inspect `work.html` in Live Server to make sure your finished graphics look clean. Commit and push all changes to GitHub.
+Render one last time and check that both finished graphics look right. Commit and push.
 
 Open your `text-and-annotation` repo on GitHub, click `work.qmd`, and paste the URL of that page below.
 
@@ -1253,7 +1230,7 @@ Open your `text-and-annotation` repo on GitHub, click `work.qmd`, and paste the 
 #| label: summary-1
 #| echo: false
 learnr2::question(
-  "Render work.qmd one last time and inspect work.html in Live Server to make sure your finished graphics look clean. Commit and push all changes to GitHub. Open your text-and-annotation repo on GitHub, click work.qmd, and paste the URL of that page below.",
+  "Render one last time and check that both finished graphics look right. Commit and push. Open your text-and-annotation repo on GitHub, click work.qmd, and paste the URL of that page below.",
   type = "reflection_editable",
   show_text = FALSE
 )
@@ -1267,7 +1244,7 @@ https://github.com/your-username/text-and-annotation/blob/main/work.qmd
 
 ###
 
-Linking directly to `work.qmd` on GitHub preserves the reproducible code behind every coordinate transform and holiday callout.
+Text in data coordinates moves with the data, while text in axes or figure coordinates stays fixed on the page.
 
 ### Exercise 2
 
@@ -1297,7 +1274,7 @@ https://your-username.github.io/text-and-annotation/work.html
 
 ###
 
-Publishing `work.qmd` shares your annotated US birth seasonality report as a fast static webpage anyone can read in a browser.
+In these records, births fall 13.6% to 19.3% on fixed-date holidays and peak in late September.
 
 ## Your Answers
 

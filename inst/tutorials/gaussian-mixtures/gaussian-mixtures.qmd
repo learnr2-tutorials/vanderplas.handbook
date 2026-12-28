@@ -45,7 +45,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [In Depth: Gaussian Mixture Models](https://jakevdp.github.io/PythonDataScienceHandbook/05.12-gaussian-mixtures.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[Scikit-Learn](https://scikit-learn.org/stable/)** fits probabilistic Gaussian mixture models with elliptical covariances and soft membership probabilities, how AIC and BIC select component counts for density estimation and synthetic data generation alongside **[NumPy](https://numpy.org/doc/stable/)** and **[pandas](https://pandas.pydata.org/docs/)**, and how **[Matplotlib](https://matplotlib.org/stable/)** visualizes covariance contours and model-selection curves. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+This tutorial covers [In Depth: Gaussian Mixture Models](https://jakevdp.github.io/PythonDataScienceHandbook/05.12-gaussian-mixtures.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will use **[Scikit-Learn](https://scikit-learn.org/stable/)** to fit Gaussian mixture models, which give clusters elliptical shapes and soft membership probabilities, and to generate new data from them. **[NumPy](https://numpy.org/doc/stable/)**, **[pandas](https://pandas.pydata.org/docs/)**, and **[Matplotlib](https://matplotlib.org/stable/)** hold the data and draw the plots. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -83,7 +83,7 @@ work_files
 
 ###
 
-A Gaussian mixture model (GMM) attempts to find a mixture of multidimensional Gaussian probability distributions that best model any input dataset. Keeping `work_files` in `.gitignore` prevents Quarto's generated HTML support folder from cluttering your repository history.
+A Gaussian mixture model (GMM) attempts to find a mixture of multidimensional Gaussian probability distributions that best model any input dataset.
 
 ### Exercise 2
 
@@ -117,15 +117,15 @@ from sklearn.metrics import adjusted_rand_score
 
 ###
 
-Because all three datasets in this tutorial come from **Scikit-Learn** generators and bundled offline corpora, no external downloads or network calls are required. Loading **NumPy**, **pandas**, **Matplotlib**, and **Scikit-Learn** once at the top keeps both analysis chunks self-contained.
+All the data in this tutorial come from **Scikit-Learn**, either simulated or bundled with the package, so nothing needs to be downloaded.
 
 ## Elliptical clusters and soft probabilities
 
-Hard-cutoff Euclidean distances treat every cluster as an isotropic sphere and assign boundary points without expressing doubt. This section transforms four round blobs into tilted oblong clouds, measures how circular *k*-means cutoffs break down, fits full-covariance Gaussian mixtures to recover soft membership probabilities, and finishes with an elliptical covariance contour graphic.
+*k*-means treats every cluster as a circle and gives each point one hard label. This section stretches four round blobs into tilted ellipses and fits Gaussian mixtures, which handle that shape and report how sure each label is.
 
 ### Exercise 1
 
-Add a new Python code chunk to `work.qmd` that generates `400` two-dimensional blob samples across `4` centers (`cluster_std=0.60`, `random_state=0`), reverses the order of the two feature columns, and multiplies that `400` by `2` matrix by a `2` by `2` standard normal matrix drawn from `np.random.RandomState(13)` to form `X_stretched`. Display a four-row DataFrame summarizing each true group's count, `x` and `y` means, `x` and `y` standard deviations, and within-group Pearson correlation between `x` and `y`. Render.
+Add a new Python chunk that makes 400 points around 4 centers, with `cluster_std=0.60` and `random_state=0`. Swap the two columns and stretch them with a 2 by 2 random matrix from seed 13 to make `X_stretched`. Summarize each true group. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -133,7 +133,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: elliptical-clusters-and-soft-probabilities-1
 #| echo: false
 learnr2::question(
-  "Add a new Python code chunk to work.qmd that generates 400 two-dimensional blob samples across 4 centers (cluster_std=0.60, random_state=0), reverses the order of the two feature columns, and multiplies that 400 by 2 matrix by a 2 by 2 standard normal matrix drawn from np.random.RandomState(13) to form X_stretched. Display a four-row DataFrame summarizing each true group's count, x and y means, x and y standard deviations, and within-group Pearson correlation between x and y. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a new Python chunk that makes 400 points around 4 centers, with cluster_std=0.60 and random_state=0. Swap the two columns and stretch them with a 2 by 2 random matrix from seed 13 to make X_stretched. Summarize each true group. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -166,11 +166,11 @@ pd.DataFrame(rows)
 
 ###
 
-Each `100`-point group exhibits a strong negative correlation between `-0.865` and `-0.907`, meaning the `2` by `2` linear transformation sheared all four round clouds into narrow diagonal streaks.
+All four groups now have a strong negative correlation, between -0.865 and -0.907. The stretch turned round clouds into narrow diagonal streaks.
 
 ### Exercise 2
 
-Replace the code in that working chunk to fit `4`-cluster *k*-means (`n_init=10`, `random_state=0`) separately on the original `X` and on `X_stretched`. For each dataset, compute the Adjusted Rand Index against `y_true`, the largest cluster cutoff radius (distance from each center to its farthest assigned member), and the count of points falling inside two or more cluster cutoff circles simultaneously, printing a two-row comparison DataFrame. Render.
+Replace the code so that it fits *k*-means with 4 clusters, `n_init=10`, and `random_state=0` to both `X` and `X_stretched`. Compare how well each recovers the true groups, the largest cluster radius, and how many points fall inside more than one cluster circle. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -178,7 +178,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: elliptical-clusters-and-soft-probabilities-2
 #| echo: false
 learnr2::question(
-  "Replace the code in that working chunk to fit 4-cluster k-means (n_init=10, random_state=0) separately on the original X and on X_stretched. For each dataset, compute the Adjusted Rand Index against y_true, the largest cluster cutoff radius (distance from each center to its farthest assigned member), and the count of points falling inside two or more cluster cutoff circles simultaneously, printing a two-row comparison DataFrame. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it fits k-means with 4 clusters, n_init=10, and random_state=0 to both X and X_stretched. Compare how well each recovers the true groups, the largest cluster radius, and how many points fall inside more than one cluster circle. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -214,11 +214,11 @@ pd.DataFrame(comp_rows)
 
 ###
 
-One way to think about the *k*-means model is that it places a circle (or, in higher dimensions, a hypersphere) at the center of each cluster, with a radius defined by the most distant point in the cluster. Stretching the clouds drops the Adjusted Rand Index from `1.0000` to `0.8134` and pushes `84` of the `400` points (`21.0%`) inside two or more overlapping cutoff circles at once.
+One way to think about the *k*-means model is that it places a circle (or, in higher dimensions, a hypersphere) at the center of each cluster, with a radius defined by the most distant point in the cluster. Stretching drops the Adjusted Rand Index from 1.0000 to 0.8134.
 
 ### Exercise 3
 
-See where those circular cutoffs mix true groups on `X_stretched`. Replace the code in the working chunk to print the total count of misassigned points alongside a contingency table comparing `y_true` (rows) against the `4`-cluster *k*-means labels (`n_init=10`, `random_state=0`). Render.
+Replace the code so that it compares the true groups with the *k*-means clusters on `X_stretched` in a table, and counts the misassigned points. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -226,7 +226,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: elliptical-clusters-and-soft-probabilities-3
 #| echo: false
 learnr2::question(
-  "See where those circular cutoffs mix true groups on X_stretched. Replace the code in the working chunk to print the total count of misassigned points alongside a contingency table comparing y_true (rows) against the 4-cluster k-means labels (n_init=10, random_state=0). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it compares the true groups with the k-means clusters on X_stretched in a table, and counts the misassigned points. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -252,11 +252,11 @@ ct_km
 
 ###
 
-An important observation for *k*-means is that these cluster models *must be circular*: *k*-means has no built-in way of accounting for oblong or elliptical clusters. True groups `1` and `2` sit side by side in the lower right and account for `26` of the `31` misassigned points because each group's elongated tips sit closer in Euclidean distance to a neighbor's center than to its own.
+An important observation for *k*-means is that these cluster models *must be circular*: *k*-means has no built-in way of accounting for oblong or elliptical clusters. Groups 1 and 2 account for 26 of the 31 errors.
 
 ### Exercise 4
 
-Replace the code in the working chunk to fit a `4`-component full-covariance Gaussian mixture model (`covariance_type="full"`, `random_state=42`) to `X_stretched`. Decompose each component's `2` by `2` covariance matrix into principal axes to print a four-row DataFrame with each component's mixing weight, mean coordinates, major and minor standard deviations, aspect ratio (major divided by minor standard deviation), and rotation angle in degrees. Render.
+Replace the code so that it fits a 4-component Gaussian mixture with full covariances and `random_state=42` to `X_stretched`. For each component, show its weight, its center, the lengths of its long and short axes, and its tilt. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -264,7 +264,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: elliptical-clusters-and-soft-probabilities-4
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to fit a 4-component full-covariance Gaussian mixture model (covariance_type=\"full\", random_state=42) to X_stretched. Decompose each component's 2 by 2 covariance matrix into principal axes to print a four-row DataFrame with each component's mixing weight, mean coordinates, major and minor standard deviations, aspect ratio (major divided by minor standard deviation), and rotation angle in degrees. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it fits a 4-component Gaussian mixture with full covariances and random_state=42 to X_stretched. For each component, show its weight, its center, the lengths of its long and short axes, and its tilt. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -300,11 +300,11 @@ pd.DataFrame(g_rows)
 
 ###
 
-The result of this is that each cluster is associated not with a hard-edged sphere, but with a smooth Gaussian model. Every learned component carries roughly a `0.25` mixing weight, tilts between `127.7` and `129.0` degrees, and stretches `3.80` to `4.75` times wider along its major axis than its minor axis.
+The result of this is that each cluster is associated not with a hard-edged sphere, but with a smooth Gaussian model. Each component here is 3.80 to 4.75 times longer than it is wide.
 
 ### Exercise 5
 
-Check how much that elliptical fit improves hard cluster recovery on `X_stretched`. Replace the code in the working chunk to compute the Adjusted Rand Index, total misassigned count, and contingency table comparing `y_true` against the `4`-component full-covariance GMM predictions (`random_state=42`). Render.
+Replace the code so that it measures how well the Gaussian mixture's labels recover the true groups, with a table and a count of misassigned points. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -312,7 +312,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: elliptical-clusters-and-soft-probabilities-5
 #| echo: false
 learnr2::question(
-  "Check how much that elliptical fit improves hard cluster recovery on X_stretched. Replace the code in the working chunk to compute the Adjusted Rand Index, total misassigned count, and contingency table comparing y_true against the 4-component full-covariance GMM predictions (random_state=42). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it measures how well the Gaussian mixture's labels recover the true groups, with a table and a count of misassigned points. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -340,11 +340,11 @@ ct_gmm
 
 ###
 
-Allowing full `2` by `2` covariances raises the Adjusted Rand Index from `0.8134` to `0.9866` and slashes misassigned points from `31` down to just `2` out of `400`. True groups `0` and `1` achieve `100` out of `100` agreement, and groups `2` and `3` miss only one boundary point apiece.
+Full covariances raise the Adjusted Rand Index from 0.8134 to 0.9866. Only 2 of the 400 points are now misassigned.
 
 ### Exercise 6
 
-Inspect the model's posterior membership probabilities on `X_stretched` (`random_state=42`) to see whether the GMM flags those two errors as uncertain. Replace the code in the working chunk to filter to every point whose maximum posterior probability across the four components is below `0.90`, displaying `point_id`, `x`, `y`, `true_group`, `pred_comp`, `max_prob`, and `second_prob` sorted from lowest to highest `max_prob`. Render.
+Replace the code so that it lists every point whose highest membership probability is below 0.90, from least to most certain. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -352,7 +352,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: elliptical-clusters-and-soft-probabilities-6
 #| echo: false
 learnr2::question(
-  "Inspect the model's posterior membership probabilities on X_stretched (random_state=42) to see whether the GMM flags those two errors as uncertain. Replace the code in the working chunk to filter to every point whose maximum posterior probability across the four components is below 0.90, displaying point_id, x, y, true_group, pred_comp, max_prob, and second_prob sorted from lowest to highest max_prob. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it lists every point whose highest membership probability is below 0.90, from least to most certain. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -389,11 +389,11 @@ mask = max_p < 0.90
 
 ###
 
-Out of `400` observations, `394` receive posterior confidence of at least `0.90`! Even better, the dataset's only two misassignments (`point_id` `398` and `point_id` `0`) are the two lowest-confidence points in the entire sample (`0.554` vs `0.446` and `0.575` vs `0.425`), where two Gaussian tails genuinely overlap.
+Only 6 of the 400 points fall below 0.90. The two misassigned points are the two least certain, sitting where two components overlap.
 
 ### Exercise 7
 
-Compare all four `covariance_type` options (`"spherical"`, `"diag"`, `"tied"`, and `"full"`) on `X_stretched` (`n_components=4`, `random_state=42`). Replace the code in the working chunk to print a four-row DataFrame showing `covariance_type`, Adjusted Rand Index, mean per-sample log-likelihood, BIC, and count of uncertain points (`max_prob < 0.90`). Render.
+Replace the code so that it compares the four covariance types, `spherical`, `diag`, `tied`, and `full`, on `X_stretched`. Show each one's Adjusted Rand Index, log-likelihood, BIC, and number of uncertain points. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -401,7 +401,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: elliptical-clusters-and-soft-probabilities-7
 #| echo: false
 learnr2::question(
-  "Compare all four covariance_type options (\"spherical\", \"diag\", \"tied\", and \"full\") on X_stretched (n_components=4, random_state=42). Replace the code in the working chunk to print a four-row DataFrame showing covariance_type, Adjusted Rand Index, mean per-sample log-likelihood, BIC, and count of uncertain points (max_prob < 0.90). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it compares the four covariance types, spherical, diag, tied, and full, on X_stretched. Show each one's Adjusted Rand Index, log-likelihood, BIC, and number of uncertain points. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -432,44 +432,19 @@ pd.DataFrame(cov_rows)
 
 ###
 
-Axis-aligned `"diag"` (`ARI = 0.8516`, `BIC = 2158.7`) barely improves on isotropic `"spherical"` (`ARI = 0.8033`, `BIC = 2153.4`) because neither permits off-diagonal correlation for `128`-degree tilted ellipses. Sharing one `2` by `2` matrix in `"tied"` reaches the lowest BIC (`1624.1` vs `1672.6` for `"full"`) because all four blobs underwent the exact same linear stretch.
+`spherical` and `diag` cannot tilt, so they fit the tilted clouds poorly. `tied` shares one covariance across all four groups and gets the lowest BIC, 1624.1, because every blob got the same stretch.
 
 ### Exercise 8
 
-Look at the four-row covariance comparison table on your rendered page. Describe what this table shows.
+Replace the code so that it fits the full-covariance mixture from 10 single starts, seeds 0 through 9, once from random starting points and once from *k*-means. Compare the range of Adjusted Rand Index and log-likelihood for each. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
 #| label: elliptical-clusters-and-soft-probabilities-8
 #| echo: false
 learnr2::question(
-  "Look at the four-row covariance comparison table on your rendered page. Describe what this table shows.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-This table compares four `covariance_type` settings (`spherical`, `diag`, `tied`, and `full`) for a four-component Gaussian mixture model fit to the `400` stretched points. Both `spherical` and `diag` stay near `0.80` to `0.85` in Adjusted Rand Index with BIC values above `2,150` and `40` to `69` uncertain points, whereas `tied` and `full` exceed `0.98` Adjusted Rand Index, cut BIC below `1,675`, and leave only `5` or `6` uncertain boundary points.
-
-###
-
-In current **Scikit-Learn**, `GaussianMixture()` defaults to `covariance_type="full"`, whereas high-dimensional problems with limited samples per cluster often choose `"diag"` or `"tied"` to prevent covariance parameter counts from exploding quadratically.
-
-### Exercise 9
-
-Test how Expectation-Maximization starting guesses affect convergence on `X_stretched`. Replace the code in the working chunk to run `GaussianMixture(n_components=4, covariance_type="full")` across `10` single-initialization seeds (`0` through `9`, `n_init=1`) for both `init_params="random"` and `init_params="kmeans"`, printing a two-row summary DataFrame with minimum, median, and maximum Adjusted Rand Index and log-likelihood across the `10` seeds. Render.
-
-In the R Terminal, run `show_file("work.qmd")`. CP/CR.
-
-```{r}
-#| label: elliptical-clusters-and-soft-probabilities-9
-#| echo: false
-learnr2::question(
-  "Test how Expectation-Maximization starting guesses affect convergence on X_stretched. Replace the code in the working chunk to run GaussianMixture(n_components=4, covariance_type=\"full\") across 10 single-initialization seeds (0 through 9, n_init=1) for both init_params=\"random\" and init_params=\"kmeans\", printing a two-row summary DataFrame with minimum, median, and maximum Adjusted Rand Index and log-likelihood across the 10 seeds. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it fits the full-covariance mixture from 10 single starts, seeds 0 through 9, once from random starting points and once from k-means. Compare the range of Adjusted Rand Index and log-likelihood for each. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -478,7 +453,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: elliptical-clusters-and-soft-probabilities-9-answer
+#| label: elliptical-clusters-and-soft-probabilities-8-answer
 #| echo: true
 X, y_true = make_blobs(n_samples=400, centers=4, cluster_std=0.60, random_state=0)
 X = X[:, ::-1]
@@ -507,19 +482,19 @@ pd.DataFrame(init_rows)
 
 ###
 
-Just as in the *k*-means expectation–maximization approach, this algorithm can sometimes miss the globally optimal solution, and thus in practice multiple random initializations are used. Pure random single starts stall in poor local optima with Adjusted Rand Index values as low as `0.3098` (`median = 0.6348`), whereas seeding EM from *k*-means (`init_params="kmeans"`, **Scikit-Learn**'s default) reaches the `-1.918` log-likelihood solution on every seed.
+Just as in the *k*-means expectation–maximization approach, this algorithm can sometimes miss the globally optimal solution, and thus in practice multiple random initializations are used. Random starts reached an Adjusted Rand Index as low as 0.3098.
 
-### Exercise 10
+### Exercise 9
 
-Replace the code in the working chunk to build a rough scatter plot of `X_stretched` colored by the `4`-component full-covariance GMM predictions (`random_state=42`), scaling marker areas proportionally to squared maximum posterior probability (`50` times the square of each point's highest probability) and overlaying `1`-, `2`-, and `3`-standard-deviation covariance ellipses for every component. Render.
+Replace the code so that it plots `X_stretched` colored by the mixture's labels, with larger markers for more certain points and ellipses at 1, 2, and 3 standard deviations around each component. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: elliptical-clusters-and-soft-probabilities-10
+#| label: elliptical-clusters-and-soft-probabilities-9
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to build a rough scatter plot of X_stretched colored by the 4-component full-covariance GMM predictions (random_state=42), scaling marker areas proportionally to squared maximum posterior probability (50 times the square of each point's highest probability) and overlaying 1-, 2-, and 3-standard-deviation covariance ellipses for every component. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code so that it plots X_stretched colored by the mixture's labels, with larger markers for more certain points and ellipses at 1, 2, and 3 standard deviations around each component. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -530,7 +505,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: elliptical-clusters-and-soft-probabilities-10-answer
+#| label: elliptical-clusters-and-soft-probabilities-9-answer
 #| echo: true
 #| fig-alt: "Scatter plot of 400 stretched two-dimensional points colored by four Gaussian mixture clusters with marker area scaled by posterior certainty and nested 1-, 2-, and 3-standard-deviation tilted ellipses tracing each elongated diagonal cloud."
 X, y_true = make_blobs(n_samples=400, centers=4, cluster_std=0.60, random_state=0)
@@ -561,19 +536,19 @@ plt.show()
 
 ###
 
-Multiplying `np.sqrt(s)` by `2` converts principal standard deviations into full ellipse diameters (`±1`, `±2`, and `±3` SD), showing how the rotated Gaussian footprints hug all four diagonal streaks without spilling across neighboring centers.
+Each set of ellipses follows the tilt of its streak without spilling onto a neighbor. The smaller markers show the less certain points.
 
-### Exercise 11
+### Exercise 10
 
-Polish that scatter-and-contour graphic in the working chunk for publication: highlight the `6` uncertain boundary points (`max_prob < 0.90`) with open orange-red rings and a clear legend entry, keep equal coordinate scaling (`adjustable="datalim"`), add a Title-Case title, a subtitle stating the `0.987` Adjusted Rand Index and `6` uncertain boundary points takeaway, human-readable axis labels with units, a subtle grid, hidden top and right spines, and a `Source:` caption. Render.
+Improve the plot. Ring the 6 uncertain points, with a legend, and keep equal axis scales. Add a title, a subtitle stating the takeaway, axis labels, a light grid, no top or right spines, and a caption. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: elliptical-clusters-and-soft-probabilities-11
+#| label: elliptical-clusters-and-soft-probabilities-10
 #| echo: false
 learnr2::question(
-  "Polish that scatter-and-contour graphic in the working chunk for publication: highlight the 6 uncertain boundary points (max_prob < 0.90) with open orange-red rings and a clear legend entry, keep equal coordinate scaling (adjustable=\"datalim\"), add a Title-Case title, a subtitle stating the 0.987 Adjusted Rand Index and 6 uncertain boundary points takeaway, human-readable axis labels with units, a subtle grid, hidden top and right spines, and a Source: caption. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Improve the plot. Ring the 6 uncertain points, with a legend, and keep equal axis scales. Add a title, a subtitle stating the takeaway, axis labels, a light grid, no top or right spines, and a caption. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -584,7 +559,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: elliptical-clusters-and-soft-probabilities-11-answer
+#| label: elliptical-clusters-and-soft-probabilities-10-answer
 #| echo: true
 #| fig-alt: "Finished scatter plot of 400 stretched points across four Gaussian mixture components with nested 1-to-3 SD covariance ellipses and six highlighted boundary points where maximum posterior probability falls below 0.90, showing full-covariance contours reaching 0.987 Adjusted Rand Index."
 X, y_true = make_blobs(n_samples=400, centers=4, cluster_std=0.60, random_state=0)
@@ -631,17 +606,17 @@ plt.show()
 
 ###
 
-Circling the `6` low-certainty points directly on top of the `1`-, `2`-, and `3`-SD ellipses shows visually why probabilistic clustering beats hard Euclidean spheres: uncertainty concentrates exclusively where `2`- to `3`-SD tips intersect.
+Uncertainty appears only where the tips of two components meet. Everywhere else the mixture is sure of its label.
 
-### Exercise 12
+### Exercise 11
 
-Look at your finished elliptical Gaussian mixture graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
-#| label: elliptical-clusters-and-soft-probabilities-12
+#| label: elliptical-clusters-and-soft-probabilities-11
 #| echo: false
 learnr2::question(
-  "Look at your finished elliptical Gaussian mixture graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -652,13 +627,13 @@ learnr2::question(
 
 ###
 
-This scatter plot displays `400` linearly stretched points colored by their four full-covariance Gaussian mixture cluster assignments, overlaid with nested `1`-, `2`-, and `3`-standard-deviation tilted covariance ellipses. The elliptical contours align closely with all four diagonal clouds to achieve a `0.987` Adjusted Rand Index, and the `6` ringed points with maximum probability below `0.90` sit right where neighboring cluster tips touch.
+The plot shows 400 stretched points colored by four Gaussian mixture clusters, with tilted ellipses that follow each diagonal cloud. The fit has an Adjusted Rand Index of 0.987, and the 6 ringed uncertain points sit where neighboring clusters touch.
 
 ###
 
-Whenever features share correlated measurement scales, inspecting covariance ellipses alongside posterior probabilities tells you immediately whether uncertain labels reflect genuine cluster overlap or a misspecified shape assumption.
+When clusters overlap, the membership probabilities show which labels to trust. Ellipses that miss the shape of the data point to a wrong covariance choice instead.
 
-### Exercise 13
+### Exercise 12
 
 Stage `work.qmd`, commit with the message below, and push to GitHub:
 
@@ -671,7 +646,7 @@ In the bash Terminal, run `git log --oneline -3`.
 CP/CR.
 
 ```{r}
-#| label: elliptical-clusters-and-soft-probabilities-13
+#| label: elliptical-clusters-and-soft-probabilities-12
 #| echo: false
 learnr2::question(
   "Stage work.qmd, commit with the message \"Add elliptical GMM clustering analysis\", and push to GitHub. In the bash Terminal, run git log --oneline -3. CP/CR.",
@@ -690,15 +665,15 @@ gaussian-mixtures $ git log --oneline -3
 
 ###
 
-Saving a clean commit after Topic 1 locks in your finished elliptical-clustering graphic before you start a second chunk for generative density estimation.
+A Gaussian mixture gives every point a probability of belonging to each cluster, while *k*-means gives each point a single label.
 
 ## Density estimation and synthetic digit generation
 
-When observations follow curved crescents or high-dimensional image manifolds, individual Gaussian components no longer correspond to separate semantic clusters, yet their weighted sum approximates the joint probability density accurately enough to sample brand-new observations. This section uses Gaussian mixtures as generative density estimators on nonlinear moons and PCA-compressed handwritten digits, finishing with an AIC and BIC model-selection graphic.
+A Gaussian mixture can also model the overall density of the data, even when its components are not real clusters. This section uses that density to generate new points and new handwritten digits.
 
 ### Exercise 1
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that generates `200` noisy two-moon points (`noise=0.05`, `random_state=0`), fits both a `2`-component and a `16`-component full-covariance GMM (`random_state=0`), and prints a two-row DataFrame comparing `n_components`, mean log-likelihood per sample, `AIC`, and `BIC`. Render.
+Start a new Python chunk at the bottom of `work.qmd`. Make 200 two-moon points with `noise=0.05` and `random_state=0`. Fit Gaussian mixtures with 2 and with 16 components, and compare their log-likelihood, AIC, and BIC. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -706,7 +681,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: density-estimation-and-synthetic-digit-generation-1
 #| echo: false
 learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that generates 200 noisy two-moon points (noise=0.05, random_state=0), fits both a 2-component and a 16-component full-covariance GMM (random_state=0), and prints a two-row DataFrame comparing n_components, mean log-likelihood per sample, AIC, and BIC. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new Python chunk at the bottom of work.qmd. Make 200 two-moon points with noise=0.05 and random_state=0. Fit Gaussian mixtures with 2 and with 16 components, and compare their log-likelihood, AIC, and BIC. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -732,11 +707,11 @@ pd.DataFrame(m_rows)
 
 ###
 
-Though the GMM is often categorized as a clustering algorithm, fundamentally it is an algorithm for *density estimation*. Moving from `2` to `16` overlapping Gaussian ellipses lifts per-sample log-likelihood from `-1.709` to `-0.165` and cuts `AIC` from `705.55` to `255.83` because small local ellipses tile the curved crescents without bridging the empty gap between them.
+Though the GMM is often categorized as a clustering algorithm, fundamentally it is an algorithm for *density estimation*. Sixteen small components tile the curved moons, cutting AIC from 705.55 to 255.83.
 
 ### Exercise 2
 
-Verify that the `16`-component moons mixture acts as a generative distribution. Replace the code in that second chunk to sample `400` synthetic points from the fitted `16`-component full-covariance GMM (`random_state=0`) and print a two-row DataFrame comparing `x` and `y` means, standard deviations, and `y` minimums and maximums between the `200` training points and `400` generated samples. Render.
+Replace the code so that it draws 400 new points from the 16-component mixture and compares their means and spread with those of the 200 original points. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -744,7 +719,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: density-estimation-and-synthetic-digit-generation-2
 #| echo: false
 learnr2::question(
-  "Verify that the 16-component moons mixture acts as a generative distribution. Replace the code in that second chunk to sample 400 synthetic points from the fitted 16-component full-covariance GMM (random_state=0) and print a two-row DataFrame comparing x and y means, standard deviations, and y minimums and maximums between the 200 training points and 400 generated samples. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it draws 400 new points from the 16-component mixture and compares their means and spread with those of the 200 original points. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -775,11 +750,11 @@ pd.DataFrame(s_rows)
 
 ###
 
-Drawing `400` fresh points reproduces the empirical moon moments within two hundredths of a unit (`mean_x` `0.516` vs `0.496`, `sd_y` `0.492` vs `0.494`) because sampling first picks one of the `16` components according to `weights_` and then draws from that component's `2` by `2` Gaussian.
+The new points match the original means and spread closely. Sampling picks a component by its weight and then draws from that component's Gaussian.
 
 ### Exercise 3
 
-Now scale generative modeling up to **Scikit-Learn**'s `8` by `8` handwritten digits corpus. Replace the code in the working chunk to load the digits dataset and print a one-row DataFrame reporting the image count, pixel count per image, minimum and maximum pixel intensities, smallest and largest class counts across digits `0` through `9`, and the list of pixel column indices whose variance across all images is exact zero. Render.
+Replace the code so that it loads **Scikit-Learn**'s handwritten digits and summarizes their size, pixel range, and class counts. List any pixel that never varies. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -787,7 +762,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: density-estimation-and-synthetic-digit-generation-3
 #| echo: false
 learnr2::question(
-  "Now scale generative modeling up to Scikit-Learn's 8 by 8 handwritten digits corpus. Replace the code in the working chunk to load the digits dataset and print a one-row DataFrame reporting the image count, pixel count per image, minimum and maximum pixel intensities, smallest and largest class counts across digits 0 through 9, and the list of pixel column indices whose variance across all images is exact zero. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it loads Scikit-Learn's handwritten digits and summarizes their size, pixel range, and class counts. List any pixel that never varies. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -815,11 +790,11 @@ pd.DataFrame({
 
 ###
 
-Across all `1,797` grayscale `8` by `8` images (`0.0` to `16.0`), three border pixels at indices `[0, 32, 39]` never vary from `0.0`! Constant columns make unregularized `64` by `64` covariance matrices singular and waste parameters on blank margins.
+The 1,797 images are 8 by 8 pixels, and three border pixels are always 0. Constant columns like these waste parameters in a covariance matrix.
 
 ### Exercise 4
 
-Compress the `64`-pixel digits matrix before fitting a mixture model by applying whitened Principal Component Analysis configured to preserve `99%` of variance (`random_state=0`). Replace the code in the working chunk to print a one-row DataFrame with original dimensionality (`64`), retained PCA dimensionality, exact percentage of variance retained, pixel-space reconstruction root-mean-square error, and the number of free parameters per full-covariance Gaussian component in `64`D versus PCA space. Render.
+Replace the code so that it compresses the 64 pixels with whitened PCA that keeps 99% of the variance, using `random_state=0`. Show how many dimensions remain and how many parameters a full-covariance component needs before and after. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -827,7 +802,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: density-estimation-and-synthetic-digit-generation-4
 #| echo: false
 learnr2::question(
-  "Compress the 64-pixel digits matrix before fitting a mixture model by applying whitened Principal Component Analysis configured to preserve 99% of variance (random_state=0). Replace the code in the working chunk to print a one-row DataFrame with original dimensionality (64), retained PCA dimensionality, exact percentage of variance retained, pixel-space reconstruction root-mean-square error, and the number of free parameters per full-covariance Gaussian component in 64D versus PCA space. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it compresses the 64 pixels with whitened PCA that keeps 99% of the variance, using random_state=0. Show how many dimensions remain and how many parameters a full-covariance component needs before and after. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -857,11 +832,11 @@ pd.DataFrame({
 
 ###
 
-Projecting onto `41` whitened principal components preserves `99.01%` of total pixel variance (with an inverse-transform RMSE of just `0.431` on the `0`–`16` intensity scale) while cutting each component's full-covariance parameter count by `58%`, from `2,145` down to `903`.
+Forty-one components keep 99.01% of the variance. Each full-covariance component then needs 903 parameters instead of 2,145.
 
 ### Exercise 5
 
-Compare candidate component counts `[80, 150, 190]` for full-covariance Gaussian mixture models (`random_state=0`) fit to the `41`-dimensional PCA-whitened digits. Replace the code in the working chunk to print a three-row DataFrame showing `n_components`, total free parameters (`n * 903 - 1`), `AIC`, `BIC`, and convergence status. Render.
+Replace the code so that it fits full-covariance mixtures with 80, 150, and 190 components to the compressed digits, with `random_state=0`, and compares their AIC and BIC. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -869,7 +844,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: density-estimation-and-synthetic-digit-generation-5
 #| echo: false
 learnr2::question(
-  "Compare candidate component counts [80, 150, 190] for full-covariance Gaussian mixture models (random_state=0) fit to the 41-dimensional PCA-whitened digits. Replace the code in the working chunk to print a three-row DataFrame showing n_components, total free parameters (n * 903 - 1), AIC, BIC, and convergence status. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it fits full-covariance mixtures with 80, 150, and 190 components to the compressed digits, with random_state=0, and compares their AIC and BIC. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -899,17 +874,17 @@ pd.DataFrame(d_rows)
 
 ###
 
-All three fits converge cleanly, and `AIC` drops from `-114,302.6` at `80` components to `-234,112.1` at `150` components before turning upward to `-226,898.2` at `190`. Meanwhile `BIC` climbs across every row (`282,569.3` to `715,680.3`) because `150` full `41`D covariances estimate `135,449` parameters and `BIC` penalizes each parameter by `ln(1797) = 7.49` rather than `2`.
+AIC is lowest at 150 components, while BIC rises across every row. BIC charges each parameter 7.49 instead of AIC's 2, so it favors fewer components.
 
 ### Exercise 6
 
-Look at the three-row PCA-digits model-selection table on your rendered page. Describe what this table shows.
+In your own words, how do AIC and BIC differ here?
 
 ```{r}
 #| label: density-estimation-and-synthetic-digit-generation-6
 #| echo: false
 learnr2::question(
-  "Look at the three-row PCA-digits model-selection table on your rendered page. Describe what this table shows.",
+  "In your own words, how do AIC and BIC differ here?",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -920,15 +895,15 @@ learnr2::question(
 
 ###
 
-This table evaluates three full-covariance Gaussian mixture models with `80`, `150`, and `190` components on the `41`-dimensional PCA-compressed digits dataset. All three models converge, with `AIC` reaching its lowest value of `-234,112.1` at `150` components (`135,449` parameters) before rising to `-226,898.2` at `190`, while `BIC` increases steadily from `282,569.3` at `80` components to `715,680.3` at `190` components.
+AIC picked 150 components, while BIC got worse with every added component. BIC charges more for each parameter, so it favors a simpler model.
 
 ###
 
-As is typical with this sort of problem, the BIC recommends a simpler model. When generative fidelity matters more than parsimony on complex image manifolds, `AIC`'s lighter penalty (`2` per parameter) preserves fine stroke variations that `BIC` prunes away.
+As is typical with this sort of problem, the BIC recommends a simpler model. AIC's lighter penalty keeps more components, which helps when the goal is to generate realistic new digits.
 
 ### Exercise 7
 
-Use the `AIC`-selected `150`-component full-covariance GMM (`random_state=0`) on the `41`-dimensional PCA digits to sample `100` synthetic vectors, invert them back to `64`-pixel grayscale space, and also clip a copy to `[0, 16]`. Replace the code in the working chunk to print a three-row DataFrame comparing pixel minimum, maximum, mean, standard deviation, and percentage of pixels outside `[0, 16]` across real digits, raw synthetic digits, and clipped synthetic digits. Render.
+Replace the code so that it draws 100 new digits from the 150-component mixture, maps them back to pixels, and makes a copy clipped to the range 0 to 16. Compare their pixel values with the real digits. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -936,7 +911,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: density-estimation-and-synthetic-digit-generation-7
 #| echo: false
 learnr2::question(
-  "Use the AIC-selected 150-component full-covariance GMM (random_state=0) on the 41-dimensional PCA digits to sample 100 synthetic vectors, invert them back to 64-pixel grayscale space, and also clip a copy to [0, 16]. Replace the code in the working chunk to print a three-row DataFrame comparing pixel minimum, maximum, mean, standard deviation, and percentage of pixels outside [0, 16] across real digits, raw synthetic digits, and clipped synthetic digits. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it draws 100 new digits from the 150-component mixture, maps them back to pixels, and makes a copy clipped to the range 0 to 16. Compare their pixel values with the real digits. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -976,11 +951,11 @@ pd.DataFrame(syn_rows)
 
 ###
 
-Continuous Gaussian draws inverted through linear PCA match the real corpus mean and spread (`4.90` vs `4.88`, `SD` `6.02` vs `6.02`), yet `27.09%` of raw pixels spill slightly outside `[0, 16]` (`-8.65` to `24.90`) because unbounded normal tails ignore integer sensor limits until `np.clip()` enforces `[0, 16]`.
+The new digits match the real mean and spread, but 27.09% of the raw pixels fall outside 0 to 16. Gaussian tails have no limits, so the pixels need clipping.
 
 ### Exercise 8
 
-Confirm that those `100` clipped synthetic digits are genuinely new images rather than memorized copies of training rows. Replace the code in the working chunk to compute the Euclidean distance in `64`-pixel space from each of the `100` clipped synthetic digits to its closest neighbor among all `1,797` real digits, comparing min, median, and max nearest-neighbor distances against a baseline of the first `100` real digits matched against the remaining `1,697` real digits. Render.
+Replace the code so that it finds, for each clipped new digit, the distance to its closest real digit. Compare those distances with the first 100 real digits matched against the other 1,697. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -988,7 +963,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: density-estimation-and-synthetic-digit-generation-8
 #| echo: false
 learnr2::question(
-  "Confirm that those 100 clipped synthetic digits are genuinely new images rather than memorized copies of training rows. Replace the code in the working chunk to compute the Euclidean distance in 64-pixel space from each of the 100 clipped synthetic digits to its closest neighbor among all 1,797 real digits, comparing min, median, and max nearest-neighbor distances against a baseline of the first 100 real digits matched against the remaining 1,697 real digits. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it finds, for each clipped new digit, the distance to its closest real digit. Compare those distances with the first 100 real digits matched against the other 1,697. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -1032,11 +1007,11 @@ pd.DataFrame({
 
 ###
 
-Every generated digit sits at least `5.71` Euclidean pixel units (`median = 13.55`) away from its closest training image, confirming that sampling from `150` PCA-space Gaussians interpolates novel handwriting styles rather than replaying exact training rows (`dist = 0.0`).
+Every new digit is at least 5.71 units from its closest real image. The mixture makes new handwriting rather than copying training rows.
 
 ### Exercise 9
 
-Return to the two-moons dataset (`n_samples=200`, `noise=0.05`, `random_state=0`) to trace the full `AIC` and `BIC` trade-off curve across component counts `1` through `16` (`covariance_type="full"`, `random_state=0`). Replace the code in the working chunk to print the exact `BIC`-minimizing and `AIC`-minimizing component counts alongside a five-row table for `n_components` in `[1, 2, 7, 12, 16]`. Render.
+Replace the code so that it fits mixtures with 1 through 16 components to the 200 moon points and finds the counts that minimize AIC and BIC. Show the scores for 1, 2, 7, 12, and 16 components. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -1044,7 +1019,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: density-estimation-and-synthetic-digit-generation-9
 #| echo: false
 learnr2::question(
-  "Return to the two-moons dataset (n_samples=200, noise=0.05, random_state=0) to trace the full AIC and BIC trade-off curve across component counts 1 through 16 (covariance_type=\"full\", random_state=0). Replace the code in the working chunk to print the exact BIC-minimizing and AIC-minimizing component counts alongside a five-row table for n_components in [1, 2, 7, 12, 16]. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it fits mixtures with 1 through 16 components to the 200 moon points and finds the counts that minimize AIC and BIC. Show the scores for 1, 2, 7, 12, and 16 components. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -1072,11 +1047,11 @@ mc_df[mc_df["n_components"].isin([1, 2, 7, 12, 16])]
 
 ###
 
-The optimal number of clusters is the value that minimizes the AIC or BIC, depending on which approximation we wish to use. On `200` moon points, `BIC` bottoms out at `n = 7` (`407.44`) and `AIC` bottoms out at `n = 12` (`245.86`), showing that our earlier `16`-component fit (`AIC = 255.83`, `BIC = 569.17`) carried more components than necessary.
+The optimal number of clusters is the value that minimizes the AIC or BIC, depending on which approximation we wish to use. BIC is lowest at 7 components and AIC at 12.
 
 ### Exercise 10
 
-Replace the code in the working chunk to draw a rough line plot of `BIC` and `AIC` on the vertical axis against `n_components` from `1` to `16` on the horizontal axis for `Xmoon`. Render.
+Replace the code so that it draws a rough line plot of AIC and BIC against the number of components, from 1 to 16. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -1084,7 +1059,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: density-estimation-and-synthetic-digit-generation-10
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough line plot of BIC and AIC on the vertical axis against n_components from 1 to 16 on the horizontal axis for Xmoon. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code so that it draws a rough line plot of AIC and BIC against the number of components, from 1 to 16. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1118,11 +1093,11 @@ plt.show()
 
 ###
 
-Both criteria plunge steeply between `2` and `6` components as ellipses bend around the two crescents, then diverge once `BIC`'s `ln(200) = 5.30` per-parameter penalty overtakes small log-likelihood gains.
+Both scores fall steeply between 2 and 6 components, then part ways as the larger BIC penalty takes over.
 
 ### Exercise 11
 
-Polish that model-selection plot in the working chunk into a finished graphic: mark the `BIC` minimum (`n = 7`, `407.4`) and `AIC` minimum (`n = 12`, `245.9`) with vertical dashed reference lines and labeled markers, set integer x-axis ticks every `2` components, add a Title-Case title, a subtitle stating the `7`- versus `12`-component density-estimation takeaway, human-readable axis labels, subtle grid lines, hidden top and right spines, and a `Source:` caption. Render.
+Improve the plot. Mark the BIC minimum at 7 and the AIC minimum at 12 with dashed lines and labels, and use whole-number ticks. Add a title, a takeaway subtitle, axis labels, a light grid, no top or right spines, and a caption. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -1130,7 +1105,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: density-estimation-and-synthetic-digit-generation-11
 #| echo: false
 learnr2::question(
-  "Polish that model-selection plot in the working chunk into a finished graphic: mark the BIC minimum (n = 7, 407.4) and AIC minimum (n = 12, 245.9) with vertical dashed reference lines and labeled markers, set integer x-axis ticks every 2 components, add a Title-Case title, a subtitle stating the 7- versus 12-component density-estimation takeaway, human-readable axis labels, subtle grid lines, hidden top and right spines, and a Source: caption. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Improve the plot. Mark the BIC minimum at 7 and the AIC minimum at 12 with dashed lines and labels, and use whole-number ticks. Add a title, a takeaway subtitle, axis labels, a light grid, no top or right spines, and a caption. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1175,17 +1150,17 @@ plt.show()
 
 ###
 
-Remember what both dashed lines measure: `k = 7` and `k = 12` evaluate how accurately the mixture approximates the continuous two-dimensional moon density, not whether `2` true crescents exist as clusters!
+These minimums measure how well the mixture fits the density of the moons. They do not count the real clusters, of which there are 2.
 
 ### Exercise 12
 
-Look at your finished AIC and BIC model-selection graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
 #| label: density-estimation-and-synthetic-digit-generation-12
 #| echo: false
 learnr2::question(
-  "Look at your finished AIC and BIC model-selection graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -1196,23 +1171,23 @@ learnr2::question(
 
 ###
 
-This line chart plots `BIC` and `AIC` scores on the vertical axis against `1` to `16` full-covariance Gaussian mixture components on the horizontal axis for `200` two-moons observations. Both curves drop steeply from `1` and `2` components, with `BIC` reaching its minimum of `407.4` at `7` components before rising steadily and `AIC` reaching a lower minimum of `245.9` at `12` components.
+The chart plots AIC and BIC against 1 to 16 mixture components for 200 moon points. Both fall steeply at first. BIC reaches its minimum of 407.4 at 7 components, and AIC reaches a lower minimum of 245.9 at 12.
 
 ###
 
-Pairing `AIC` and `BIC` curves brackets a sensible complexity range whenever a Gaussian mixture serves as an unsupervised anomaly detector or a class-conditional density inside a Bayesian generative classifier.
+A mixture fit as a density can also flag outliers, which are points with low probability under the model.
 
 ## Summary
 
-This tutorial covered [In Depth: Gaussian Mixture Models](https://jakevdp.github.io/PythonDataScienceHandbook/05.12-gaussian-mixtures.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **Scikit-Learn** fits probabilistic Gaussian mixture models with elliptical covariances and soft membership probabilities, how AIC and BIC select component counts for density estimation and synthetic data generation alongside **NumPy** and **pandas**, and how **Matplotlib** visualizes covariance contours and model-selection curves.
+This tutorial covered [In Depth: Gaussian Mixture Models](https://jakevdp.github.io/PythonDataScienceHandbook/05.12-gaussian-mixtures.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You fit Gaussian mixtures to stretched clusters, read their membership probabilities, and used them as density models to generate new points and digits.
 
-For further reading, consult the [Scikit-Learn Gaussian Mixture Models User Guide](https://scikit-learn.org/stable/modules/mixture.html) for expectation-maximization details, covariance constraints, and variational Bayesian mixtures (`BayesianGaussianMixture`), and the [Scikit-Learn Decompositions User Guide](https://scikit-learn.org/stable/modules/decomposition.html#pca) for invertible PCA preprocessing prior to high-dimensional density estimation.
+The **Scikit-Learn** guides to [Gaussian mixture models](https://scikit-learn.org/stable/modules/mixture.html) and [PCA](https://scikit-learn.org/stable/modules/decomposition.html#pca) cover both tools in more detail.
 
 Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
 
 ### Exercise 1
 
-Render `work.qmd` one last time and inspect `work.html` in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub.
+Render `work.qmd` one last time and check that both finished graphics look clean. Commit and push.
 
 Open your `gaussian-mixtures` repo on GitHub, click `work.qmd`, and paste the URL of that page below.
 
@@ -1220,7 +1195,7 @@ Open your `gaussian-mixtures` repo on GitHub, click `work.qmd`, and paste the UR
 #| label: summary-1
 #| echo: false
 learnr2::question(
-  "Render work.qmd one last time and inspect work.html in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub. Open your gaussian-mixtures repo on GitHub, click work.qmd, and paste the URL of that page below.",
+  "Render work.qmd one last time and check that both finished graphics look clean. Commit and push. Open your gaussian-mixtures repo on GitHub, click work.qmd, and paste the URL of that page below.",
   type = "reflection_editable",
   show_text = FALSE
 )
@@ -1234,7 +1209,7 @@ https://github.com/your-username/gaussian-mixtures/blob/main/work.qmd
 
 ###
 
-Linking directly to `work.qmd` on GitHub preserves the reproducible code behind your elliptical covariance contours, synthetic digit checks, and model-selection curves.
+A GMM is convenient as a flexible means of modeling an arbitrary multidimensional distribution of data.
 
 ### Exercise 2
 
@@ -1264,7 +1239,7 @@ https://your-username.github.io/gaussian-mixtures/work.html
 
 ###
 
-Publishing `work.qmd` turns your Gaussian mixture clustering and generative density analysis into a standalone web report anyone can read in a browser.
+This is a generative model of the distribution, meaning that the GMM gives us the recipe to generate new random data distributed similarly to our input.
 
 ## Your Answers
 

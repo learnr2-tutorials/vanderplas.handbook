@@ -47,7 +47,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [High-Performance Pandas: eval() and query()](https://jakevdp.github.io/PythonDataScienceHandbook/03.12-performance-eval-and-query.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[pandas](https://pandas.pydata.org/docs/)** evaluates string-based arithmetic and row-filtering formulas with `eval()` and `query()` to curb temporary **[NumPy](https://numpy.org/doc/stable/)** array allocations when backed by **[NumExpr](https://numexpr.readthedocs.io/en/latest/)**, how the `@` prefix bridges column names and local Python variables, and how chained expressions uncover coastal population-density patterns in **[Matplotlib](https://matplotlib.org/stable/)**. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+This tutorial covers [High-Performance Pandas: eval() and query()](https://jakevdp.github.io/PythonDataScienceHandbook/03.12-performance-eval-and-query.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn to write calculations and row filters as strings for **[pandas](https://pandas.pydata.org/docs/)** to evaluate, which with **[NumExpr](https://numexpr.readthedocs.io/en/latest/)** avoids the temporary **[NumPy](https://numpy.org/doc/stable/)** arrays an ordinary expression creates, and to plot the results with **[Matplotlib](https://matplotlib.org/stable/)**. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -148,11 +148,11 @@ Storing downloaded CSV inputs inside `data/` keeps raw files separate from `work
 
 ## Compound expressions and string evaluation
 
-The `eval` function in Pandas uses string expressions to efficiently compute operations on `DataFrame` objects. This section inspects intermediate array allocations in multi-step formulas, practices `pd.eval()`, `DataFrame.eval()`, and `DataFrame.query()` with `@` variables, and plots how peak memory scales with expression depth.
+The `eval` function in Pandas uses string expressions to efficiently compute operations on `DataFrame` objects. This section compares string expressions with ordinary ones, for speed and for memory.
 
 ### Exercise 1
 
-Add a new Python code chunk to `work.qmd` that seeds a reproducible random generator with `42`, draws two `500,000`-element uniform arrays `x` and `y` on `[0, 1)`, explicitly computes `tmp1 = x > 0.5`, `tmp2 = y < 0.5`, and `mask = tmp1 & tmp2`, and prints a one-row DataFrame showing the count of `True` entries alongside the megabytes (`nbytes / 1e6`) of `x`, one boolean buffer, and all three boolean buffers combined. Render.
+In a new Python chunk, use seed 42 to draw two arrays `x` and `y` of 500,000 random numbers between 0 and 1. Find where `x` is above 0.5 and `y` is below 0.5, one step at a time. Show the number of matches and the memory each step uses. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -160,7 +160,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: compound-expressions-and-string-evaluation-1
 #| echo: false
 learnr2::question(
-  "Add a new Python code chunk to work.qmd that seeds a reproducible random generator with 42, draws two 500,000-element uniform arrays x and y on [0, 1), explicitly computes tmp1 = x > 0.5, tmp2 = y < 0.5, and mask = tmp1 & tmp2, and prints a one-row DataFrame showing the count of True entries alongside the megabytes (nbytes / 1e6) of x, one boolean buffer, and all three boolean buffers combined. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "In a new Python chunk, use seed 42 to draw two arrays x and y of 500,000 random numbers between 0 and 1. Find where x is above 0.5 and y is below 0.5, one step at a time. Show the number of matches and the memory each step uses. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -187,11 +187,11 @@ pd.DataFrame({
 
 ###
 
-In other words, *every intermediate step is explicitly allocated in memory*. Writing `(x > 0.5) & (y < 0.5)` creates three `0.5` MB boolean arrays (`1.5` MB total) to identify the `124,883` matching positions out of `500,000`.
+In other words, *every intermediate step is explicitly allocated in memory*. Each of the three steps creates its own boolean array of 0.5 MB, just to find 124,883 matches.
 
 ### Exercise 2
 
-Replace the code in that working chunk to generate five `100` by `3` integer DataFrames `df1` through `df5` with values from `1` to `999` (seed `42`, columns `"A"`, `"B"`, `"C"`) and verify that top-level string evaluation matches standard Python across three formulas: `-df1 * df2 / (df3 + df4) - df5`, chained comparisons `df1 < df2 <= df3 != df4`, and boolean logic `(df1 < 500) and (df2 < 500) or (df3 < df4)`. Print a three-row summary DataFrame with exact-match flags and either the overall mean (rounded to `2` decimals) or `True` count. Render.
+With seed 42, make five DataFrames, `df1` through `df5`, each 100 rows by 3 columns of integers from 1 to 999. Check that three formulas evaluated as strings, one of arithmetic, one of chained comparisons, and one of `and` and `or`, match ordinary Python. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -199,7 +199,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: compound-expressions-and-string-evaluation-2
 #| echo: false
 learnr2::question(
-  "Replace the code in that working chunk to generate five 100 by 3 integer DataFrames df1 through df5 with values from 1 to 999 (seed 42, columns \"A\", \"B\", \"C\") and verify that top-level string evaluation matches standard Python across three formulas: -df1 * df2 / (df3 + df4) - df5, chained comparisons df1 < df2 <= df3 != df4, and boolean logic (df1 < 500) and (df2 < 500) or (df3 < df4). Print a three-row summary DataFrame with exact-match flags and either the overall mean (rounded to 2 decimals) or True count. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "With seed 42, make five DataFrames, df1 through df5, each 100 rows by 3 columns of integers from 1 to 999. Check that three formulas evaluated as strings, one of arithmetic, one of chained comparisons, and one of and and or, match ordinary Python. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -238,11 +238,11 @@ pd.DataFrame({
 
 ###
 
-`pd.eval` supports a wide range of operations. All `300` cells match across arithmetic (`-834.35` mean), chained inequalities (`43` `True` cells), and literal `and`/`or` boolean expressions (`182` `True` cells), though arbitrary Python loops and conditionals are intentionally disallowed inside string formulas.
+`pd.eval` supports a wide range of operations. All 300 cells match for each formula, but loops and `if` statements cannot appear inside a string expression.
 
 ### Exercise 3
 
-Replace the code in the working chunk to build a `1,000` by `3` uniform DataFrame `df` with columns `"A"`, `"B"`, and `"C"` (seed `42`), create two new columns `"D"` (`(A + B) / C`) and `"E"` (`(A - B) / C`) in a single multi-line string-evaluation method call on `df`, and display the first five rows rounded to `3` decimal places. Render.
+With seed 42, make a 1,000 by 3 DataFrame `df` of random numbers with columns `A`, `B`, and `C`. In one string expression, add two columns: the sum of `A` and `B` divided by `C`, and their difference divided by `C`. Show the first five rows. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -250,7 +250,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: compound-expressions-and-string-evaluation-3
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to build a 1,000 by 3 uniform DataFrame df with columns \"A\", \"B\", and \"C\" (seed 42), create two new columns \"D\" ((A + B) / C) and \"E\" ((A - B) / C) in a single multi-line string-evaluation method call on df, and display the first five rows rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "With seed 42, make a 1,000 by 3 DataFrame df of random numbers with columns A, B, and C. In one string expression, add two columns: the sum of A and B divided by C, and their difference divided by C. Show the first five rows. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -271,11 +271,11 @@ E = (A - B) / C
 
 ###
 
-The benefit of the `eval` method is that columns can be referred to by name. Leaving `inplace=False` (the default) returns a new five-column DataFrame cleanly without mutating `df`, so row `2`'s small denominator (`C = 0.128`) produces `D = 12.077` in a single chainable call.
+The benefit of the `eval` method is that columns can be referred to by name. By default the result is a new DataFrame, and `df` itself is unchanged.
 
 ### Exercise 4
 
-Replace the code in the working chunk so it creates the same `1,000` by `3` DataFrame `df` (seed `42`), computes the row-wise mean Series `row_mean` and the scalar mean `c_mean` of column `"C"`, checks whether `df.eval("A + @row_mean")` matches `df["A"] + row_mean`, and filters `df` via string query syntax to rows where both `"A"` and `"B"` are below `c_mean`. Print a one-row DataFrame with `c_mean` (rounded to `4` decimals), the `eval()` match flag, the filtered row count, and exact equality against bracket masking. Render.
+Using the same `df`, compute each row's mean as `row_mean` and the mean of `C` as `c_mean`. Check that a string expression can add `row_mean` to `A`, and use a query string to keep the rows where `A` and `B` are both below `c_mean`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -283,7 +283,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: compound-expressions-and-string-evaluation-4
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk so it creates the same 1,000 by 3 DataFrame df (seed 42), computes the row-wise mean Series row_mean and the scalar mean c_mean of column \"C\", checks whether df.eval(\"A + @row_mean\") matches df[\"A\"] + row_mean, and filters df via string query syntax to rows where both \"A\" and \"B\" are below c_mean. Print a one-row DataFrame with c_mean (rounded to 4 decimals), the eval() match flag, the filtered row count, and exact equality against bracket masking. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Using the same df, compute each row's mean as row_mean and the mean of C as c_mean. Check that a string expression can add row_mean to A, and use a query string to keep the rows where A and B are both below c_mean. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -310,17 +310,17 @@ pd.DataFrame({
 
 ###
 
-The `DataFrame.eval` method supports an additional syntax that lets it work with local Python variables. Prefixing `@c_mean` (`0.4971`) selects the exact same `244` rows as bracket masking, and `@` works only in the DataFrame methods `df.eval()` and `df.query()` because top-level `pd.eval()` has no separate column namespace.
+The `DataFrame.eval` method supports an additional syntax that lets it work with local Python variables. Inside the string, `@c_mean` marks a Python variable rather than a column, and the query keeps the same 244 rows as an ordinary mask.
 
 ### Exercise 5
 
-In your own words, explain what the `@` prefix marks inside `df.eval()` and `df.query()` strings, and why top-level `pd.eval()` does not use it.
+In your own words, what does the `@` sign mark inside a query string?
 
 ```{r}
 #| label: compound-expressions-and-string-evaluation-5
 #| echo: false
 learnr2::question(
-  "In your own words, explain what the @ prefix marks inside df.eval() and df.query() strings, and why top-level pd.eval() does not use it.",
+  "In your own words, what does the @ sign mark inside a query string?",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -331,7 +331,7 @@ learnr2::question(
 
 ###
 
-Inside `df.eval()` and `df.query()`, the `@` character marks a local Python variable rather than a DataFrame column name. Top-level `pd.eval()` does not support `@` because it evaluates inside a single Python namespace rather than pairing a column namespace with local variables.
+The `@` sign marks a local Python variable, such as `c_mean`, rather than a column of the DataFrame.
 
 ###
 
@@ -339,7 +339,7 @@ Separating column identifiers from `@` Python objects prevents subtle bugs when 
 
 ### Exercise 6
 
-Test whether string queries always beat bracket masks in raw speed. Replace the code in the working chunk to benchmark standard boolean bracket masking against `query()` for the three-part condition `A < 0.5`, `B < 0.5`, and `C > D` across row counts `1_000`, `10_000`, `100_000`, and `500_000` (`4` `float64` columns `"A"` through `"D"`, seed `42`, averaging `5` runs with `perf_counter()`), printing DataFrame megabytes, milliseconds per method, and the `query`-to-`mask` runtime ratio. Render.
+Test whether query strings are always faster than ordinary masks. With seed 42, time both ways of keeping rows where `A` < 0.5, `B` < 0.5, and `C` > `D`, on tables of 1,000, 10,000, 100,000, and 500,000 rows, averaging 5 runs. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -347,7 +347,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: compound-expressions-and-string-evaluation-6
 #| echo: false
 learnr2::question(
-  "Test whether string queries always beat bracket masks in raw speed. Replace the code in the working chunk to benchmark standard boolean bracket masking against query() for the three-part condition A < 0.5, B < 0.5, and C > D across row counts 1,000, 10,000, 100,000, and 500,000 (4 float64 columns \"A\" through \"D\", seed 42, averaging 5 runs with perf_counter()), printing DataFrame megabytes, milliseconds per method, and the query-to-mask runtime ratio. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Test whether query strings are always faster than ordinary masks. With seed 42, time both ways of keeping rows where A < 0.5, B < 0.5, and C > D, on tables of 1,000, 10,000, 100,000, and 500,000 rows, averaging 5 runs. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -383,11 +383,11 @@ pd.DataFrame(rows)
 
 ###
 
-Notice the empirical lesson: `df.query()` actually takes roughly `1` ms longer on `1,000`-row and `10,000`-row tables because parsing the string AST adds fixed startup overhead! Even at `500,000` rows (`16.0` MB), `engine="python"` runs slower than bracket indexing, whereas **NumExpr** only pulls ahead in wall-clock speed once intermediate arrays exceed several megabytes of CPU cache.
+Parsing the string adds a fixed cost, so the query is slower on small tables. A string expression pays off in speed only on large tables, and only when **NumExpr** does the work.
 
 ### Exercise 7
 
-Memory savings, by contrast, are completely predictable. Replace the code in the working chunk to draw nine `250,000`-element `float64` arrays (`2.0` MB each, seed `42`) and use `tracemalloc` across `k = 1` to `8` chained additions to compare peak allocated megabytes when storing each step's intermediate array versus evaluating `4,096`-element cache-sized slices into one pre-allocated output array (the exact block strategy **NumExpr** uses). Print an eight-row DataFrame with `operators`, `unfused_mb`, `chunked_mb`, and `saved_mb`. Render.
+Memory savings are more predictable. With seed 42, draw nine arrays of 250,000 random numbers. For chains of 1 to 8 additions, compare the peak memory of keeping every intermediate array with adding blocks of 4,096 values into one output array, as **NumExpr** does. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -395,7 +395,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: compound-expressions-and-string-evaluation-7
 #| echo: false
 learnr2::question(
-  "Memory savings, by contrast, are completely predictable. Replace the code in the working chunk to draw nine 250,000-element float64 arrays (2.0 MB each, seed 42) and use tracemalloc across k = 1 to 8 chained additions to compare peak allocated megabytes when storing each step's intermediate array versus evaluating 4,096-element cache-sized slices into one pre-allocated output array (the exact block strategy NumExpr uses). Print an eight-row DataFrame with operators, unfused_mb, chunked_mb, and saved_mb. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Memory savings are more predictable. With seed 42, draw nine arrays of 250,000 random numbers. For chains of 1 to 8 additions, compare the peak memory of keeping every intermediate array with adding blocks of 4,096 values into one output array, as NumExpr does. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -440,11 +440,11 @@ pd.DataFrame(mem_rows)
 
 ###
 
-At `1` operator neither method needs an intermediate array (`2.00` MB vs `2.07` MB including `4,096`-element scratch). By `8` operators, unfused evaluation allocates `16.00` MB while chunked block fusion stays flat at `2.07` MB, saving `13.93` MB (`87%` of peak buffer memory).
+With 8 additions, keeping every intermediate array takes 16.00 MB, while working in blocks stays at 2.07 MB.
 
 ### Exercise 8
 
-Replace the code in the working chunk to draw a rough line plot of `unfused_mb` and `chunked_mb` across `1` to `8` binary operators. Render.
+Make a rough line plot of the peak memory of both methods against the number of additions, from 1 to 8. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -452,7 +452,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: compound-expressions-and-string-evaluation-8
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough line plot of unfused_mb and chunked_mb across 1 to 8 binary operators. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Make a rough line plot of the peak memory of both methods against the number of additions, from 1 to 8. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -504,11 +504,11 @@ plt.show()
 
 ###
 
-The steep `2.0` MB-per-operator slope versus the flat `2.07` MB horizontal line shows why multi-term formulas exhaust RAM on multi-gigabyte tables when temporaries are materialized in full.
+Each extra addition costs another 2.0 MB when intermediates are kept, while the block method stays flat. On a table of many gigabytes, that slope can run a computer out of memory.
 
 ### Exercise 9
 
-Polish the graphic in that working chunk for publication: add a Title-Case title, a subtitle stating the `16.0` MB versus `2.07` MB memory takeaway, a dashed horizontal reference line at `8.0` MB illustrating a typical CPU cache threshold, integer x-ticks from `1` to `8`, human-readable axis labels with units, a `Source:` caption noting `250,000` `float64` elements (`2.0` MB per column) measured via `tracemalloc`, a subtle grid, and hidden top and right spines. Render.
+Finish the plot. Add a dashed line at 8 MB for a typical CPU cache, and whole-number ticks from 1 to 8. Add a title, a takeaway subtitle, axis labels, a caption, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -516,7 +516,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: compound-expressions-and-string-evaluation-9
 #| echo: false
 learnr2::question(
-  "Polish the graphic in that working chunk for publication: add a Title-Case title, a subtitle stating the 16.0 MB versus 2.07 MB memory takeaway, a dashed horizontal reference line at 8.0 MB illustrating a typical CPU cache threshold, integer x-ticks from 1 to 8, human-readable axis labels with units, a Source: caption noting 250,000 float64 elements (2.0 MB per column) measured via tracemalloc, a subtle grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the plot. Add a dashed line at 8 MB for a typical CPU cache, and whole-number ticks from 1 to 8. Add a title, a takeaway subtitle, axis labels, a caption, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -577,17 +577,17 @@ plt.show()
 
 ###
 
-Once unfused intermediates cross the `8.0` MB cache ceiling at `4` operations, values spill out to slower main RAM, whereas `4,096`-float blocks (`32.8` KB) stay inside fast L1 cache at any expression depth.
+Past 4 additions, the kept intermediates no longer fit in an 8 MB cache and spill into slower main memory. Blocks of 4,096 values take only 32.8 KB and always fit.
 
 ### Exercise 10
 
-Look at your finished memory-allocation graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
 #| label: compound-expressions-and-string-evaluation-10
 #| echo: false
 learnr2::question(
-  "Look at your finished memory-allocation graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -598,7 +598,7 @@ learnr2::question(
 
 ###
 
-This line chart plots peak allocated memory in megabytes on the vertical axis against `1` to `8` chained binary operations on the horizontal axis for `250,000`-element `float64` arrays. Unfused step-by-step evaluation rises linearly from `2.0` MB to `16.0` MB past the `8.0` MB cache line, whereas chunked evaluation stays flat at `2.07` MB across all eight steps.
+The plot shows peak memory against the number of additions, from 1 to 8, for arrays of 250,000 numbers. Keeping every intermediate array climbs from 2.0 MB to 16.0 MB, while working in blocks stays flat at 2.07 MB.
 
 ###
 
@@ -636,11 +636,11 @@ eval-and-query $ git log --oneline -3
 
 ###
 
-Saving a clean commit after Topic 1 protects your benchmark plot before you add the California municipalities analysis below it.
+**NumExpr** saves memory by working through an expression in small blocks, so it never stores a full-size intermediate array.
 
 ## Water-heavy California cities
 
-The `DataFrame` has another method based on evaluated strings, called `query`. This section downloads land and water area measurements for `482` California municipalities, repairs missing metric conversions before chaining `eval()` and `query()`, and visualizes how coastal water tracts distort municipal population density.
+The `DataFrame` has another method based on evaluated strings, called `query`. This section uses string expressions to find California cities that are mostly water, and to see how that water changes their population density.
 
 ### Exercise 1
 
@@ -671,7 +671,7 @@ california_cities.csv
 
 ### Exercise 2
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that reads `data/california_cities.csv` with **pandas** and prints its shape, its column list, and the first six rows of `city`, `population_total`, `area_total_km2`, `area_land_km2`, `area_water_km2`, and `area_water_percent`. Render.
+Start a new Python chunk at the bottom of `work.qmd` that reads `data/california_cities.csv` into `cities`. Show its shape, its column names, and the first six rows of `city`, `population_total`, `area_total_km2`, `area_land_km2`, `area_water_km2`, and `area_water_percent`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -679,7 +679,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: water-heavy-california-cities-2
 #| echo: false
 learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that reads data/california_cities.csv with pandas and prints its shape, its column list, and the first six rows of city, population_total, area_total_km2, area_land_km2, area_water_km2, and area_water_percent. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new Python chunk at the bottom of work.qmd that reads data/california_cities.csv into cities. Show its shape, its column names, and the first six rows of city, population_total, area_total_km2, area_land_km2, area_water_km2, and area_water_percent. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -698,11 +698,11 @@ cities[["city", "population_total", "area_total_km2", "area_land_km2", "area_wat
 
 ###
 
-Two details stand out in the first six of the `482` rows: multi-word names like `AgouraHills` and `AlisoViejo` are concatenated without spaces, and two San Francisco Bay cities (`Alameda` at `53.79%` and `Albany` at `67.28%`) already have more water than dry land!
+City names such as `AgouraHills` have no spaces. Two Bay Area cities, Alameda and Albany, are already more than half water.
 
 ### Exercise 3
 
-Inspect missingness across the area columns before writing any ratio formula. Replace the code in this second chunk to print missing-value counts across `population_total` and all seven area columns (`_sq_mi`, `_km2`, and `area_water_percent`), followed by every row where `area_total_km2` or `area_land_km2` is `NaN`. Render.
+Before writing any ratio, count the missing values in `population_total` and the seven area columns, and show every row missing `area_total_km2` or `area_land_km2`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -710,7 +710,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: water-heavy-california-cities-3
 #| echo: false
 learnr2::question(
-  "Inspect missingness across the area columns before writing any ratio formula. Replace the code in this second chunk to print missing-value counts across population_total and all seven area columns (_sq_mi, _km2, and area_water_percent), followed by every row where area_total_km2 or area_land_km2 is NaN. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Before writing any ratio, count the missing values in population_total and the seven area columns, and show every row missing area_total_km2 or area_land_km2. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -734,11 +734,11 @@ cities[cities["area_total_km2"].isna() | cities["area_land_km2"].isna()][
 
 ###
 
-Look closely at row `370`: `SanFrancisco` (`837,442` residents, `80.0%` water!) has complete square-mile measurements (`231.89` total, `46.87` land, `185.02` water) while its metric `_km2` cells were left blank! Calling `dropna()` on `area_total_km2` would silently throw out California's fourth-largest city.
+San Francisco has its areas in square miles but not in square kilometers. Dropping rows with missing values would quietly throw out California's fourth-largest city.
 
 ### Exercise 4
 
-Repair those five incomplete metric rows and derive density metrics in one chain. Replace the code in the working chunk to backfill missing `area_land_km2` and `area_water_km2` from square miles (`1` sq mi = `2.589988` $\text{km}^2$), backfill missing `area_total_km2` with `area_land_km2 + area_water_km2`, and chain `.eval()` to compute `water_pct` (`100 * area_water_km2 / area_total_km2`), `density_total` (`population_total / area_total_km2`), `density_land` (`population_total / area_land_km2`), and `area_gap_km2` (`(area_land_km2 + area_water_km2) - area_total_km2`). Print a three-row summary table with missing counts, mean, median, and max (rounded to `2` decimals) for `water_pct`, `density_total`, and `density_land`. Render.
+Fill the missing square-kilometer areas from the square-mile columns, and save the result as `cities_clean`. In one string expression, add the water share, the density over total area, the density over land, and the gap between land plus water and total area. Summarize the first three. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -746,7 +746,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: water-heavy-california-cities-4
 #| echo: false
 learnr2::question(
-  "Repair those five incomplete metric rows and derive density metrics in one chain. Replace the code in the working chunk to backfill missing area_land_km2 and area_water_km2 from square miles (1 sq mi = 2.589988 km^2), backfill missing area_total_km2 with area_land_km2 + area_water_km2, and chain .eval() to compute water_pct (100 * area_water_km2 / area_total_km2), density_total (population_total / area_total_km2), density_land (population_total / area_land_km2), and area_gap_km2 ((area_land_km2 + area_water_km2) - area_total_km2). Print a three-row summary table with missing counts, mean, median, and max (rounded to 2 decimals) for water_pct, density_total, and density_land. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Fill the missing square-kilometer areas from the square-mile columns, and save the result as cities_clean. In one string expression, add the water share, the density over total area, the density over land, and the gap between land plus water and total area. Summarize the first three. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -788,11 +788,11 @@ pd.DataFrame([
 
 ###
 
-All `482` cities now have `0` missing values. Median `water_pct` is only `0.33%` while the mean is `5.25%` and the maximum reaches `84.58%`, showing that most California cities are dry inland tracts while a coastal tail is overwhelmingly water.
+The median water share is only 0.33%, but the mean is 5.25%. Most cities are dry, and a few coastal cities that are mostly water pull the mean up.
 
 ### Exercise 5
 
-Check internal consistency of the area columns by replacing the bottom of the working chunk to filter `cities_clean` with `.query()` for any city where the absolute discrepancy between `area_land_km2 + area_water_km2` and `area_total_km2` exceeds `0.5` $\text{km}^2$, displaying `city`, `area_total_km2`, `area_land_km2`, `area_water_km2`, and `area_gap_km2`. Render.
+Use a query string to find any city where land plus water differs from total area by more than 0.5 square kilometers. Show its areas and the gap. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -800,7 +800,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: water-heavy-california-cities-5
 #| echo: false
 learnr2::question(
-  "Check internal consistency of the area columns by replacing the bottom of the working chunk to filter cities_clean with .query() for any city where the absolute discrepancy between area_land_km2 + area_water_km2 and area_total_km2 exceeds 0.5 km^2, displaying city, area_total_km2, area_land_km2, area_water_km2, and area_gap_km2. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Use a query string to find any city where land plus water differs from total area by more than 0.5 square kilometers. Show its areas and the gap. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -831,11 +831,11 @@ km2_per_sqmi = 2.589988
 
 ###
 
-Only one municipality fails the additivity check: inland `Fontana` lists `109.899` $\text{km}^2$ for both total and land area alongside a rounded `6.0` $\text{km}^2$ water entry, leaving all coastal cities consistent to within rounding! Notice also that avoiding function calls inside `.query()` (`area_gap_km2 > 0.5 or area_gap_km2 < -0.5`) stays compatible across evaluation engines.
+Only Fontana fails, listing the same figure for total and land area along with 6.0 square kilometers of water. Every other city adds up to within rounding.
 
 ### Exercise 6
 
-Now uncover every California municipality whose jurisdiction is **mostly water** (over `50%` water area). Replace the bottom of the working chunk to filter the repaired dataset with string query syntax to cities above `50%` water share, sort descending by `water_pct`, print the count of mostly-water cities, and display the top `10` rows (`city`, `population_total`, `area_land_km2`, `area_water_km2`, `water_pct`, `density_total`, and `density_land`, rounded to `1` decimal place). Render.
+Use a query string to find every city that is more than 50% water. Print how many there are, and show the top 10 by water share, with population, land and water areas, and both densities. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -843,7 +843,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: water-heavy-california-cities-6
 #| echo: false
 learnr2::question(
-  "Now uncover every California municipality whose jurisdiction is mostly water (over 50% water area). Replace the bottom of the working chunk to filter the repaired dataset with string query syntax to cities above 50% water share, sort descending by water_pct, print the count of mostly-water cities, and display the top 10 rows (city, population_total, area_land_km2, area_water_km2, water_pct, density_total, and density_land, rounded to 1 decimal place). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Use a query string to find every city that is more than 50% water. Print how many there are, and show the top 10 by water share, with population, land and water areas, and both densities. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -880,11 +880,11 @@ mostly_water[
 
 ###
 
-Seventeen California municipalities are over half water, led by bayfront `Brisbane` (`84.6%` water), `FosterCity` (`81.1%`), `SandCity` (`80.8%`), and `SanFrancisco` (`79.8%`, with `479.2` $\text{km}^2$ of bay and ocean water versus `121.4` $\text{km}^2$ of land).
+Seventeen California cities are more than half water, led by Brisbane at 84.6%. San Francisco has 479.2 square kilometers of water and only 121.4 of land.
 
 ### Exercise 7
 
-Compare how water tracts affect density across the entire state before zooming in on individual cities. Replace the bottom of the working chunk to group all `482` cities into three water-share tiers (`Low water (<=10%)`, `Moderate water (10-50%)`, and `Mostly water (>50%)`) and print each tier's city count, median `density_total` (`1` decimal), median `density_land` (`1` decimal), and median land-to-total density ratio (`2` decimals). Render.
+Group all 482 cities into three tiers of water share: 10% or less, 10% to 50%, and more than 50%. Show each tier's number of cities, median density over total area and over land, and the median ratio of the two. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -892,7 +892,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: water-heavy-california-cities-7
 #| echo: false
 learnr2::question(
-  "Compare how water tracts affect density across the entire state before zooming in on individual cities. Replace the bottom of the working chunk to group all 482 cities into three water-share tiers (Low water (<=10%), Moderate water (10-50%), and Mostly water (>50%)) and print each tier's city count, median density_total (1 decimal), median density_land (1 decimal), and median land-to-total density ratio (2 decimals). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Group all 482 cities into three tiers of water share: 10% or less, 10% to 50%, and more than 50%. Show each tier's number of cities, median density over total area and over land, and the median ratio of the two. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -938,11 +938,11 @@ km2_per_sqmi = 2.589988
 
 ###
 
-Look at the complete rank reversal: dividing by total municipal area makes the `17` mostly-water cities look less than half as dense as the `429` low-water cities (`523.0` vs `1,298.2` residents per $\text{km}^2$), whereas on dry land they are the densest group in California (`1,537.5` residents per $\text{km}^2$, a `3.59`x jump)!
+Measured over total area, the mostly-water cities look less than half as dense as the dry ones. Measured over land, they are the densest group in the state.
 
 ### Exercise 8
 
-Filter to the larger mostly-water municipalities using local Python threshold variables `pop_cutoff = 25_000` and `water_cutoff = 50.0` with `@` inside `.query()`. Sort the matching rows descending by `density_land` and display `city`, `population_total`, `water_pct`, `density_total`, `density_land`, and `density_ratio` rounded to `1` decimal place. Render.
+Store a population cutoff of 25,000 and a water cutoff of 50% as Python variables, and use them in a query string to keep the larger mostly-water cities. Sort by density over land, and show both densities and their ratio. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -950,7 +950,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: water-heavy-california-cities-8
 #| echo: false
 learnr2::question(
-  "Filter to the larger mostly-water municipalities using local Python threshold variables pop_cutoff = 25_000 and water_cutoff = 50.0 with @ inside .query(). Sort the matching rows descending by density_land and display city, population_total, water_pct, density_total, density_land, and density_ratio rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Store a population cutoff of 25,000 and a water cutoff of 50% as Python variables, and use them in a query string to keep the larger mostly-water cities. Sort by density over land, and show both densities and their ratio. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -989,44 +989,19 @@ water_cutoff = 50.0
 
 ###
 
-The benefit of `eval`/`query` is mainly in the saved memory, and the sometimes cleaner syntax they offer. Seven cities of at least `25,000` residents have over `50.0%` water area, led by `SanFrancisco` (`6,898.6` vs `1,394.4` residents per $\text{km}^2$, `4.9`x) and `FosterCity` (`3,141.8` vs `594.8` residents per $\text{km}^2$, `5.3`x).
+The benefit of `eval`/`query` is mainly in the saved memory, and the sometimes cleaner syntax they offer. Seven cities pass both cutoffs, and San Francisco's density over land is 4.9 times its density over total area.
 
 ### Exercise 9
 
-Look at the seven-row table of populous mostly-water California cities on your rendered page. Describe what this table shows.
+Make a rough plot that shows, for each of those seven cities, its density over total area and its density over land on one horizontal line. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
 #| label: water-heavy-california-cities-9
 #| echo: false
 learnr2::question(
-  "Look at the seven-row table of populous mostly-water California cities on your rendered page. Describe what this table shows.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-This table lists the seven California cities with at least `25,000` residents whose municipal boundaries are over `50%` water, sorted by land population density. In every city, land-only density is `2.2` to `5.3` times higher than total-area density, topped by `SanFrancisco` at `6,898.6` versus `1,394.4` residents per square kilometer.
-
-###
-
-Notice how `FosterCity` (`81.1%` water) jumps past both `Alameda` and `SouthSanFrancisco` once bay waters are excluded from the denominator.
-
-### Exercise 10
-
-Replace the code in the working chunk to draw a rough horizontal comparison plot showing both `density_total` and `density_land` for those seven populous mostly-water California cities. Render.
-
-Take a screenshot of the plot in your rendered page and paste it below.
-
-```{r}
-#| label: water-heavy-california-cities-10
-#| echo: false
-learnr2::question(
-  "Replace the code in the working chunk to draw a rough horizontal comparison plot showing both density_total and density_land for those seven populous mostly-water California cities. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Make a rough plot that shows, for each of those seven cities, its density over total area and its density over land on one horizontal line. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1037,7 +1012,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: water-heavy-california-cities-10-answer
+#| label: water-heavy-california-cities-9-answer
 #| echo: true
 #| fig-alt: "Horizontal dot plot comparing total-area population density and land-only population density across seven populous California cities with more than 50 percent water area, showing much higher land density in every city, especially San Francisco."
 cities = pd.read_csv("data/california_cities.csv")
@@ -1072,19 +1047,19 @@ plt.show()
 
 ###
 
-Connecting each city's two density figures with a horizontal segment turns seven pairs of numbers into immediate visual gaps, though unspaced `CamelCase` labels like `SouthSanFrancisco` still need cleanup for readers.
+A line between each city's two densities makes the gap easy to see. Labels such as `SouthSanFrancisco` still need spaces.
 
-### Exercise 11
+### Exercise 10
 
-Polish that dumbbell chart into a finished graphic: insert spaces into multi-word `CamelCase` city names and append each city's rounded water share on the y-axis (such as `San Francisco (80% water)`), format x-axis ticks with comma separators, add a Title-Case title, a subtitle stating the `2`x to `5`x land-density takeaway, human-readable axis labels with units, a `Source:` caption noting `n = 7` cities (`population >= 25,000` and `> 50%` water out of `482` in `california_cities.csv`), subtle x-axis grid lines, and hidden top and right spines. Render.
+Finish the chart. Put spaces in the city names, add each city's water share to its label, and use commas in the density ticks. Add a title, a takeaway subtitle, axis labels, a caption that gives the number of cities, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: water-heavy-california-cities-11
+#| label: water-heavy-california-cities-10
 #| echo: false
 learnr2::question(
-  "Polish that dumbbell chart into a finished graphic: insert spaces into multi-word CamelCase city names and append each city's rounded water share on the y-axis (such as San Francisco (80% water)), format x-axis ticks with comma separators, add a Title-Case title, a subtitle stating the 2x to 5x land-density takeaway, human-readable axis labels with units, a Source: caption noting n = 7 cities (population >= 25,000 and > 50% water out of 482 in california_cities.csv), subtle x-axis grid lines, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the chart. Put spaces in the city names, add each city's water share to its label, and use commas in the density ticks. Add a title, a takeaway subtitle, axis labels, a caption that gives the number of cities, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1095,7 +1070,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: water-heavy-california-cities-11-answer
+#| label: water-heavy-california-cities-10-answer
 #| echo: true
 #| fig-alt: "Polished horizontal dumbbell chart comparing total-area versus land-only population density for seven California cities of at least 25,000 residents that are over half water, showing land density running 2.2 to 5.3 times higher and reaching 6,899 residents per square kilometer in San Francisco."
 cities = pd.read_csv("data/california_cities.csv")
@@ -1149,17 +1124,17 @@ plt.show()
 
 ###
 
-Including municipal bay and ocean waters makes `San Francisco` (`1,394` per $\text{km}^2$) appear scarcely denser than a typical suburb, whereas its `121.4` $\text{km}^2$ land peninsula supports `6,899` residents per $\text{km}^2$.
+Counting its bay and ocean water, San Francisco has 1,394 people per square kilometer. On its land alone, it has 6,899.
 
-### Exercise 12
+### Exercise 11
 
-Look at your finished California cities dumbbell chart in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
-#| label: water-heavy-california-cities-12
+#| label: water-heavy-california-cities-11
 #| echo: false
 learnr2::question(
-  "Look at your finished California cities dumbbell chart in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -1170,7 +1145,7 @@ learnr2::question(
 
 ###
 
-This horizontal dumbbell chart compares population density per square kilometer of total municipal area against density per square kilometer of dry land for seven California cities with at least `25,000` residents and over `50%` water area. Excluding bay and ocean waters increases density `2.2` to `5.3` times across all seven cities, with `San Francisco` jumping from `1,394` to `6,899` residents per square kilometer and `Foster City` rising from `595` to `3,142`.
+The chart compares density over total area with density over land for seven California cities that have at least 25,000 people and are more than half water. Leaving out the water raises density 2.2 to 5.3 times, with San Francisco jumping from 1,394 to 6,899 people per square kilometer.
 
 ###
 
@@ -1178,9 +1153,9 @@ Always verify whether spatial denominators include uninhabitable water, parkland
 
 ## Summary
 
-This tutorial covered [High-Performance Pandas: eval() and query()](https://jakevdp.github.io/PythonDataScienceHandbook/03.12-performance-eval-and-query.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **pandas** evaluates string-based arithmetic and row-filtering formulas with `eval()` and `query()` to curb temporary **NumPy** array allocations when backed by **NumExpr**, how the `@` prefix bridges column names and local Python variables, and how chained expressions uncover coastal population-density patterns in **Matplotlib**.
+This tutorial covered [High-Performance Pandas: eval() and query()](https://jakevdp.github.io/PythonDataScienceHandbook/03.12-performance-eval-and-query.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned to write calculations and row filters as strings for **pandas** to evaluate, to use Python variables inside them with `@`, and to measure the memory they save.
 
-For further reading, consult the [pandas Enhancing Performance User Guide](https://pandas.pydata.org/docs/user_guide/enhancingperf.html#expression-evaluation-via-eval) for engine and parser options in `eval()` and `query()`, and the [NumExpr Documentation](https://numexpr.readthedocs.io/en/latest/user_guide.html) for supported operators and thread-pool tuning on large arrays.
+For more, see the [pandas Enhancing Performance User Guide](https://pandas.pydata.org/docs/user_guide/enhancingperf.html#expression-evaluation-via-eval) and the [NumExpr Documentation](https://numexpr.readthedocs.io/en/latest/user_guide.html).
 
 Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
 

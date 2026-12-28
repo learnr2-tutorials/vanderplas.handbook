@@ -48,7 +48,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [Introducing Scikit-Learn](https://jakevdp.github.io/PythonDataScienceHandbook/05.02-introducing-scikit-learn.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[Scikit-Learn](https://scikit-learn.org/stable/)** represents tabular and image datasets as features matrices and target vectors, how its uniform Estimator API fits supervised and unsupervised models alongside **[NumPy](https://numpy.org/doc/stable/)** and **[pandas](https://pandas.pydata.org/docs/)**, and how **[Matplotlib](https://matplotlib.org/stable/)** and **[Seaborn](https://seaborn.pydata.org/)** diagnose clustering and classification errors. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+This tutorial covers [Introducing Scikit-Learn](https://jakevdp.github.io/PythonDataScienceHandbook/05.02-introducing-scikit-learn.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[Scikit-Learn](https://scikit-learn.org/stable/)** stores data as a features matrix and a target vector, and how its Estimator API fits supervised and unsupervised models, using **[NumPy](https://numpy.org/doc/stable/)**, **[pandas](https://pandas.pydata.org/docs/)**, **[Matplotlib](https://matplotlib.org/stable/)**, and **[Seaborn](https://seaborn.pydata.org/)** on flowers and handwritten digits. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -86,7 +86,7 @@ work_files
 
 ###
 
-Scikit-Learn is characterized by a clean, uniform, and streamlined API, as well as by very useful and complete online documentation. Listing `work_files` in `.gitignore` keeps Quarto's HTML asset folder out of Git history as you build `work.qmd`.
+Scikit-Learn is characterized by a clean, uniform, and streamlined API, as well as by very useful and complete online documentation.
 
 ### Exercise 2
 
@@ -123,15 +123,15 @@ from sklearn.metrics import accuracy_score, confusion_matrix
 
 ###
 
-A benefit of this uniformity is that once you understand the basic use and syntax of Scikit-Learn for one type of model, switching to a new model or algorithm is straightforward. Placing all library imports in one setup chunk lets every later chunk in `work.qmd` swap model classes without repeating boilerplate.
+A benefit of this uniformity is that once you understand the basic use and syntax of Scikit-Learn for one type of model, switching to a new model or algorithm is straightforward.
 
 ## Data tables and the Estimator API
 
-The best way to think about data within Scikit-Learn is in terms of *tables*. Every estimator expects a two-dimensional `[n_samples, n_features]` features matrix `X`, paired in supervised tasks with a one-dimensional target array `y`. This section inspects Ronald Fisher's Iris flower dataset from `load_iris()`, walks through the five-step Estimator API across regression, classification, dimensionality reduction, and clustering, and finishes on a two-dimensional principal-component cluster graphic.
+The best way to think about data within Scikit-Learn is in terms of *tables*. This section works through the Estimator API on Fisher's Iris flowers.
 
 ### Exercise 1
 
-Add a new Python code chunk to `work.qmd` that loads the Iris dataset as a DataFrame via `load_iris(as_frame=True)`, replaces the integer `target` column with a Title-Case `species` column (`Setosa`, `Versicolor`, `Virginica`), prints the table's shape, and displays any exact duplicate flower rows across all five columns. Render.
+Add a new Python chunk that loads the Iris data as a DataFrame, `iris`, and replaces the numeric `target` column with a `species` column of Title-Case names. Show the table's shape and any rows that are exact duplicates. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -139,7 +139,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: data-tables-and-the-estimator-api-1
 #| echo: false
 learnr2::question(
-  "Add a new Python code chunk to work.qmd that loads the Iris dataset as a DataFrame via load_iris(as_frame=True), replaces the integer target column with a Title-Case species column (Setosa, Versicolor, Virginica), prints the table's shape, and displays any exact duplicate flower rows across all five columns. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a new Python chunk that loads the Iris data as a DataFrame, iris, and replaces the numeric target column with a species column of Title-Case names. Show the table's shape and any rows that are exact duplicates. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -162,11 +162,11 @@ iris[iris.duplicated(keep=False)]
 
 ###
 
-Even canonical benchmark tables harbor surprises: out of `150` flowers (`50` per species), rows `101` and `142` record identical `Virginica` measurements (`5.8` cm sepal length, `2.7` cm sepal width, `5.1` cm petal length, and `1.9` cm petal width).
+Even this famous table has a surprise: rows 101 and 142 record the same Virginica measurements. The 150 flowers are split evenly, 50 per species.
 
 ### Exercise 2
 
-Replace the code in that working chunk to split `iris` into a four-column features matrix `X_iris` and a species target vector `y_iris`, then display a two-row DataFrame reporting each object's class name, shape, and number of array dimensions (`ndim`). Render.
+Replace the code to split `iris` into a features matrix `X_iris`, with the four measurements, and a target vector `y_iris`, with the species. Show each one's class, shape, and number of dimensions. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -174,7 +174,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: data-tables-and-the-estimator-api-2
 #| echo: false
 learnr2::question(
-  "Replace the code in that working chunk to split iris into a four-column features matrix X_iris and a species target vector y_iris, then display a two-row DataFrame reporting each object's class name, shape, and number of array dimensions (ndim). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to split iris into a features matrix X_iris, with the four measurements, and a target vector y_iris, with the species. Show each one's class, shape, and number of dimensions. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -203,11 +203,11 @@ pd.DataFrame({
 
 ###
 
-`X_iris` has shape `(150, 4)` (`150` flower samples across `4` botanical measurements in centimeters), while `y_iris` is a one-dimensional Series of length `(150,)` holding the dependent species label to predict.
+`X_iris` has 150 rows, one per flower, and 4 columns, one per measurement. `y_iris` is one-dimensional, with the label we want to predict for each flower.
 
 ### Exercise 3
 
-Compare feature scales across the three species before fitting any estimator. Replace the code in the working chunk to group `iris` by `species` and display the mean of all four centimeter measurements rounded to `2` decimal places. Render.
+Replace the code to show the mean of each of the four measurements for each species. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -215,7 +215,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: data-tables-and-the-estimator-api-3
 #| echo: false
 learnr2::question(
-  "Compare feature scales across the three species before fitting any estimator. Replace the code in the working chunk to group iris by species and display the mean of all four centimeter measurements rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to show the mean of each of the four measurements for each species. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -237,11 +237,11 @@ iris.groupby("species", as_index=False).mean().round(2)
 
 ###
 
-`Setosa` petals average just `1.46` cm by `0.25` cm, far smaller than `Versicolor` (`4.26` cm by `1.33` cm) and `Virginica` (`5.55` cm by `2.03` cm), explaining why `Setosa` separates cleanly while the two larger species sit closer together.
+Setosa petals average just 1.46 cm long, far shorter than those of the other two species. So Setosa should be easy to separate, while Versicolor and Virginica sit closer together.
 
 ### Exercise 4
 
-Practice the five-step Estimator API on synthetic linear data where the true relationship is known. Replace the code in the working chunk to draw `50` reproducible points with seed `42` (`x = 10 * rng.random(50)` and `y = 2 * x - 1 + rng.standard_normal(50)`), reshape `x` into a `(50, 1)` matrix, fit `LinearRegression(fit_intercept=True)`, predict `y` at `x = 0`, `5`, and `10`, and display a one-row DataFrame with the learned slope, intercept, and three predictions rounded to `3` decimal places. Render.
+Replace the code to simulate 50 points with seed 42, where `x` is uniform from 0 to 10 and `y` is `2 * x - 1` plus standard normal noise. Fit a linear regression with an intercept, and show its slope, its intercept, and its predictions at `x` = 0, 5, and 10. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -249,7 +249,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: data-tables-and-the-estimator-api-4
 #| echo: false
 learnr2::question(
-  "Practice the five-step Estimator API on synthetic linear data where the true relationship is known. Replace the code in the working chunk to draw 50 reproducible points with seed 42 (x = 10 * rng.random(50) and y = 2 * x - 1 + rng.standard_normal(50)), reshape x into a (50, 1) matrix, fit LinearRegression(fit_intercept=True), predict y at x = 0, 5, and 10, and display a one-row DataFrame with the learned slope, intercept, and three predictions rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to simulate 50 points with seed 42, where x is uniform from 0 to 10 and y is 2 * x - 1 plus standard normal noise. Fit a linear regression with an intercept, and show its slope, its intercept, and its predictions at x = 0, 5, and 10. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -278,11 +278,11 @@ pd.DataFrame({
 
 ###
 
-An important point is that *a class of model is not the same as an instance of a model*. Instantiating `LinearRegression(fit_intercept=True)` only stores that hyperparameter, whereas calling `fit()` estimates `coef_` (`2.012`) and `intercept_` (`-1.231`) close to the generating slope `2` and offset `-1`.
+An important point is that *a class of model is not the same as an instance of a model*. Creating the model only stores settings such as `fit_intercept=True`, and fitting it learns `coef_`, here 2.012, close to the true slope of 2.
 
 ### Exercise 5
 
-Apply the exact same supervised workflow to Iris species classification. Replace the code in the working chunk to split `X_iris` and `y_iris` into training and test sets with `train_test_split(..., random_state=1)`, fit `GaussianNB()`, predict on the held-out test set, print a dictionary of training size, test size, correct count, and percentage accuracy, and display any misclassified flower row alongside its predicted label. Render.
+Replace the code to split `X_iris` and `y_iris` into training and test sets with random state 1, fit a Gaussian naive Bayes classifier, and predict the test set. Show the accuracy and any flower it gets wrong. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -290,7 +290,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: data-tables-and-the-estimator-api-5
 #| echo: false
 learnr2::question(
-  "Apply the exact same supervised workflow to Iris species classification. Replace the code in the working chunk to split X_iris and y_iris into training and test sets with train_test_split(..., random_state=1), fit GaussianNB(), predict on the held-out test set, print a dictionary of training size, test size, correct count, and percentage accuracy, and display any misclassified flower row alongside its predicted label. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to split X_iris and y_iris into training and test sets with random state 1, fit a Gaussian naive Bayes classifier, and predict the test set. Show the accuracy and any flower it gets wrong. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -324,17 +324,17 @@ iris.loc[ytest[err_mask].index].assign(predicted=y_pred[err_mask])
 
 ###
 
-Every machine learning algorithm in Scikit-Learn is implemented via the Estimator API, which provides a consistent interface for a wide range of machine learning applications. Trained on `112` flowers, `GaussianNB()` classifies `37` of `38` held-out flowers (`97.37%`), missing only row `77`, an unusually large `Versicolor` (`5.0` cm by `1.7` cm petals) predicted as `Virginica`.
+Every machine learning algorithm in Scikit-Learn is implemented via the Estimator API, which provides a consistent interface for a wide range of machine learning applications. The classifier gets 37 of the 38 test flowers right, missing only one unusually large Versicolor.
 
 ### Exercise 6
 
-In your own words, explain the difference between hyperparameters passed when instantiating a **Scikit-Learn** estimator and trailing-underscore attributes inspected after calling `fit()`.
+In your own words, how does a hyperparameter differ from an attribute whose name ends in an underscore?
 
 ```{r}
 #| label: data-tables-and-the-estimator-api-6
 #| echo: false
 learnr2::question(
-  "In your own words, explain the difference between hyperparameters passed when instantiating a Scikit-Learn estimator and trailing-underscore attributes inspected after calling fit().",
+  "In your own words, how does a hyperparameter differ from an attribute whose name ends in an underscore?",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -345,7 +345,7 @@ learnr2::question(
 
 ###
 
-Hyperparameters are modeling choices, such as `fit_intercept=True` or `n_components=2`, set when instantiating an estimator before it touches any data. Attributes ending with an underscore, such as `coef_` and `intercept_`, hold parameters learned directly from the training data during `fit()`.
+A hyperparameter, such as `fit_intercept=True`, is a choice you set when you create the model, before it sees any data. An attribute ending in an underscore, such as `coef_`, is learned from the data when you call `fit()`.
 
 ###
 
@@ -353,7 +353,7 @@ Keeping configuration separate from learned state lets **Scikit-Learn** clone un
 
 ### Exercise 7
 
-Now use unsupervised dimensionality reduction to compress all four centimeter features onto a flat plane without touching `y_iris`. Replace the code in the working chunk to fit `PCA(n_components=2)` on `X_iris`, transform `X_iris` into two principal components, and display a two-row DataFrame showing each component's percentage of variance explained and cumulative percentage rounded to `2` decimal places. Render.
+Replace the code to reduce `X_iris` to two principal components, without using `y_iris`. Show the share of the variance each component explains, and the running total. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -361,7 +361,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: data-tables-and-the-estimator-api-7
 #| echo: false
 learnr2::question(
-  "Now use unsupervised dimensionality reduction to compress all four centimeter features onto a flat plane without touching y_iris. Replace the code in the working chunk to fit PCA(n_components=2) on X_iris, transform X_iris into two principal components, and display a two-row DataFrame showing each component's percentage of variance explained and cumulative percentage rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to reduce X_iris to two principal components, without using y_iris. Show the share of the variance each component explains, and the running total. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -385,11 +385,11 @@ pd.DataFrame({
 
 ###
 
-`PC1` alone captures `92.46%` of total four-dimensional variance and `PC2` adds `5.31%`, preserving `97.77%` of all geometric spread across the `150` flowers in just two coordinates.
+The first component alone captures 92.46% of the variance. Together, the two keep 97.77% of the spread in the four measurements.
 
 ### Exercise 8
 
-Pair that two-dimensional projection with unsupervised Gaussian mixture clustering. Replace the code in the working chunk to fit `GaussianMixture(n_components=3, covariance_type="full", random_state=42)` on `X_iris`, predict cluster IDs for all `150` flowers, and print a cross-tabulation of true `species` rows against `gmm_cluster` columns. Render.
+Replace the code to fit a Gaussian mixture model to `X_iris`, with 3 components, full covariance, and random state 42. Cross-tabulate the true species against the cluster each flower is assigned to. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -397,7 +397,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: data-tables-and-the-estimator-api-8
 #| echo: false
 learnr2::question(
-  "Pair that two-dimensional projection with unsupervised Gaussian mixture clustering. Replace the code in the working chunk to fit GaussianMixture(n_components=3, covariance_type=\"full\", random_state=42) on X_iris, predict cluster IDs for all 150 flowers, and print a cross-tabulation of true species rows against gmm_cluster columns. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to fit a Gaussian mixture model to X_iris, with 3 components, full covariance, and random state 42. Cross-tabulate the true species against the cluster each flower is assigned to. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -419,11 +419,11 @@ pd.crosstab(pd.Series(species, name="species"), pd.Series(clusters, name="gmm_cl
 
 ###
 
-A clustering algorithm attempts to find distinct groups of data without reference to any labels. Even with zero species supervision, `GaussianMixture()` places all `50` `Setosa` flowers into cluster `1` and all `50` `Virginica` flowers into cluster `0`, mixing only `5` `Versicolor` flowers into cluster `0` (`145` of `150`, or `96.67%` agreement).
+A clustering algorithm attempts to find distinct groups of data without reference to any labels. Without seeing any labels, the model matches the species for 145 of the 150 flowers, mixing only 5 Versicolor into the Virginica cluster.
 
 ### Exercise 9
 
-Check why those `5` `Versicolor` flowers landed in `Virginica`'s cluster `0`. Replace the code in the working chunk to attach `PC1` and `cluster` to `iris` and compare flower count, mean petal length, mean petal width, and mean `PC1` score across the `45` separated `Versicolor` flowers, the `5` mixed `Versicolor` flowers, and the `50` `Virginica` flowers. Render.
+Replace the code to compare three groups: the 45 Versicolor flowers in their own cluster, the 5 placed with Virginica, and the 50 Virginica. Show each group's count, mean petal length and width, and mean score on the first principal component. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -431,7 +431,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: data-tables-and-the-estimator-api-9
 #| echo: false
 learnr2::question(
-  "Check why those 5 Versicolor flowers landed in Virginica's cluster 0. Replace the code in the working chunk to attach PC1 and cluster to iris and compare flower count, mean petal length, mean petal width, and mean PC1 score across the 45 separated Versicolor flowers, the 5 mixed Versicolor flowers, and the 50 Virginica flowers. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to compare three groups: the 45 Versicolor flowers in their own cluster, the 5 placed with Virginica, and the 50 Virginica. Show each group's count, mean petal length and width, and mean score on the first principal component. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -474,11 +474,11 @@ clusters = GaussianMixture(n_components=3, covariance_type="full", random_state=
 
 ###
 
-Those `5` `Versicolor` flowers average `4.86` cm petals (`1.62` cm wide, `PC1` mean `1.26`), sitting right along the upper tail of `Versicolor` (`4.19` cm, `PC1` mean `0.45`) where it overlaps the lower edge of `Virginica` (`5.55` cm, `PC1` mean `2.11`).
+Those 5 flowers have petals averaging 4.86 cm, between the other Versicolor at 4.19 cm and Virginica at 5.55 cm. They sit where the two species overlap.
 
 ### Exercise 10
 
-Replace the code in the working chunk to draw a rough scatter plot of `PC2` against `PC1` for all `150` Iris flowers, coloring points by their `GaussianMixture()` cluster assignment. Render.
+Replace the code with a rough scatter plot of the second principal component against the first for all 150 flowers, colored by cluster. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -486,7 +486,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: data-tables-and-the-estimator-api-10
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough scatter plot of PC2 against PC1 for all 150 Iris flowers, coloring points by their GaussianMixture() cluster assignment. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code with a rough scatter plot of the second principal component against the first for all 150 flowers, colored by cluster. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -516,11 +516,11 @@ plt.show()
 
 ###
 
-Projecting onto `PC1` and `PC2` reveals why three Gaussian blobs fit the geometry well: `Cluster 1` sits far to the left below `-2.0` on `PC1`, while `Cluster 2` and `Cluster 0` meet smoothly around `PC1 = 1.2`.
+One cluster sits far to the left, below -2.0 on the first component. The other two meet around 1.2, with no gap between them.
 
 ### Exercise 11
 
-Polish the graphic in that working chunk into a finished chart: give each GMM cluster a distinct color, marker shape, and descriptive legend label with sample count, ring the `5` misclustered `Versicolor` flowers in red so readers see the exact boundary overlap, add a Title-Case title, a takeaway subtitle reporting the `145` of `150` (`96.7%`) match, axis labels with centimeter units and variance shares, a `Source:` caption, a subtle grid, and hidden top and right spines. Render.
+Improve the plot. Give each cluster its own color, marker, and legend label with its count, and ring the 5 misplaced Versicolor flowers in red. Add a title, a subtitle stating the main finding, axis labels, a source caption, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -528,7 +528,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: data-tables-and-the-estimator-api-11
 #| echo: false
 learnr2::question(
-  "Polish the graphic in that working chunk into a finished chart: give each GMM cluster a distinct color, marker shape, and descriptive legend label with sample count, ring the 5 misclustered Versicolor flowers in red so readers see the exact boundary overlap, add a Title-Case title, a takeaway subtitle reporting the 145 of 150 (96.7%) match, axis labels with centimeter units and variance shares, a Source: caption, a subtle grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Improve the plot. Give each cluster its own color, marker, and legend label with its count, and ring the 5 misplaced Versicolor flowers in red. Add a title, a subtitle stating the main finding, axis labels, a source caption, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -584,17 +584,17 @@ plt.show()
 
 ###
 
-Combining `PCA()` coordinates with `GaussianMixture()` cluster assignments lets two unsupervised estimators audit one another visually: every red-ringed `Versicolor` flower sits right along the `PC1 = 1.0` to `1.6` border between the orange and green clouds.
+Here two unsupervised estimators check each other. Every red-ringed flower sits on the border between two clusters, from 1.0 to 1.6 on the first component.
 
 ### Exercise 12
 
-Look at your finished Iris PCA and GMM cluster graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
 #| label: data-tables-and-the-estimator-api-12
 #| echo: false
 learnr2::question(
-  "Look at your finished Iris PCA and GMM cluster graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -605,11 +605,11 @@ learnr2::question(
 
 ###
 
-This scatter plot maps all `150` Iris flowers onto the first two principal components, which together capture `97.8%` of four-dimensional measurement variance, and colors them by three unsupervised Gaussian mixture clusters. Cluster `1` isolates all `50` `Setosa` flowers on the left, while Clusters `2` and `0` separate `Versicolor` from `Virginica` except for `5` boundary `Versicolor` flowers ringed in red (`96.7%` overall match).
+The plot shows all 150 Iris flowers on the first two principal components, which keep 97.8% of the variance, colored by three Gaussian mixture clusters. One cluster holds all 50 Setosa, and the other two split Versicolor from Virginica, except for 5 Versicolor ringed in red.
 
 ###
 
-Because `GaussianMixture()` estimates full covariance ellipses in four dimensions, it separates the tilted `Versicolor` and `Virginica` clouds far better than spherical distance rules.
+A Gaussian mixture fits each cluster as a tilted ellipse, not a circle. That lets it follow the long, tilted Versicolor and Virginica clouds.
 
 ### Exercise 13
 
@@ -643,15 +643,15 @@ e91b4c2 Add Iris Estimator API and PCA-GMM cluster graphic
 
 ###
 
-Recording a clean commit after finishing the Iris graphic gives you a safe restore point before adding handwritten digit recognition in a second chunk.
+Supervised learning, like the classifier here, learns from labels. Unsupervised learning, like PCA and the mixture model, finds structure without them.
 
 ## Recognizing handwritten digits
 
-The images data is a three-dimensional array: 1,797 samples each consisting of an 8 × 8 grid of pixels. Flattening each `8 x 8` grayscale square into `64` pixel intensities turns optical character recognition into the exact same `[n_samples, n_features]` table structure used for Iris flowers. This section inspects `load_digits()`, maps its `64`-dimensional geometry to two dimensions with `Isomap()`, fits `GaussianNB()`, and builds a `10 x 10` confusion-matrix heatmap exposing which digit pairs get confused most often.
+The images data is a three-dimensional array: 1,797 samples each consisting of an 8 × 8 grid of pixels. Flattening each image into 64 pixel values turns it into one row of the same kind of table used for the Iris flowers.
 
 ### Exercise 1
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that calls `load_digits()` and prints a one-row DataFrame reporting `images` shape, `data` shape, `target` shape, minimum and maximum pixel values, and the smallest and largest sample counts across the `10` digit classes (`0` to `9`). Render.
+Start a new chunk at the bottom of `work.qmd` that loads the digits data as `digits`. Show the shapes of its `images`, `data`, and `target`, the range of pixel values, and the smallest and largest class sizes. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -659,7 +659,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: recognizing-handwritten-digits-1
 #| echo: false
 learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that calls load_digits() and prints a one-row DataFrame reporting images shape, data shape, target shape, minimum and maximum pixel values, and the smallest and largest sample counts across the 10 digit classes (0 to 9). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new chunk at the bottom of work.qmd that loads the digits data as digits. Show the shapes of its images, data, and target, the range of pixel values, and the smallest and largest class sizes. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -685,11 +685,11 @@ pd.DataFrame({
 
 ###
 
-`digits.data` flattens each `8 x 8` bitmap into `64` integer grayscale values from `0.0` (white background) to `16.0` (dark ink), with nearly equal class sizes ranging from `174` (`8`s) to `183` (`3`s).
+`digits.data` holds 64 pixel values per image, from 0 for a white background to 16 for dark ink. The 10 classes are nearly equal in size, from 174 to 183 images.
 
 ### Exercise 2
 
-Check whether every pixel in the `8 x 8` grid actually varies across writers. Replace the code in this second working chunk to find all feature columns in `digits.data` whose standard deviation across all `1,797` images equals `0`, displaying their feature column index (`0` to `63`), grid row (`0` to `7`), grid column (`0` to `7`), and maximum pixel intensity. Render.
+Replace the code to find every pixel whose value never varies across the 1,797 images. Show its column index, its row and column in the 8 by 8 grid, and its largest value. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -697,7 +697,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: recognizing-handwritten-digits-2
 #| echo: false
 learnr2::question(
-  "Check whether every pixel in the 8 x 8 grid actually varies across writers. Replace the code in this second working chunk to find all feature columns in digits.data whose standard deviation across all 1,797 images equals 0, displaying their feature column index (0 to 63), grid row (0 to 7), grid column (0 to 7), and maximum pixel intensity. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to find every pixel whose value never varies across the 1,797 images. Show its column index, its row and column in the 8 by 8 grid, and its largest value. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -720,11 +720,11 @@ pd.DataFrame({
 
 ###
 
-Three border pixels — column `0` at `(0, 0)`, column `32` at `(4, 0)`, and column `39` at `(4, 7)` — stay `0.0` across all `1,797` digits! Without `GaussianNB()`'s small `var_smoothing` floor (`1e-9` of the largest pixel variance), zero-variance pixels would trigger division-by-zero errors in Gaussian log-likelihoods.
+Three border pixels are 0 in every image, so they carry no information. Gaussian naive Bayes adds a tiny amount to every variance so that such pixels do not cause a division by zero.
 
 ### Exercise 3
 
-Project all `1,797` `64`-dimensional digit vectors onto `2` coordinates with nonlinear manifold learning to inspect how digit shapes organize without labels. Replace the code in that chunk to fit and transform `digits.data` with `Isomap(n_components=2, n_neighbors=10)` and display a `10`-row DataFrame with each digit class's sample count and median `Isomap1` and `Isomap2` coordinates rounded to `1` decimal place. Render.
+Replace the code to map the 64-pixel images onto two dimensions with Isomap, using 10 neighbors. Show each digit's count and its median position on each of the two new axes. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -732,7 +732,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: recognizing-handwritten-digits-3
 #| echo: false
 learnr2::question(
-  "Project all 1,797 64-dimensional digit vectors onto 2 coordinates with nonlinear manifold learning to inspect how digit shapes organize without labels. Replace the code in that chunk to fit and transform digits.data with Isomap(n_components=2, n_neighbors=10) and display a 10-row DataFrame with each digit class's sample count and median Isomap1 and Isomap2 coordinates rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to map the 64-pixel images onto two dimensions with Isomap, using 10 neighbors. Show each digit's count and its median position on each of the two new axes. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -755,11 +755,11 @@ proj = Isomap(n_components=2, n_neighbors=10).fit_transform(digits.data)
 
 ###
 
-Hollow-centered `0`s (`med_iso1 = 106.6`) and closed-loop `6`s (`78.5`) sit far on the positive `Isomap1` side, whereas center-inked `7`s (`-78.3`), `8`s (`-47.2`), `1`s (`-37.1`), and `2`s (`-35.7`) cluster on the negative side.
+Without any labels, Isomap puts 0s and 6s far out on the positive side of its first axis. Digits such as 7, 8, 1, and 2 cluster on the negative side.
 
 ### Exercise 4
 
-Measure which digit classes sit closest together and farthest apart in that `Isomap()` embedding. Replace the code in that chunk to compute all `45` pairwise Euclidean distances between the `10` unrounded digit median centroids from `Isomap(n_components=2, n_neighbors=10)` and display the `3` closest pairs stacked above the `3` most distant pairs, rounded to `1` decimal place. Render.
+Replace the code to compute the distance between every pair of digit medians in that Isomap map, and show the 3 closest pairs and the 3 farthest pairs. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -767,7 +767,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: recognizing-handwritten-digits-4
 #| echo: false
 learnr2::question(
-  "Measure which digit classes sit closest together and farthest apart in that Isomap() embedding. Replace the code in that chunk to compute all 45 pairwise Euclidean distances between the 10 unrounded digit median centroids from Isomap(n_components=2, n_neighbors=10) and display the 3 closest pairs stacked above the 3 most distant pairs, rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to compute the distance between every pair of digit medians in that Isomap map, and show the 3 closest pairs and the 3 farthest pairs. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -796,11 +796,11 @@ pd.concat([pairs_df.head(3).assign(extremum="Closest"), pairs_df.tail(3).assign(
 
 ###
 
-Digits `2` and `8` sit closer than any other pair in the manifold (`15.9` units apart), followed by `3` vs `9` (`19.6`) and `7` vs `8` (`42.1`), while hollow `0` and diagonal `7` sit `189.5` units apart at opposite ends of pixel space.
+Digits 2 and 8 sit closer than any other pair, 15.9 units apart. Digits 0 and 7 sit at opposite ends of the map, 189.5 units apart.
 
 ### Exercise 5
 
-Now evaluate supervised `GaussianNB()` classification on the full `64`-pixel features matrix. Replace the code in that chunk to split `digits.data` and `digits.target` with `train_test_split(..., random_state=42)`, fit `GaussianNB()` on the training split, predict on the held-out test split, and display a one-row DataFrame with training count, test count, correct predictions, error count, and percentage accuracy rounded to `2` decimal places. Render.
+Replace the code to split `digits.data` and `digits.target` into training and test sets with random state 42, fit a Gaussian naive Bayes classifier, and show the training and test counts, the numbers right and wrong, and the accuracy. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -808,7 +808,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: recognizing-handwritten-digits-5
 #| echo: false
 learnr2::question(
-  "Now evaluate supervised GaussianNB() classification on the full 64-pixel features matrix. Replace the code in that chunk to split digits.data and digits.target with train_test_split(..., random_state=42), fit GaussianNB() on the training split, predict on the held-out test split, and display a one-row DataFrame with training count, test count, correct predictions, error count, and percentage accuracy rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to split digits.data and digits.target into training and test sets with random state 42, fit a Gaussian naive Bayes classifier, and show the training and test counts, the numbers right and wrong, and the accuracy. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -833,11 +833,11 @@ pd.DataFrame({
 
 ###
 
-Treating all `64` pixels as independent Gaussians still classifies `385` of `450` held-out test images accurately (`85.56%`, leaving `65` misclassified digits).
+Even though it treats all 64 pixels as independent, the classifier gets 385 of the 450 test images right, or 85.56%.
 
 ### Exercise 6
 
-Break that single `85.56%` accuracy figure down by true digit class so you can see where those `65` errors concentrate. Replace the code in that chunk to compute `confusion_matrix(ytest, y_model)` on the `random_state=42` split and display a `10`-row DataFrame sorted from lowest recall percentage to highest, showing `digit`, `test_n`, `correct`, `missed`, and `recall_pct` rounded to `1` decimal place. Render.
+Replace the code to compute the confusion matrix for that split. For each digit, show the number of test images, how many were right and how many missed, and the recall, from lowest to highest recall. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -845,7 +845,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: recognizing-handwritten-digits-6
 #| echo: false
 learnr2::question(
-  "Break that single 85.56% accuracy figure down by true digit class so you can see where those 65 errors concentrate. Replace the code in that chunk to compute confusion_matrix(ytest, y_model) on the random_state=42 split and display a 10-row DataFrame sorted from lowest recall percentage to highest, showing digit, test_n, correct, missed, and recall_pct rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to compute the confusion matrix for that split. For each digit, show the number of test images, how many were right and how many missed, and the recall, from lowest to highest recall. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -871,44 +871,19 @@ pd.DataFrame({
 
 ###
 
-Performance varies dramatically across classes: digit `2` hits only `60.5%` recall (`23` of `38` right, `15` missed) and digit `9` reaches `72.9%` (`13` missed), whereas digits `7` (`97.6%`), `6` (`95.6%`), and `0` (`95.3%`) rarely fail.
+Recall is the share of each digit that the model labels correctly. Digit 2 has a recall of only 60.5%, while 7, 6, and 0 are almost always right.
 
 ### Exercise 7
 
-Look at the ten-row per-digit recall table on your rendered page. Describe what this table shows.
+Replace the code to list the six most common wrong predictions in the confusion matrix, each with its count and its share of all 65 errors. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
 #| label: recognizing-handwritten-digits-7
 #| echo: false
 learnr2::question(
-  "Look at the ten-row per-digit recall table on your rendered page. Describe what this table shows.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-This table ranks the `10` handwritten digit classes on the `450`-image test split by recall percentage under `GaussianNB()`. Digit `2` has the weakest recall at `60.5%` (`15` errors out of `38` images), followed by `9` at `72.9%` (`13` errors), while four classes (`5`, `0`, `6`, and `7`) each exceed `94%`.
-
-###
-
-A single aggregate accuracy (`85.56%`) looks respectable on balanced data even when one class (`2`) fails nearly two times out of five.
-
-### Exercise 8
-
-Identify the specific `(true_digit, predicted_digit)` confusions behind those missed digits. Replace the code in that chunk to extract all nonzero off-diagonal entries of `mat`, sort them descending by error count, and display the top `6` misclassified digit pairs alongside each pair's percentage share of all `65` test errors (`pct_of_errors`). Render.
-
-In the R Terminal, run `show_file("work.qmd")`. CP/CR.
-
-```{r}
-#| label: recognizing-handwritten-digits-8
-#| echo: false
-learnr2::question(
-  "Identify the specific (true_digit, predicted_digit) confusions behind those missed digits. Replace the code in that chunk to extract all nonzero off-diagonal entries of mat, sort them descending by error count, and display the top 6 misclassified digit pairs alongside each pair's percentage share of all 65 test errors (pct_of_errors). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to list the six most common wrong predictions in the confusion matrix, each with its count and its share of all 65 errors. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -917,7 +892,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: recognizing-handwritten-digits-8-answer
+#| label: recognizing-handwritten-digits-7-answer
 #| echo: true
 digits = load_digits()
 Xtrain, Xtest, ytrain, ytest = train_test_split(digits.data, digits.target, random_state=42)
@@ -937,19 +912,19 @@ pd.DataFrame(off_rows).sort_values(["count", "true_digit"], ascending=[False, Tr
 
 ###
 
-Just as `Isomap()` predicted (`2 vs 8` had the smallest manifold distance at `15.9`), `12` true `2`s are misclassified as `8`s (`18.5%` of all `65` errors!), followed by `7` true `4`s predicted as `7`s (`10.8%`), `5` true `3`s predicted as `8`s (`7.7%`), and `5` true `9`s predicted as `7`s (`7.7%`).
+The most common error, a 2 read as an 8, accounts for 12 of the 65 mistakes. Isomap also placed 2 and 8 closest together.
 
-### Exercise 9
+### Exercise 8
 
-Notice how often `8` and `7` appear in the `predicted_digit` column above. Replace the code in that chunk to sum columns of `mat` (`axis=0`) and display the top `5` predicted classes ranked by false positives (`total_predicted - true_positives`). Render.
+Replace the code to rank the predicted digits by false positives, the images given that label wrongly, and show the top five. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: recognizing-handwritten-digits-9
+#| label: recognizing-handwritten-digits-8
 #| echo: false
 learnr2::question(
-  "Notice how often 8 and 7 appear in the predicted_digit column above. Replace the code in that chunk to sum columns of mat (axis=0) and display the top 5 predicted classes ranked by false positives (total_predicted - true_positives). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to rank the predicted digits by false positives, the images given that label wrongly, and show the top five. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -958,7 +933,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: recognizing-handwritten-digits-9-answer
+#| label: recognizing-handwritten-digits-8-answer
 #| echo: true
 digits = load_digits()
 Xtrain, Xtest, ytrain, ytest = train_test_split(digits.data, digits.target, random_state=42)
@@ -974,19 +949,19 @@ pd.DataFrame({
 
 ###
 
-Classes `8` (`23` false positives) and `7` (`16` false positives) absorb `39` of all `65` mistakes (`60.0%`), because wide pixel variance across central strokes gives naive independent Gaussians broad likelihood tails for those two digits.
+The labels 8 and 7 absorb 39 of the 65 mistakes. Their pixel values vary widely, so the model's Gaussians for them are broad and catch many other digits.
 
-### Exercise 10
+### Exercise 9
 
-Replace the code in that second working chunk to draw a rough annotated `10 x 10` confusion-matrix heatmap of `mat` with **Seaborn**'s `sns.heatmap()`, placing predicted digits on the horizontal axis and true digits on the vertical axis. Render.
+Replace the code with a rough heatmap of the confusion matrix, with counts in the cells, predicted digits on the horizontal axis, and true digits on the vertical axis. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: recognizing-handwritten-digits-10
+#| label: recognizing-handwritten-digits-9
 #| echo: false
 learnr2::question(
-  "Replace the code in that second working chunk to draw a rough annotated 10 x 10 confusion-matrix heatmap of mat with Seaborn's sns.heatmap(), placing predicted digits on the horizontal axis and true digits on the vertical axis. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code with a rough heatmap of the confusion matrix, with counts in the cells, predicted digits on the horizontal axis, and true digits on the vertical axis. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -997,7 +972,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: recognizing-handwritten-digits-10-answer
+#| label: recognizing-handwritten-digits-9-answer
 #| echo: true
 #| fig-alt: "Rough 10 by 10 confusion matrix heatmap of Gaussian naive Bayes predictions on 450 test digit images, showing dark diagonal cells and a prominent off-diagonal count of 12 at row 2, column 8."
 digits = load_digits()
@@ -1014,19 +989,19 @@ plt.show()
 
 ###
 
-Scanning down columns `7` and `8` immediately reveals the vertical streaks of off-diagonal counts (`12` at row `2`, col `8` and `7` at row `4`, col `7`) next to the dark main diagonal.
+Off the dark diagonal, the errors form streaks down the columns for 7 and 8. The largest, 12, sits where true 2s were predicted as 8s.
 
-### Exercise 11
+### Exercise 10
 
-Polish the `10 x 10` confusion-matrix heatmap in that working chunk for publication: add crisp white cell borders, horizontal y-axis digit labels (`rotation=0`), a Title-Case title, a takeaway subtitle naming the `85.6%` (`385` of `450`) test accuracy and the top `2`-as-`8` confusion (`12` images), human-readable axis labels, a `Source:` caption naming `load_digits()` and `random_state = 42`, a subtle background grid, and hidden top and right spines. Render.
+Improve the heatmap. Add white borders between cells and upright digit labels. Add a title, a subtitle stating the main finding, axis labels, a source caption, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: recognizing-handwritten-digits-11
+#| label: recognizing-handwritten-digits-10
 #| echo: false
 learnr2::question(
-  "Polish the 10 x 10 confusion-matrix heatmap in that working chunk for publication: add crisp white cell borders, horizontal y-axis digit labels (rotation=0), a Title-Case title, a takeaway subtitle naming the 85.6% (385 of 450) test accuracy and the top 2-as-8 confusion (12 images), human-readable axis labels, a Source: caption naming load_digits() and random_state = 42, a subtle background grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Improve the heatmap. Add white borders between cells and upright digit labels. Add a title, a subtitle stating the main finding, axis labels, a source caption, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1037,7 +1012,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: recognizing-handwritten-digits-11-answer
+#| label: recognizing-handwritten-digits-10-answer
 #| echo: true
 #| fig-alt: "Finished 10 by 10 confusion matrix heatmap of Gaussian naive Bayes predictions on 450 handwritten test digits, showing 385 correct diagonal predictions (85.6%) and highlighting off-diagonal confusions led by 12 true 2s predicted as 8s and 7 true 4s predicted as 7s."
 digits = load_digits()
@@ -1065,17 +1040,17 @@ plt.show()
 
 ###
 
-Laying out all `100` `(true, predicted)` cells shows both row-wise recall losses (`15` missed `2`s across row `2`) and column-wise false-positive sinks (`23` false `8`s down column `8`) in a single diagnostic view.
+Each row shows a digit's missed images, and each column shows the images wrongly given that label. Row 2 loses 15 images, and column 8 gains 23.
 
-### Exercise 12
+### Exercise 11
 
-Look at your finished `10 x 10` digit confusion-matrix heatmap in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
-#| label: recognizing-handwritten-digits-12
+#| label: recognizing-handwritten-digits-11
 #| echo: false
 learnr2::question(
-  "Look at your finished 10 x 10 digit confusion-matrix heatmap in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -1086,15 +1061,15 @@ learnr2::question(
 
 ###
 
-This `10 x 10` confusion-matrix heatmap cross-tabulates true digit labels (`0` to `9`) on the vertical axis against `GaussianNB()` predicted labels on the horizontal axis across `450` held-out `8 x 8` test images. Dark blue diagonal cells total `385` correct classifications (`85.6%`), while off-diagonal cells pinpoint `65` errors led by `12` true `2`s predicted as `8`s and `7` true `4`s predicted as `7`s.
+The heatmap compares true digits with predicted digits for 450 test images. The diagonal holds the 385 correct predictions, 85.6%, and the largest error is 12 true 2s predicted as 8s.
 
 ###
 
-Regardless of the type of estimator used, the same import/instantiate/fit/predict pattern holds. Swapping `GaussianNB()` for a random forest or support vector machine requires changing only the imported class and instantiation line while keeping `Xtrain`, `Xtest`, and `confusion_matrix()` untouched.
+Regardless of the type of estimator used, the same import/instantiate/fit/predict pattern holds. Trying a random forest instead would change only the line that creates the model.
 
 ## Summary
 
-This tutorial covered [Introducing Scikit-Learn](https://jakevdp.github.io/PythonDataScienceHandbook/05.02-introducing-scikit-learn.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **Scikit-Learn** represents tabular and image datasets as features matrices and target vectors, how its uniform Estimator API fits supervised and unsupervised models alongside **NumPy** and **pandas**, and how **Matplotlib** and **Seaborn** diagnose clustering and classification errors.
+This tutorial covered [Introducing Scikit-Learn](https://jakevdp.github.io/PythonDataScienceHandbook/05.02-introducing-scikit-learn.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **Scikit-Learn** stores data as a features matrix and a target vector, and how its Estimator API fits supervised and unsupervised models, using **NumPy**, **pandas**, **Matplotlib**, and **Seaborn** on flowers and handwritten digits.
 
 For further reading, consult the [Scikit-Learn User Guide](https://scikit-learn.org/stable/user_guide.html) for supervised and unsupervised estimators across tabular, text, and image data, and the [Glossary of Common Terms and API Elements](https://scikit-learn.org/stable/glossary.html) for estimator conventions such as `fit()`, `predict()`, `transform()`, and fitted trailing-underscore attributes.
 

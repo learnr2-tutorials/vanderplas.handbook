@@ -51,7 +51,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [In-Depth: Decision Trees and Random Forests](https://jakevdp.github.io/PythonDataScienceHandbook/05.08-random-forests.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[Scikit-Learn](https://scikit-learn.org/stable/)** builds recursive axis-aligned trees and averages randomized tree ensembles for classification and regression alongside **[NumPy](https://numpy.org/doc/stable/)** and **[pandas](https://pandas.pydata.org/docs/)**, and how **[Matplotlib](https://matplotlib.org/stable/)** visualizes overfitting boundaries, out-of-bag convergence curves, and pixel importance maps. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+This tutorial covers [In-Depth: Decision Trees and Random Forests](https://jakevdp.github.io/PythonDataScienceHandbook/05.08-random-forests.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how a decision tree splits data, why it overfits, and how a random forest of many trees fixes that, using **[Scikit-Learn](https://scikit-learn.org/stable/)** with **[NumPy](https://numpy.org/doc/stable/)**, **[pandas](https://pandas.pydata.org/docs/)**, and **[Matplotlib](https://matplotlib.org/stable/)**. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -89,11 +89,11 @@ work_files
 
 ###
 
-Random forests are an example of an *ensemble* method, meaning one that relies on aggregating the results of a set of simpler estimators. Ignoring `work_files` keeps Quarto's rendered support folder out of Git history while you iterate on `work.qmd`.
+Random forests are an example of an *ensemble* method, meaning one that relies on aggregating the results of a set of simpler estimators.
 
 ### Exercise 2
 
-Add a Python code chunk to `work.qmd` that suppresses warnings and imports `numpy as np`, `pandas as pd`, `matplotlib.pyplot as plt`, `ListedColormap` from `matplotlib.colors`, `Rectangle` from `matplotlib.patches`, and **Scikit-Learn**'s synthetic blob and digits datasets, decision tree classifier and regressor, bagging and random forest estimators, train-test and cross-validation splitters, and confusion matrix, mean squared error, and R-squared metrics. Add `execute: echo: false` to the YAML header so code stays hidden in `work.html`. Render.
+Add a Python chunk to `work.qmd` that turns off warnings and imports **NumPy**, **pandas**, **Matplotlib** (with `ListedColormap` and `Rectangle`), and the **Scikit-Learn** datasets, trees, ensembles, splitters, and metrics this tutorial uses. Add `execute: echo: false` to the YAML header. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -101,7 +101,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: introduction-2
 #| echo: false
 learnr2::question(
-  "Add a Python code chunk to work.qmd that suppresses warnings and imports numpy as np, pandas as pd, matplotlib.pyplot as plt, ListedColormap from matplotlib.colors, Rectangle from matplotlib.patches, and Scikit-Learn's synthetic blob and digits datasets, decision tree classifier and regressor, bagging and random forest estimators, train-test and cross-validation splitters, and confusion matrix, mean squared error, and R-squared metrics. Add execute: echo: false to the YAML header so code stays hidden in work.html. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a Python chunk to work.qmd that turns off warnings and imports NumPy, pandas, Matplotlib (with ListedColormap and Rectangle), and the Scikit-Learn datasets, trees, ensembles, splitters, and metrics this tutorial uses. Add execute: echo: false to the YAML header. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -126,15 +126,15 @@ from sklearn.metrics import confusion_matrix, mean_squared_error, r2_score
 
 ###
 
-Decision trees are extremely intuitive ways to classify or label objects: you simply ask a series of questions designed to zero in on the classification. Loading **NumPy**, **pandas**, **Matplotlib**, and **Scikit-Learn** in one setup chunk makes every modeling and plotting tool ready for both topics.
+Decision trees are extremely intuitive ways to classify or label objects: you simply ask a series of questions designed to zero in on the classification.
 
 ## Decision trees, overfitting, and random forest ensembles
 
-In machine learning implementations of decision trees, the questions generally take the form of axis-aligned splits in the data: that is, each node in the tree splits the data into two groups using a cutoff value within one of the features. This section generates a four-cluster two-dimensional benchmark, traces how deep trees carve unstable single-point slivers, and measures how bootstrap ensembles smooth decision boundaries.
+In machine learning implementations of decision trees, the questions generally take the form of axis-aligned splits in the data: that is, each node in the tree splits the data into two groups using a cutoff value within one of the features. This section fits trees to four clusters of points and compares one deep tree with a forest of them.
 
 ### Exercise 1
 
-Add a new Python code chunk to `work.qmd` that generates `300` two-dimensional observations across `4` Gaussian clusters (`random_state=0`, cluster standard deviation `1.0`) and displays a four-row DataFrame summarizing each class (`0` to `3`) with point count, mean horizontal coordinate `x1`, mean vertical coordinate `x2`, minimum `x2`, and maximum `x2` rounded to `2` decimal places. Render.
+Start a Python chunk that makes 300 points in 4 clusters as `X` and `y`, with `random_state=0` and a cluster spread of 1.0. Show each class's size, mean `x1` and `x2`, and range of `x2`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -142,7 +142,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: decision-trees-overfitting-and-random-forest-ensembles-1
 #| echo: false
 learnr2::question(
-  "Add a new Python code chunk to work.qmd that generates 300 two-dimensional observations across 4 Gaussian clusters (random_state=0, cluster standard deviation 1.0) and displays a four-row DataFrame summarizing each class (0 to 3) with point count, mean horizontal coordinate x1, mean vertical coordinate x2, minimum x2, and maximum x2 rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a Python chunk that makes 300 points in 4 clusters as X and y, with random_state=0 and a cluster spread of 1.0. Show each class's size, mean x1 and x2, and range of x2. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -169,11 +169,11 @@ X, y = make_blobs(n_samples=300, centers=4, random_state=0, cluster_std=1.0)
 
 ###
 
-Each class holds `75` points, and Class `3` sits highest vertically (`mean_x2 = 7.70`, spanning `4.79` to `10.25`) so that `68` of its `75` points lie strictly above the highest point of every other class (`max_x2 = 6.25` in Class `0`).
+Each class holds 75 points. Class 3 sits highest, and 68 of its points lie above every point in the other classes.
 
 ### Exercise 2
 
-Fit an unrestricted decision tree (`random_state=0`) to `(X, y)` in the working chunk and inspect the root node alongside its immediate lower and upper child nodes, printing a three-row DataFrame with node role, threshold rule, sample count, Gini impurity rounded to `4` decimal places, and exact integer class counts `[c0, c1, c2, c3]`. Render.
+Fit a decision tree with no depth limit (`random_state=0`) to `X` and `y`. Show the root node and its two children: each one's split rule, sample count, Gini impurity, and class counts. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -181,7 +181,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: decision-trees-overfitting-and-random-forest-ensembles-2
 #| echo: false
 learnr2::question(
-  "Fit an unrestricted decision tree (random_state=0) to (X, y) in the working chunk and inspect the root node alongside its immediate lower and upper child nodes, printing a three-row DataFrame with node role, threshold rule, sample count, Gini impurity rounded to 4 decimal places, and exact integer class counts [c0, c1, c2, c3]. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Fit a decision tree with no depth limit (random_state=0) to X and y. Show the root node and its two children: each one's split rule, sample count, Gini impurity, and class counts. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -216,11 +216,11 @@ pd.DataFrame([
 
 ###
 
-A single horizontal cut at `x2 = 6.261` isolates `68` Class `3` points into a completely pure upper leaf (`gini = 0.0`, `[0, 0, 0, 68]`) that never splits again, while leaving `232` mixed points (`[75, 75, 75, 7]`) below `6.261` for deeper axis-aligned cuts.
+The first split is a horizontal cut that sends 68 points, all of one class, into a pure leaf that never splits again. The 232 points below it are mixed and need more cuts.
 
 ### Exercise 3
 
-Trace what happens as the tree keeps subdividing that lower region. Replace the code in the working chunk to fit decision trees (`random_state=0`) with maximum depth set to `1`, `2`, `3`, `5`, and unrestricted (`None`), printing a five-row DataFrame with the depth cap, actual depth reached, leaf count, number of tiny leaves containing `2` or fewer training points, training accuracy, and `5`-fold cross-validated accuracy rounded to `3` decimal places. Render.
+Fit trees (`random_state=0`) with depth limits of 1, 2, 3, 5, and none. For each, show the depth reached, the leaves, the tiny leaves of 2 or fewer points, training accuracy, and 5-fold cross-validated accuracy. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -228,7 +228,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: decision-trees-overfitting-and-random-forest-ensembles-3
 #| echo: false
 learnr2::question(
-  "Trace what happens as the tree keeps subdividing that lower region. Replace the code in the working chunk to fit decision trees (random_state=0) with maximum depth set to 1, 2, 3, 5, and unrestricted (None), printing a five-row DataFrame with the depth cap, actual depth reached, leaf count, number of tiny leaves containing 2 or fewer training points, training accuracy, and 5-fold cross-validated accuracy rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Fit trees (random_state=0) with depth limits of 1, 2, 3, 5, and none. For each, show the depth reached, the leaves, the tiny leaves of 2 or fewer points, training accuracy, and 5-fold cross-validated accuracy. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -258,11 +258,11 @@ pd.DataFrame(rows)
 
 ###
 
-Such overfitting turns out to be a general property of decision trees: it is very easy to go too deep in the tree, and thus to fit details of the particular data rather than the overall properties of the distributions it is drawn from. Five-fold accuracy already peaks at `0.907` by depth `3` (`5` leaves), whereas growing to depth `9` (`24` leaves) chases `1.000` training accuracy by adding `16` tiny leaves and drops cross-validated accuracy to `0.900`.
+Such overfitting turns out to be a general property of decision trees: it is very easy to go too deep in the tree, and thus to fit details of the particular data rather than the overall properties of the distributions it is drawn from.
 
 ### Exercise 4
 
-Quantify how lopsided those `24` terminal leaves are in the unrestricted depth-`9` tree (`random_state=0`). Replace the code in the working chunk to group the `24` leaves into large cluster leaves (`10` or more points), medium boundary leaves (`3` to `9` points), and tiny overfitting slivers (`1` or `2` points), printing each group's leaf count, total points covered, and share of the `300` points rounded to `3` decimal places. Render.
+Group the leaves of the unlimited tree (`random_state=0`) by size: large (10 or more points), medium (3 to 9), and tiny (1 or 2). Show each group's leaf count, points covered, and share of all 300 points. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -270,7 +270,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: decision-trees-overfitting-and-random-forest-ensembles-4
 #| echo: false
 learnr2::question(
-  "Quantify how lopsided those 24 terminal leaves are in the unrestricted depth-9 tree (random_state=0). Replace the code in the working chunk to group the 24 leaves into large cluster leaves (10 or more points), medium boundary leaves (3 to 9 points), and tiny overfitting slivers (1 or 2 points), printing each group's leaf count, total points covered, and share of the 300 points rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Group the leaves of the unlimited tree (random_state=0) by size: large (10 or more points), medium (3 to 9), and tiny (1 or 2). Show each group's leaf count, points covered, and share of all 300 points. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -302,11 +302,11 @@ pd.DataFrame([
 
 ###
 
-Just `4` large leaves capture `263` of the `300` observations (`0.877`), while `16` of the `24` leaves (`66.7%` of the tree's structure) isolate `21` noisy boundary points (`0.070`) inside narrow rectangles of `1` or `2` points each.
+Just 4 large leaves hold 263 of the 300 points. Most of the other leaves exist only to fence off one or two noisy points near a boundary.
 
 ### Exercise 5
 
-Check how unstable those narrow rectangles become when you fit two unrestricted decision trees (`random_state=0`) on separate halves of the dataset (`X[:150], y[:150]` versus `X[150:], y[150:]`). Evaluate both half-sample trees across a `100` by `100` coordinate grid (`10,000` points spanning `X` with `0.5`-unit margins) and print a three-row DataFrame comparing grid cell count, disagreeing cell count, and disagreement rate rounded to `3` decimal places across the outer vertical zones (`x2 < 1.5` or `x2 > 6.5`), the central cluster-boundary band (`1.5 <= x2 <= 6.5`), and all `10,000` cells. Render.
+Fit an unlimited tree (`random_state=0`) to the first 150 points and another to the last 150. On a 100 by 100 grid, show how often the two trees disagree where `x2` is below 1.5 or above 6.5, in between, and overall. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -314,7 +314,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: decision-trees-overfitting-and-random-forest-ensembles-5
 #| echo: false
 learnr2::question(
-  "Check how unstable those narrow rectangles become when you fit two unrestricted decision trees (random_state=0) on separate halves of the dataset (X[:150], y[:150] versus X[150:], y[150:]). Evaluate both half-sample trees across a 100 by 100 coordinate grid (10,000 points spanning X with 0.5-unit margins) and print a three-row DataFrame comparing grid cell count, disagreeing cell count, and disagreement rate rounded to 3 decimal places across the outer vertical zones (x2 < 1.5 or x2 > 6.5), the central cluster-boundary band (1.5 <= x2 <= 6.5), and all 10,000 cells. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Fit an unlimited tree (random_state=0) to the first 150 points and another to the last 150. On a 100 by 100 grid, show how often the two trees disagree where x2 is below 1.5 or above 6.5, in between, and overall. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -353,11 +353,11 @@ pd.DataFrame([
 
 ###
 
-Two trees trained on disjoint `150`-point halves agree across `93.0%` of the outer cluster zones (`0.070` disagreement), yet clash on `17.6%` (`653` of `3,700` cells) of the central overlap band where three clusters meet (`0.109` overall).
+The two trees agree on 93.0% of the outer zones but clash on 17.6% of the central band, where three clusters meet. A deep tree's boundaries are least stable where the classes overlap.
 
 ### Exercise 6
 
-Test whether bootstrap ensembles tame that split variance. Replace the code in the working chunk to compare three estimators—an unrestricted single tree (`random_state=0`), a `100`-tree bagging ensemble fit on `80%` subsamples (`random_state=1`), and a `100`-tree random forest (`random_state=0`)—printing a three-row DataFrame with full-sample training accuracy, mean unseen-half accuracy (averaging `A` scored on the second `150` points and `B` scored on the first `150` points), and the `10,000`-cell half-sample grid disagreement rate rounded to `3` decimal places. Render.
+Compare an unlimited tree (`random_state=0`), bagging of 100 trees on 80% samples (`random_state=1`), and a 100-tree random forest (`random_state=0`). Show each one's training accuracy, accuracy on the unseen half, and half-sample grid disagreement. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -365,7 +365,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: decision-trees-overfitting-and-random-forest-ensembles-6
 #| echo: false
 learnr2::question(
-  "Test whether bootstrap ensembles tame that split variance. Replace the code in the working chunk to compare three estimators—an unrestricted single tree (random_state=0), a 100-tree bagging ensemble fit on 80% subsamples (random_state=1), and a 100-tree random forest (random_state=0)—printing a three-row DataFrame with full-sample training accuracy, mean unseen-half accuracy (averaging A scored on the second 150 points and B scored on the first 150 points), and the 10,000-cell half-sample grid disagreement rate rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Compare an unlimited tree (random_state=0), bagging of 100 trees on 80% samples (random_state=1), and a 100-tree random forest (random_state=0). Show each one's training accuracy, accuracy on the unseen half, and half-sample grid disagreement. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -408,13 +408,13 @@ This notion—that multiple overfitting estimators can be combined to reduce the
 
 ### Exercise 7
 
-Look at the three-estimator comparison table on your rendered page. Describe what this table shows.
+In your own words, what is a random forest?
 
 ```{r}
 #| label: decision-trees-overfitting-and-random-forest-ensembles-7
 #| echo: false
 learnr2::question(
-  "Look at the three-estimator comparison table on your rendered page. Describe what this table shows.",
+  "In your own words, what is a random forest?",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -425,15 +425,15 @@ learnr2::question(
 
 ###
 
-This table compares a single decision tree, a `100`-tree bagging classifier, and a `100`-tree random forest on training accuracy, unseen half-sample accuracy, and grid disagreement between two half-sample fits. Both `100`-tree ensembles raise unseen half-sample accuracy from `0.920` to `0.933` while cutting half-sample boundary disagreement nearly in half from `0.109` to `0.058` and `0.057`.
+A random forest is a set of randomized decision trees whose votes are combined. Each tree overfits on its own, but combining many of them reduces that overfitting.
 
 ###
 
-Whereas **Scikit-Learn** bagging averages independent deep trees in parallel to shrink variance, gradient-boosted libraries such as **[XGBoost](https://xgboost.readthedocs.io/en/stable/)** and **[LightGBM](https://lightgbm.readthedocs.io/en/stable/)** fit shallow trees sequentially so each new tree corrects prior residuals.
+Bagging grows its trees independently and averages them. Boosting libraries such as **[XGBoost](https://xgboost.readthedocs.io/en/stable/)** and **[LightGBM](https://lightgbm.readthedocs.io/en/stable/)** instead grow shallow trees one after another, each correcting the errors of those before it.
 
 ### Exercise 8
 
-Because each bootstrap tree leaves roughly `36.8%` of training rows unused, out-of-bag vote shares provide calibrated uncertainty estimates on the training set itself. Replace the code in the working chunk to fit a `100`-tree random forest with out-of-bag scoring enabled (`random_state=0`), split the `300` points into high-certainty points (top out-of-bag vote share at least `0.80`) and uncertain boundary points (below `0.80`), and print each band's point count, mean top vote share, out-of-bag accuracy, and error count rounded to `3` decimal places. Render.
+Fit a 100-tree random forest with out-of-bag scoring (`random_state=0`). Split the points into those whose top out-of-bag vote share is at least 0.80 and the rest. Show each group's size, mean top vote share, accuracy, and errors. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -441,7 +441,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: decision-trees-overfitting-and-random-forest-ensembles-8
 #| echo: false
 learnr2::question(
-  "Because each bootstrap tree leaves roughly 36.8% of training rows unused, out-of-bag vote shares provide calibrated uncertainty estimates on the training set itself. Replace the code in the working chunk to fit a 100-tree random forest with out-of-bag scoring enabled (random_state=0), split the 300 points into high-certainty points (top out-of-bag vote share at least 0.80) and uncertain boundary points (below 0.80), and print each band's point count, mean top vote share, out-of-bag accuracy, and error count rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Fit a 100-tree random forest with out-of-bag scoring (random_state=0). Split the points into those whose top out-of-bag vote share is at least 0.80 and the rest. Show each group's size, mean top vote share, accuracy, and errors. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -474,11 +474,11 @@ pd.DataFrame([
 
 ###
 
-Across the `260` points where at least `80%` of out-of-bag trees agree, classification accuracy reaches `0.981` (`5` errors), whereas `20` of all `25` out-of-bag errors (`80%`) fall inside the `40` contested boundary points (`0.500` accuracy, `0.638` mean top vote).
+Each tree leaves out about 36.8% of the rows, so every point can be scored by trees that never saw it. The points where those trees disagree hold most of the mistakes, 20 of the 25.
 
 ### Exercise 9
 
-Replace the code in the working chunk to draw a rough `1` by `2` side-by-side comparison of predicted decision regions across a `120` by `120` grid for an unrestricted single decision tree (`random_state=0`, left) and a `100`-tree random forest (`random_state=0`, right), overlaying the `300` four-class points. Render.
+Make a rough two-panel plot of decision regions on a 120 by 120 grid, with the points on top: an unlimited tree (`random_state=0`) on the left, and a 100-tree random forest (`random_state=0`) on the right. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -486,7 +486,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: decision-trees-overfitting-and-random-forest-ensembles-9
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough 1 by 2 side-by-side comparison of predicted decision regions across a 120 by 120 grid for an unrestricted single decision tree (random_state=0, left) and a 100-tree random forest (random_state=0, right), overlaying the 300 four-class points. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Make a rough two-panel plot of decision regions on a 120 by 120 grid, with the points on top: an unlimited tree (random_state=0) on the left, and a 100-tree random forest (random_state=0) on the right. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -520,11 +520,11 @@ plt.show()
 
 ###
 
-Look along `x1` between `-2` and `1` in the left panel: tall vertical strips reach across neighboring clusters to enclose single outlier points, whereas the `100`-tree vote on the right collapses those strips back to compact cluster transitions.
+In the left panel, where `x1` is between -2 and 1, tall thin strips reach across clusters to wrap single points. The forest on the right removes those strips.
 
 ### Exercise 10
 
-Polish that `1` by `2` comparison in the working chunk into a finished graphic: lock shared horizontal and vertical scales, apply a distinct four-class palette with a clean legend (`n = 75` per class), give each panel an informative header (`Single Tree: Depth 9, 24 Leaves (16 Tiny Slivers)` and `Random Forest: 100 Trees (OOB Accuracy = 91.7%)`), add a Title-Case overall title, a centered takeaway subtitle stating how ensemble averaging eliminates thin axis-aligned slivers, human-readable coordinate axis labels, a `Source:` caption, light grids, and hidden top and right spines. Render.
+Finish the plot: shared axes, one color per class with a legend, and a header on each panel. Add a title, a subtitle stating the takeaway, axis labels, a `Source:` caption, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -532,7 +532,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: decision-trees-overfitting-and-random-forest-ensembles-10
 #| echo: false
 learnr2::question(
-  "Polish that 1 by 2 comparison in the working chunk into a finished graphic: lock shared horizontal and vertical scales, apply a distinct four-class palette with a clean legend (n = 75 per class), give each panel an informative header (Single Tree: Depth 9, 24 Leaves (16 Tiny Slivers) and Random Forest: 100 Trees (OOB Accuracy = 91.7%)), add a Title-Case overall title, a centered takeaway subtitle stating how ensemble averaging eliminates thin axis-aligned slivers, human-readable coordinate axis labels, a Source: caption, light grids, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the plot: shared axes, one color per class with a legend, and a header on each panel. Add a title, a subtitle stating the takeaway, axis labels, a Source: caption, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -584,17 +584,17 @@ plt.show()
 
 ###
 
-Every individual tree in the right-hand ensemble still cuts strictly along horizontal and vertical lines, yet averaging `100` jittered sets of axis-aligned cuts approximates smooth diagonal boundaries wherever two clusters meet.
+Each tree in the forest still cuts only along horizontal and vertical lines. Averaging 100 slightly different sets of cuts gives boundaries that look smooth and diagonal where clusters meet.
 
 ### Exercise 11
 
-Look at your finished decision-boundary comparison graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
 #| label: decision-trees-overfitting-and-random-forest-ensembles-11
 #| echo: false
 learnr2::question(
-  "Look at your finished decision-boundary comparison graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -605,11 +605,11 @@ learnr2::question(
 
 ###
 
-This two-panel scatter and contour plot compares classification regions across `300` points from four `75`-point clusters for a single depth-`9` decision tree on the left and a `100`-tree random forest (`91.7%` out-of-bag accuracy) on the right. The single tree carves narrow rectangular overfitting slivers around individual boundary points, while averaging `100` randomized trees removes those slivers and produces cleaner four-way cluster partitions.
+The plot compares the decision regions of one deep tree, on the left, with those of a 100-tree random forest, on the right. The single tree carves thin slivers around single points, while the forest draws cleaner boundaries between the four clusters.
 
 ###
 
-Whenever two predictors interact nonlinearly, checking a side-by-side boundary map reveals immediately whether extra accuracy came from genuine cluster separation or fragile rectangular memorization.
+A boundary map shows whether a model's accuracy comes from separating the clusters or from memorizing single points.
 
 ### Exercise 12
 
@@ -643,15 +643,15 @@ f29b41c Add decision tree vs random forest boundary comparison
 
 ###
 
-Saving a clean commit after Topic 1 preserves your four-cluster boundary figure before you add nonparametric wave regression and optical digit classification below it.
+A single tree is easy to read but unstable. A forest gives up that readability for boundaries that change much less when the data change.
 
 ## Nonparametric regression and handwritten digit classification
 
-Random forests can also be made to work in the case of regression (that is, with continuous rather than categorical variables). This section tests how random forest regression recovers a multi-frequency signal without a parametric wave formula, then scales a `200`-tree classifier to `8` by `8` handwritten digit images to audit out-of-bag convergence and pixel importance.
+Random forests can also be made to work in the case of regression (that is, with continuous rather than categorical variables). This section fits a forest to a noisy wave, then uses one to classify images of handwritten digits.
 
 ### Exercise 1
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that reproduces the chapter's `200` noisy two-frequency wave points (`rng = np.random.RandomState(42)`, `x = 10 * rng.rand(200)`, and `y = sin(5x) + sin(0.5x) + 0.3 * rng.randn(200)`) and displays a two-row DataFrame comparing the noiseless underlying signal against the observed `y` values on sample size, mean, standard deviation, minimum, and maximum rounded to `3` decimal places. Render.
+Start a new Python chunk at the bottom of `work.qmd`. Make the chapter's 200 noisy wave points as `x_wave` and `y_wave`: `rng = np.random.RandomState(42)`, `x = 10 * rng.rand(200)`, and `y = sin(5x) + sin(0.5x) + 0.3 * rng.randn(200)`. Compare the noiseless signal with `y_wave`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -659,7 +659,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: nonparametric-regression-and-handwritten-digit-classification-1
 #| echo: false
 learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that reproduces the chapter's 200 noisy two-frequency wave points (rng = np.random.RandomState(42), x = 10 * rng.rand(200), and y = sin(5x) + sin(0.5x) + 0.3 * rng.randn(200)) and displays a two-row DataFrame comparing the noiseless underlying signal against the observed y values on sample size, mean, standard deviation, minimum, and maximum rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new Python chunk at the bottom of work.qmd. Make the chapter's 200 noisy wave points as x_wave and y_wave: rng = np.random.RandomState(42), x = 10 * rng.rand(200), and y = sin(5x) + sin(0.5x) + 0.3 * rng.randn(200). Compare the noiseless signal with y_wave. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -693,11 +693,11 @@ pd.DataFrame([
 
 ###
 
-Superimposing the rapid `sin(5x)` oscillation (`8` full cycles across `[0, 10]`) onto the slow `sin(0.5x)` carrier spans `[-1.984, 1.984]`, while `0.3`-SD Gaussian jitter stretches the observed range out to `[-2.332, 2.262]`.
+The fast wave rides on the slow one, and the clean signal stays between -1.984 and 1.984. Noise with a standard deviation of 0.3 pushes the observed values a little past that range.
 
 ### Exercise 2
 
-Compare how shallow, deep, and ensemble tree regressors handle that `0.3`-SD noise without knowing the sine-wave formula. Replace the code in this second working chunk to fit a depth-`3` regression tree (`random_state=42`), an unrestricted regression tree (`random_state=42`), and a `200`-tree random forest regressor (`random_state=42`) on `(x_wave[:, None], y_wave)`, evaluating each model's root mean squared error on the `200` noisy training points alongside its root mean squared error and R-squared against the noiseless curve `sin(5x) + sin(0.5x)` on a `1,000`-point grid from `0` to `10` (rounded to `3` decimal places). Render.
+Fit a depth-3 regression tree, an unlimited tree, and a 200-tree random forest to the wave (`random_state=42`). Show each one's RMSE on the noisy points, and its RMSE and R-squared against the clean curve on 1,000 points from 0 to 10. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -705,7 +705,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: nonparametric-regression-and-handwritten-digit-classification-2
 #| echo: false
 learnr2::question(
-  "Compare how shallow, deep, and ensemble tree regressors handle that 0.3-SD noise without knowing the sine-wave formula. Replace the code in this second working chunk to fit a depth-3 regression tree (random_state=42), an unrestricted regression tree (random_state=42), and a 200-tree random forest regressor (random_state=42) on (x_wave[:, None], y_wave), evaluating each model's root mean squared error on the 200 noisy training points alongside its root mean squared error and R-squared against the noiseless curve sin(5x) + sin(0.5x) on a 1,000-point grid from 0 to 10 (rounded to 3 decimal places). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Fit a depth-3 regression tree, an unlimited tree, and a 200-tree random forest to the wave (random_state=42). Show each one's RMSE on the noisy points, and its RMSE and R-squared against the clean curve on 1,000 points from 0 to 10. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -742,11 +742,11 @@ pd.DataFrame(rows)
 
 ###
 
-Look at `noisy_train_rmse` versus `true_curve_rmse`: the unrestricted single tree memorizes every training point exactly (`0.000` training RMSE) and therefore inherits the full `0.305` noise standard deviation against the true curve, whereas averaging `200` trees accepts `0.132` training residual to cut true-curve RMSE down to `0.210` (`R-squared = 0.958`).
+The unlimited tree fits every training point exactly, so it copies all the noise, with an RMSE of 0.305 against the true curve. The forest accepts some training error and cuts that RMSE to 0.210.
 
 ### Exercise 3
 
-Measure why step-function averages still look locally jagged along a smooth curve. Extend that comparison on the `1,000`-point grid `xfit` (`0.01`-unit step size) to print a three-row DataFrame for the noiseless curve, the unrestricted single tree, and the `200`-tree random forest showing mean absolute step-to-step jump (`|y[i+1] - y[i]|`, rounded to `4` decimal places) and largest single-step cliff (`max(|y[i+1] - y[i]|)`, rounded to `3` decimal places). Render.
+Show how jagged each prediction is on the 1,000-point grid. For the clean curve, the unlimited tree, and the forest, show the mean and the largest jump between neighboring points. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -754,7 +754,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: nonparametric-regression-and-handwritten-digit-classification-3
 #| echo: false
 learnr2::question(
-  "Measure why step-function averages still look locally jagged along a smooth curve. Extend that comparison on the 1,000-point grid xfit (0.01-unit step size) to print a three-row DataFrame for the noiseless curve, the unrestricted single tree, and the 200-tree random forest showing mean absolute step-to-step jump (|y[i+1] - y[i]|, rounded to 4 decimal places) and largest single-step cliff (max(|y[i+1] - y[i]|), rounded to 3 decimal places). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Show how jagged each prediction is on the 1,000-point grid. For the clean curve, the unlimited tree, and the forest, show the mean and the largest jump between neighboring points. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -790,11 +790,11 @@ pd.DataFrame([
 
 ###
 
-Because every tree predicts piecewise constants inside intervals, the single tree stays flat between samples and leaps up to `1.755` units at split thresholds, while averaging `200` staggered step functions cuts the worst jump nearly in half (`0.908`) and brings mean step roughness down from `0.0741` to `0.0516` (`0.0318` on the true wave).
+A tree predicts one constant value within each interval, so the single tree jumps by as much as 1.755 at its splits. Averaging 200 staggered steps cuts the largest jump to 0.908.
 
 ### Exercise 4
 
-Now move to high-dimensional image classification with **Scikit-Learn**'s bundled optical handwritten digits dataset. Replace the code in this second working chunk to load the digits dataset and print a one-row overview DataFrame showing total images, pixel grid dimensions, flattened feature count, minimum and maximum pixel intensity, smallest and largest class counts across digits `0`–`9`, and the coordinates of all dead pixels that equal `0.0` across every single image. Render.
+Replace the code to load **Scikit-Learn**'s digits dataset. Show a one-row overview: number of images, image size, number of features, pixel range, smallest and largest class counts, and any pixels that are 0 in every image. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -802,7 +802,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: nonparametric-regression-and-handwritten-digit-classification-4
 #| echo: false
 learnr2::question(
-  "Now move to high-dimensional image classification with Scikit-Learn's bundled optical handwritten digits dataset. Replace the code in this second working chunk to load the digits dataset and print a one-row overview DataFrame showing total images, pixel grid dimensions, flattened feature count, minimum and maximum pixel intensity, smallest and largest class counts across digits 0-9, and the coordinates of all dead pixels that equal 0.0 across every single image. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to load Scikit-Learn's digits dataset. Show a one-row overview: number of images, image size, number of features, pixel range, smallest and largest class counts, and any pixels that are 0 in every image. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -829,11 +829,11 @@ pd.DataFrame({
 
 ###
 
-All `1,797` grayscale thumbnails are `8` by `8` (`64`-feature) integer intensity arrays from `0` to `16` with balanced classes (`174` to `183` examples per digit), and three outer-margin pixels—`(0, 0)`, `(4, 0)`, and `(4, 7)`—never receive a single drop of ink (`0.0` across all `1,797` images)!
+Each image is an 8 by 8 grid of pixels, so the model sees 64 features. Three pixels on the edge are blank in every image, so no tree can use them.
 
 ### Exercise 5
 
-Split the `1,797` digit images into training (`1,347` images) and test (`450` images) sets using `random_state=0`, then evaluate a random forest classifier (`random_state=42`, out-of-bag scoring enabled, reusing incremental trees across sizes) at `1`, `5`, `10`, `25`, `50`, `100`, and `200` trees, printing a seven-row DataFrame with `n_estimators`, count of training images with zero out-of-bag trees, raw out-of-bag score across all `1,347` rows, valid-only out-of-bag accuracy on covered rows, and held-out test accuracy rounded to `3` decimal places. Render.
+Split the images into training and test sets (`random_state=0`). Grow one random forest, `rf_grow` (`random_state=42`, out-of-bag scoring on), to 1, 5, 10, 25, 50, 100, and 200 trees. Make a table, `curve_df`, of out-of-bag and test accuracy at each size. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -841,7 +841,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: nonparametric-regression-and-handwritten-digit-classification-5
 #| echo: false
 learnr2::question(
-  "Split the 1,797 digit images into training (1,347 images) and test (450 images) sets using random_state=0, then evaluate a random forest classifier (random_state=42, out-of-bag scoring enabled, reusing incremental trees across sizes) at 1, 5, 10, 25, 50, 100, and 200 trees, printing a seven-row DataFrame with n_estimators, count of training images with zero out-of-bag trees, raw out-of-bag score across all 1,347 rows, valid-only out-of-bag accuracy on covered rows, and held-out test accuracy rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Split the images into training and test sets (random_state=0). Grow one random forest, rf_grow (random_state=42, out-of-bag scoring on), to 1, 5, 10, 25, 50, 100, and 200 trees. Make a table, curve_df, of out-of-bag and test accuracy at each size. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -872,46 +872,23 @@ curve_df = pd.DataFrame(rows)
 curve_df
 ```
 
+The rest of this section uses this object. If your numbers differ from ours, replace your code with ours.
+
 ###
 
-Notice why `raw_oob_acc` starts at just `0.355` for `1` tree while `test_acc` is `0.791`: `864` of `1,347` training images (`64.1%`, right near $1 - e^{-1} = 63.2\%$) were drawn into that single bootstrap sample and received all-zero out-of-bag probabilities that default to digit `0`, whereas accuracy on the `483` genuinely out-of-bag images is `0.789`! By `25` trees every training image has out-of-bag coverage (`no_oob_images = 0`), and by `50` to `200` trees both out-of-bag (`0.974`) and test accuracy (`0.978`) plateau together.
+With only 1 tree, most training images were in its bootstrap sample and get no out-of-bag vote, so raw out-of-bag accuracy is just 0.355. By 25 trees every image has an out-of-bag vote, and out-of-bag accuracy tracks test accuracy.
 
 ### Exercise 6
 
-Look at the seven-row ensemble-size accuracy table on your rendered page. Describe what this table shows.
+Start a new Python chunk at the bottom of `work.qmd`, so the 200 trees are not refit on every render. For each digit, show the test count, predicted count, correct count, recall, and precision of `rf_grow` on the test images. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
 #| label: nonparametric-regression-and-handwritten-digit-classification-6
 #| echo: false
 learnr2::question(
-  "Look at the seven-row ensemble-size accuracy table on your rendered page. Describe what this table shows.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-This table tracks uncovered training image counts, raw out-of-bag accuracy, covered-only out-of-bag accuracy, and held-out test accuracy as a digit-classifying random forest grows from `1` tree to `200` trees. Test accuracy climbs rapidly from `0.791` at `1` tree to `0.976` at `25` trees and plateaus at `0.978` from `50` through `200` trees, while raw out-of-bag accuracy catches up once all `1,347` training images receive out-of-bag votes by `25` trees (`0.974` at `200` trees).
-
-###
-
-Checking uncovered row counts explains why **Scikit-Learn** warns against trusting `oob_score_` when `n_estimators` is below roughly `20` trees.
-
-### Exercise 7
-
-Start a **new** Python code chunk at the bottom of `work.qmd` (keeping your fitted `200`-tree `rf_grow` model and `curve_df` table chunk above it so you do not refit `200` trees on every render) to inspect per-digit test accuracy across the `450` held-out test images (`Xtest`, `ytest`), printing a ten-row DataFrame for digits `0` through `9` showing true test count, predicted count, correct diagonal count, recall, and precision rounded to `3` decimal places. Render.
-
-In the R Terminal, run `show_file("work.qmd")`. CP/CR.
-
-```{r}
-#| label: nonparametric-regression-and-handwritten-digit-classification-7
-#| echo: false
-learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (keeping your fitted 200-tree rf_grow model and curve_df table chunk above it so you do not refit 200 trees on every render) to inspect per-digit test accuracy across the 450 held-out test images (Xtest, ytest), printing a ten-row DataFrame for digits 0 through 9 showing true test count, predicted count, correct diagonal count, recall, and precision rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new Python chunk at the bottom of work.qmd, so the 200 trees are not refit on every render. For each digit, show the test count, predicted count, correct count, recall, and precision of rf_grow on the test images. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -920,7 +897,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: nonparametric-regression-and-handwritten-digit-classification-7-answer
+#| label: nonparametric-regression-and-handwritten-digit-classification-6-answer
 #| echo: true
 mat = confusion_matrix(ytest, rf_grow.predict(Xtest))
 
@@ -939,19 +916,19 @@ pd.DataFrame([
 
 ###
 
-We find that a simple, untuned random forest results in a quite accurate classification of the digits data. Across `450` test images, `440` (`97.8%`) land on the diagonal, with `1.000` recall on digits `0`, `3`, `6`, and `7`, flawless `1.000` recall and precision on digit `6` (`52` of `52`), and the lowest recall on digit `9` (`0.936`, missing `3` of `47`).
+We find that a simple, untuned random forest results in a quite accurate classification of the digits data. It classifies 440 of the 450 test images correctly.
 
-### Exercise 8
+### Exercise 7
 
-Audit the ensemble vote shares behind those `10` test mistakes (`450 - 440 = 10`) in `rf_grow`. Replace the code in that bottom working chunk to print the mean winning class probability on the `440` correct test images versus the `10` misclassified test images, followed by a ten-row DataFrame listing each error's test index, true digit, predicted digit, winning probability, true-digit probability, and probability margin rounded to `3` decimal places. Render.
+Look at the forest's 10 test mistakes. Show the mean winning vote share for correct and wrong predictions, then a table of each mistake's true digit, predicted digit, winning share, true-digit share, and margin. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: nonparametric-regression-and-handwritten-digit-classification-8
+#| label: nonparametric-regression-and-handwritten-digit-classification-7
 #| echo: false
 learnr2::question(
-  "Audit the ensemble vote shares behind those 10 test mistakes (450 - 440 = 10) in rf_grow. Replace the code in that bottom working chunk to print the mean winning class probability on the 440 correct test images versus the 10 misclassified test images, followed by a ten-row DataFrame listing each error's test index, true digit, predicted digit, winning probability, true-digit probability, and probability margin rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Look at the forest's 10 test mistakes. Show the mean winning vote share for correct and wrong predictions, then a table of each mistake's true digit, predicted digit, winning share, true-digit share, and margin. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -960,7 +937,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: nonparametric-regression-and-handwritten-digit-classification-8-answer
+#| label: nonparametric-regression-and-handwritten-digit-classification-7-answer
 #| echo: true
 ypred = rf_grow.predict(Xtest)
 yprob = rf_grow.predict_proba(Xtest)
@@ -983,19 +960,19 @@ pd.DataFrame([
 
 ###
 
-Correct classifications command a `0.768` average plurality across the `200` trees, whereas the `10` misclassified images average just `0.339`—never topping `0.445` (`5` predicted as `9`) and twice decided by `0.010`, or just `2` votes out of `200` (`test_idx` `131` and `312`)!
+Correct predictions win an average of 0.768 of the votes, but the mistakes average only 0.339. A low winning share is a sign that the forest is unsure.
 
-### Exercise 9
+### Exercise 8
 
-Map which zones of the `8` by `8` pixel grid drive splits across those `200` trees. Replace the code in the bottom working chunk to reshape `rf_grow`'s feature importances into an `8` by `8` matrix, print the top `3` `(row, col)` pixel coordinates with their importance shares, and display a three-row DataFrame comparing the `28` outer-border pixels, the `20` middle-ring pixels (`rows/cols 1..6` outside the center), and the `16` central `4` by `4` core pixels (`rows/cols 2..5`) on pixel count, zero-importance pixel count, total importance share (`3` decimal places), and mean pixel importance (`4` decimal places). Render.
+Reshape the forest's feature importances into an 8 by 8 grid. Show the top 3 pixels, and compare the 28 border pixels, the 20 middle-ring pixels, and the 16 center pixels on total and mean importance. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: nonparametric-regression-and-handwritten-digit-classification-9
+#| label: nonparametric-regression-and-handwritten-digit-classification-8
 #| echo: false
 learnr2::question(
-  "Map which zones of the 8 by 8 pixel grid drive splits across those 200 trees. Replace the code in the bottom working chunk to reshape rf_grow's feature importances into an 8 by 8 matrix, print the top 3 (row, col) pixel coordinates with their importance shares, and display a three-row DataFrame comparing the 28 outer-border pixels, the 20 middle-ring pixels (rows/cols 1..6 outside the center), and the 16 central 4 by 4 core pixels (rows/cols 2..5) on pixel count, zero-importance pixel count, total importance share (3 decimal places), and mean pixel importance (4 decimal places). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Reshape the forest's feature importances into an 8 by 8 grid. Show the top 3 pixels, and compare the 28 border pixels, the 20 middle-ring pixels, and the 16 center pixels on total and mean importance. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -1004,7 +981,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: nonparametric-regression-and-handwritten-digit-classification-9-answer
+#| label: nonparametric-regression-and-handwritten-digit-classification-8-answer
 #| echo: true
 imp_vec = rf_grow.feature_importances_
 imp = imp_vec.reshape(8, 8)
@@ -1039,19 +1016,19 @@ pd.DataFrame([
 
 ###
 
-The `16` central `4` by `4` pixels cover just `25%` of the image area yet contribute `47.6%` (`0.476`) of total impurity reduction (`0.0297` per pixel, led by `(2, 5)` at `0.0502`, `(4, 4)` at `0.0455`, and `(3, 2)` at `0.0433`), whereas the `28` outer-border pixels average `0.0065` and contain all `5` zero-importance pixels.
+The 16 center pixels are a quarter of the image but carry 47.6% of the importance. The border pixels matter least, and all 5 pixels with zero importance sit there.
 
-### Exercise 10
+### Exercise 9
 
-Replace the code in that bottom working chunk to draw a rough `1` by `2` diagnostic figure from `curve_df` and `rf_grow`: plot held-out test accuracy and raw out-of-bag accuracy across ensemble sizes `[1, 5, 10, 25, 50, 100, 200]` on the left, and display the `8` by `8` pixel importance heatmap of the `200`-tree model on the right. Render.
+Make a rough two-panel plot from `curve_df` and `rf_grow`: test and raw out-of-bag accuracy against the number of trees on the left, and the 8 by 8 pixel importance heatmap on the right. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: nonparametric-regression-and-handwritten-digit-classification-10
+#| label: nonparametric-regression-and-handwritten-digit-classification-9
 #| echo: false
 learnr2::question(
-  "Replace the code in that bottom working chunk to draw a rough 1 by 2 diagnostic figure from curve_df and rf_grow: plot held-out test accuracy and raw out-of-bag accuracy across ensemble sizes [1, 5, 10, 25, 50, 100, 200] on the left, and display the 8 by 8 pixel importance heatmap of the 200-tree model on the right. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Make a rough two-panel plot from curve_df and rf_grow: test and raw out-of-bag accuracy against the number of trees on the left, and the 8 by 8 pixel importance heatmap on the right. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1062,7 +1039,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: nonparametric-regression-and-handwritten-digit-classification-10-answer
+#| label: nonparametric-regression-and-handwritten-digit-classification-9-answer
 #| echo: true
 #| fig-alt: "Rough two-panel chart of random forest digit classification showing test and raw out-of-bag accuracy rising steeply and flattening past 50 trees on the left, paired with an 8 by 8 pixel importance heatmap glowing brightest in the central strokes on the right."
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(8.0, 4.0))
@@ -1080,19 +1057,19 @@ plt.show()
 
 ###
 
-Pairing the ensemble convergence curve with the `8` by `8` importance map shows both *how many* trees are enough (`50` trees already match `200` trees at `97.8%`) and *where* those trees look inside each thumbnail (stroke crossings near the center rather than blank left and right margins).
+The left panel shows how many trees are enough, since 50 trees already match 200. The right panel shows where the trees look: at stroke crossings near the center, not the blank margins.
 
-### Exercise 11
+### Exercise 10
 
-Polish that `1` by `2` handwritten-digits figure in the bottom working chunk into a finished graphic: convert accuracies and importances to percentages (`%`), plot held-out test accuracy, valid-only out-of-bag accuracy, and raw out-of-bag score on the left with a vertical dashed line at the `50`-tree plateau (`97.8%`), outline the central `4` by `4` pixel core (`47.6%` of total importance) with a dashed crimson box and labeled colorbar on the right, add informative panel headers, a Title-Case overall title, a centered takeaway subtitle, human-readable axis labels with units, a `Source:` caption, a subtle grid on the curve panel, and hidden top and right spines. Render.
+Finish the plot in percentages, add out-of-bag accuracy on covered images, mark 50 trees, and box the central 4 by 4 pixels. Add a title, a takeaway subtitle, axis labels, a `Source:` caption, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: nonparametric-regression-and-handwritten-digit-classification-11
+#| label: nonparametric-regression-and-handwritten-digit-classification-10
 #| echo: false
 learnr2::question(
-  "Polish that 1 by 2 handwritten-digits figure in the bottom working chunk into a finished graphic: convert accuracies and importances to percentages (%), plot held-out test accuracy, valid-only out-of-bag accuracy, and raw out-of-bag score on the left with a vertical dashed line at the 50-tree plateau (97.8%), outline the central 4 by 4 pixel core (47.6% of total importance) with a dashed crimson box and labeled colorbar on the right, add informative panel headers, a Title-Case overall title, a centered takeaway subtitle, human-readable axis labels with units, a Source: caption, a subtle grid on the curve panel, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the plot in percentages, add out-of-bag accuracy on covered images, mark 50 trees, and box the central 4 by 4 pixels. Add a title, a takeaway subtitle, axis labels, a Source: caption, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1103,7 +1080,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: nonparametric-regression-and-handwritten-digit-classification-11-answer
+#| label: nonparametric-regression-and-handwritten-digit-classification-10-answer
 #| echo: true
 #| fig-alt: "Finished two-panel handwritten digits random forest graphic: the left panel plots held-out test accuracy, valid-only out-of-bag accuracy, and raw out-of-bag score from 1 to 200 trees with a dashed plateau line at 50 trees (97.8% test accuracy), and the right panel maps 8 by 8 pixel split importance in percent with a dashed box around the central 4 by 4 core holding 47.6% of total importance."
 sizes = curve_df["n_estimators"]
@@ -1142,17 +1119,17 @@ plt.show()
 
 ###
 
-Unlike regularized linear models or support vector machines that worsen if over-parameterized, adding extra independent trees to a random forest does not cause test accuracy to drop once bootstrap variance has averaged out near `50` trees.
+Adding more trees to a forest does not make its test accuracy drop. Past about 50 trees, extra trees only cost time.
 
-### Exercise 12
+### Exercise 11
 
-Look at your finished two-panel digit classification graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
-#| label: nonparametric-regression-and-handwritten-digit-classification-12
+#| label: nonparametric-regression-and-handwritten-digit-classification-11
 #| echo: false
 learnr2::question(
-  "Look at your finished two-panel digit classification graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -1163,17 +1140,17 @@ learnr2::question(
 
 ###
 
-This two-panel figure pairs an ensemble accuracy curve across `1` to `200` trees on the left with an `8` by `8` pixel split-importance heatmap on the right for handwritten digit classification. Held-out test accuracy climbs from `79.1%` at `1` tree to `97.8%` (`440` of `450` images) by `50` trees alongside out-of-bag accuracy (`97.4%` at `200` trees), while `47.6%` of total split importance concentrates inside the dashed central `4` by `4` pixel core and drops near zero along the outer left and right columns.
+The left panel shows test accuracy rising from 79.1% with 1 tree to 97.8% by 50 trees, with out-of-bag accuracy close behind. The right panel shows that the central 4 by 4 pixels hold 47.6% of the importance, while the outer columns matter little.
 
 ###
 
-Impurity-based feature importances offer a fast spatial sanity check on image or tabular features, though permutation importance in **Scikit-Learn** avoids favoring high-cardinality continuous columns when predictors have unequal numbers of unique values.
+A forest's importances are a quick check on which features a model uses. **Scikit-Learn** also offers permutation importance, which is less biased toward features with many distinct values.
 
 ## Summary
 
-This tutorial covered [In-Depth: Decision Trees and Random Forests](https://jakevdp.github.io/PythonDataScienceHandbook/05.08-random-forests.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **Scikit-Learn** builds recursive axis-aligned trees and averages randomized tree ensembles for classification and regression alongside **NumPy** and **pandas**, and how **Matplotlib** visualizes overfitting boundaries, out-of-bag convergence curves, and pixel importance maps.
+This tutorial covered [In-Depth: Decision Trees and Random Forests](https://jakevdp.github.io/PythonDataScienceHandbook/05.08-random-forests.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how a decision tree splits data and overfits, and how a random forest of randomized trees averages that overfitting away, for both regression and classification.
 
-For further reading, consult the [Scikit-Learn Random Forests and Randomized Trees User Guide](https://scikit-learn.org/stable/modules/ensemble.html#random-forests-and-other-randomized-tree-ensembles) for split-randomization rules, out-of-bag estimation, and extra-trees variants, and the [Scikit-Learn Decision Trees User Guide](https://scikit-learn.org/stable/modules/tree.html) for Gini, entropy, and minimal cost-complexity pruning.
+For more, see the **Scikit-Learn** user guides on [random forests](https://scikit-learn.org/stable/modules/ensemble.html#random-forests-and-other-randomized-tree-ensembles) and [decision trees](https://scikit-learn.org/stable/modules/tree.html).
 
 Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
 
@@ -1201,7 +1178,7 @@ https://github.com/your-username/random-forests/blob/main/work.qmd
 
 ###
 
-Linking directly to `work.qmd` on GitHub records the complete reproducible source behind your boundary comparison and digit-classification graphics.
+A random forest decides by vote, so its vote shares also tell you how sure it is.
 
 ### Exercise 2
 
@@ -1231,7 +1208,7 @@ https://your-username.github.io/random-forests/work.html
 
 ###
 
-Publishing `work.qmd` turns your decision-tree and random-forest analysis into a standalone web report anyone can read in a browser.
+Out-of-bag accuracy came within a fraction of a point of test accuracy, without setting any images aside.
 
 ## Your Answers
 

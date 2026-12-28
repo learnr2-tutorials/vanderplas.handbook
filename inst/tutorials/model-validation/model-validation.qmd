@@ -52,7 +52,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [Hyperparameters and Model Validation](https://jakevdp.github.io/PythonDataScienceHandbook/05.03-hyperparameters-and-model-validation.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[Scikit-Learn](https://scikit-learn.org/stable/)** estimates out-of-sample accuracy with holdout splits and cross-validation, how validation curves and learning curves diagnose bias and variance across **[NumPy](https://numpy.org/doc/stable/)** arrays and **[pandas](https://pandas.pydata.org/docs/)** tables, and how grid search tunes polynomial pipelines for visualization in **[Matplotlib](https://matplotlib.org/stable/)**. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+This tutorial covers [Hyperparameters and Model Validation](https://jakevdp.github.io/PythonDataScienceHandbook/05.03-hyperparameters-and-model-validation.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will use **[Scikit-Learn](https://scikit-learn.org/stable/)** to judge how well a model does on new data, with holdout sets, cross-validation, validation curves, learning curves, and grid search, alongside **[NumPy](https://numpy.org/doc/stable/)**, **[pandas](https://pandas.pydata.org/docs/)**, and **[Matplotlib](https://matplotlib.org/stable/)**. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -92,7 +92,7 @@ work_files
 
 ###
 
-In order to make informed choices, we need a way to *validate* that our model and our hyperparameters are a good fit to the data. Keeping `work_files` in `.gitignore` prevents Quarto's generated HTML assets from cluttering your commits while you iterate on `work.qmd`.
+In order to make informed choices, we need a way to *validate* that our model and our hyperparameters are a good fit to the data.
 
 ### Exercise 2
 
@@ -136,15 +136,15 @@ from sklearn.pipeline import make_pipeline
 
 ###
 
-Grouping estimator classes alongside `sklearn.model_selection` evaluators in one setup chunk makes every validation routine available across `work.qmd`. Bundled offline data in `sklearn.datasets` also guarantees reproducible renders with zero network calls.
+**Scikit-Learn** keeps its tools for judging models, such as cross-validation and grid search, in the `sklearn.model_selection` module.
 
 ## Cross-validation and validation curves
 
-Scoring an estimator on the rows that trained it rewards memorization rather than generalization. This section exposes that trap on the bundled `150`-flower Iris dataset, compares holdout splits against multi-fold cross-validation, and traces a polynomial validation curve across degrees `0` through `18`.
+Scoring a model on the rows that trained it rewards memorizing them. This section scores a classifier on the 150 flowers of the Iris dataset, then traces how well polynomial fits of rising degree do on data they have not seen.
 
 ### Exercise 1
 
-Add a new Python code chunk to `work.qmd` that loads the bundled Iris dataset, fits a `1`-nearest-neighbor classifier to all `150` flowers, and displays a one-row DataFrame reporting sample count, feature count, class counts, naive training-set accuracy, and the number of duplicate feature rows in the table. Render.
+Add a Python chunk that loads the Iris dataset and fits a 1-nearest-neighbor classifier to all 150 flowers. Show its accuracy on those same flowers, along with the dataset's size, its class counts, and its number of duplicate rows. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -154,7 +154,7 @@ CP/CR.
 #| label: cross-validation-and-validation-curves-1
 #| echo: false
 learnr2::question(
-  "Add a new Python code chunk to work.qmd that loads the bundled Iris dataset, fits a 1-nearest-neighbor classifier to all 150 flowers, and displays a one-row DataFrame reporting sample count, feature count, class counts, naive training-set accuracy, and the number of duplicate feature rows in the table. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a Python chunk that loads the Iris dataset and fits a 1-nearest-neighbor classifier to all 150 flowers. Show its accuracy on those same flowers, along with the dataset's size, its class counts, and its number of duplicate rows. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -180,11 +180,11 @@ pd.DataFrame({
 
 ###
 
-In fact, this approach contains a fundamental flaw: *it trains and evaluates the model on the same data*. Because rows `101` and `142` share identical measurements (`[5.8, 2.7, 5.1, 1.9]`) and the same `virginica` label, a `1`-neighbor lookup matches every stored flower to distance `0.0` and reports a meaningless `1.0` accuracy.
+In fact, this approach contains a fundamental flaw: *it trains and evaluates the model on the same data*. A 1-neighbor model finds each training flower at a distance of 0, so its accuracy of 1.0 means nothing.
 
 ### Exercise 2
 
-Replace the code in that working chunk to split the `150` Iris rows evenly (`50%` per half with random seed `0`), score a `1`-nearest-neighbor model trained on the first half against the second half, then swap roles and report both holdout accuracies alongside their two-fold mean rounded to `4` decimal places. Render.
+Change the code to split the 150 flowers in half, with a `random_state` of 0. Train a 1-nearest-neighbor model on each half, score it on the other half, and show both accuracies and their mean. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -194,7 +194,7 @@ CP/CR.
 #| label: cross-validation-and-validation-curves-2
 #| echo: false
 learnr2::question(
-  "Replace the code in that working chunk to split the 150 Iris rows evenly (50% per half with random seed 0), score a 1-nearest-neighbor model trained on the first half against the second half, then swap roles and report both holdout accuracies alongside their two-fold mean rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to split the 150 flowers in half, with a random_state of 0. Train a 1-nearest-neighbor model on each half, score it on the other half, and show both accuracies and their mean. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -220,11 +220,11 @@ pd.DataFrame({
 
 ###
 
-The holdout set is similar to unknown data, because the model has not "seen" it before. Notice that one `75`-flower split scores `0.9067` (`68/75`) while the reverse split scores `0.9600` (`72/75`), a `5.33` percentage-point swing caused by leaving half the dataset out of training.
+The holdout set is similar to unknown data, because the model has not "seen" it before. The two halves score 0.9067 and 0.9600, so a single split can be lucky or unlucky.
 
 ### Exercise 3
 
-Replace the code in the working chunk to evaluate the `1`-nearest-neighbor Iris classifier under `5`-fold cross-validation and `150`-fold leave-one-out cross-validation, printing a summary table with fold count, mean accuracy, fold standard deviation, and the species breakdown of leave-one-out errors. Render.
+Change the code to score the same classifier with 5-fold cross-validation and with leave-one-out cross-validation. Show each one's number of folds, mean accuracy, and spread, and the species of the leave-one-out errors. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -234,7 +234,7 @@ CP/CR.
 #| label: cross-validation-and-validation-curves-3
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to evaluate the 1-nearest-neighbor Iris classifier under 5-fold cross-validation and 150-fold leave-one-out cross-validation, printing a summary table with fold count, mean accuracy, fold standard deviation, and the species breakdown of leave-one-out errors. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to score the same classifier with 5-fold cross-validation and with leave-one-out cross-validation. Show each one's number of folds, mean accuracy, and spread, and the species of the leave-one-out errors. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -261,17 +261,17 @@ pd.DataFrame({
 
 ###
 
-Repeating the validation across different subsets of the data gives us an even better idea of the performance of the algorithm. Both `5`-fold cross-validation (`0.9600`) and leave-one-out (`144` of `150` correct, `0.9600`) agree to four decimal places, and all `6` misclassified flowers sit along the overlapping `versicolor` (`3`) and `virginica` (`3`) boundary.
+Repeating the validation across different subsets of the data gives us an even better idea of the performance of the algorithm. Both methods give 0.9600, and all 6 errors are versicolor or virginica, the two species that overlap.
 
 ### Exercise 4
 
-In your own words, explain why evaluating a `1`-nearest-neighbor classifier on its training data misleads you and how cross-validation fixes that problem.
+In your own words, what is a holdout set, and what does cross-validation add to it?
 
 ```{r}
 #| label: cross-validation-and-validation-curves-4
 #| echo: false
 learnr2::question(
-  "In your own words, explain why evaluating a 1-nearest-neighbor classifier on its training data misleads you and how cross-validation fixes that problem.",
+  "In your own words, what is a holdout set, and what does cross-validation add to it?",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -282,15 +282,15 @@ learnr2::question(
 
 ###
 
-Evaluating a `1`-nearest-neighbor classifier on its training rows matches every observation to itself at zero distance and reports a misleading `100%` accuracy. Cross-validation rotates held-out folds so every prediction is scored on unseen flowers, uncovering an actual generalization accuracy of `96.0%` on the Iris dataset.
+A holdout set is data the model did not see in training, so scoring on it is like scoring on new data. Cross-validation repeats the holdout on several different subsets of the data and averages the scores.
 
 ###
 
-For classifiers, `cross_val_score()` automatically uses stratified folds so each validation split preserves the equal `50`-`50`-`50` species balance.
+For a classifier, **Scikit-Learn** uses stratified folds by default, so each fold keeps the 50-50-50 balance of the three species.
 
 ### Exercise 5
 
-Before leaving the Iris dataset, check whether smoothing across more neighbors improves generalization. Replace the code in the working chunk to compute `5`-fold cross-validation mean accuracy and standard deviation across odd neighbor counts `1, 3, 5, 7, 9, 11, 13, 15`, rounded to `4` decimal places. Render.
+Check whether more neighbors help. Change the code to show the 5-fold cross-validated accuracy, and its spread, for 1, 3, 5, 7, 9, 11, 13, and 15 neighbors. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -300,7 +300,7 @@ CP/CR.
 #| label: cross-validation-and-validation-curves-5
 #| echo: false
 learnr2::question(
-  "Before leaving the Iris dataset, check whether smoothing across more neighbors improves generalization. Replace the code in the working chunk to compute 5-fold cross-validation mean accuracy and standard deviation across odd neighbor counts 1, 3, 5, 7, 9, 11, 13, 15, rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Check whether more neighbors help. Change the code to show the 5-fold cross-validated accuracy, and its spread, for 1, 3, 5, 7, 9, 11, 13, and 15 neighbors. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -325,11 +325,11 @@ pd.DataFrame(rows)
 
 ###
 
-Raising `n_neighbors` from `1` (`0.9600`) to `7` (`0.9800`, `SD = 0.0163`) trims boundary noise in half, cutting misclassifications from `6` flowers down to `3` before accuracy slips back to `0.9667` at `15` neighbors.
+Accuracy rises from 0.9600 with 1 neighbor to 0.9800 with 7, then slips back. The number of neighbors is a *hyperparameter*, a setting chosen before the model is fit.
 
 ### Exercise 6
 
-Now switch the working chunk to the chapter's synthetic nonlinear regression benchmark: draw `40` observations with `np.random.RandomState(1)` where `X = rng.rand(40, 1) ** 2` and `y = 10 - 1.0 / (X.ravel() + 0.1) + rng.randn(40)`, fit a pipeline of polynomial features and ordinary least squares at degrees `1, 3, 4, 9, 15, 18`, and print each degree's full-sample training R-squared rounded to `4` decimal places. Render.
+Change the code to simulate the book's 40 noisy points, with a seed of 1: `X` is a squared uniform draw, and `y` is `10 - 1 / (X + 0.1)` plus normal noise. Show the training R-squared of polynomial fits of degree 1, 3, 4, 9, 15, and 18. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -339,7 +339,7 @@ CP/CR.
 #| label: cross-validation-and-validation-curves-6
 #| echo: false
 learnr2::question(
-  "Now switch the working chunk to the chapter's synthetic nonlinear regression benchmark: draw 40 observations with np.random.RandomState(1) where X = rng.rand(40, 1) ** 2 and y = 10 - 1.0 / (X.ravel() + 0.1) + rng.randn(40), fit a pipeline of polynomial features and ordinary least squares at degrees 1, 3, 4, 9, 15, 18, and print each degree's full-sample training R-squared rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to simulate the book's 40 noisy points, with a seed of 1: X is a squared uniform draw, and y is 10 - 1 / (X + 0.1) plus normal noise. Show the training R-squared of polynomial fits of degree 1, 3, 4, 9, 15, and 18. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -364,13 +364,15 @@ pd.DataFrame([
 ])
 ```
 
+The rest of this section uses this object. If your numbers differ from ours, replace your code with ours.
+
 ###
 
-Fundamentally, finding "the best model" is about finding a sweet spot in the trade-off between *bias* and *variance*. Full-sample training R-squared climbs monotonically from `0.7243` at degree `1` to `0.9520` at degree `18` because adding polynomial powers can never worsen an in-sample least-squares fit.
+Fundamentally, finding "the best model" is about finding a sweet spot in the trade-off between *bias* and *variance*. Training R-squared rises from 0.7243 at degree 1 to 0.9520 at degree 18, because extra terms never make a least-squares fit worse on its own data.
 
 ### Exercise 7
 
-Replace the code in the working chunk to compute a `7`-fold validation curve across polynomial degrees `0` through `18` on those `40` observations, displaying a DataFrame for degrees `0, 1, 2, 3, 4, 5, 9, 13, 18` with mean training R-squared, mean validation R-squared, and worst-fold validation R-squared rounded to `4` decimal places. Render.
+Change the code to compute a 7-fold validation curve for degrees 0 through 18. Show the mean training and validation R-squared, and the worst fold's validation R-squared, for degrees 0, 1, 2, 3, 4, 5, 9, 13, and 18. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -380,7 +382,7 @@ CP/CR.
 #| label: cross-validation-and-validation-curves-7
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to compute a 7-fold validation curve across polynomial degrees 0 through 18 on those 40 observations, displaying a DataFrame for degrees 0, 1, 2, 3, 4, 5, 9, 13, 18 with mean training R-squared, mean validation R-squared, and worst-fold validation R-squared rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to compute a 7-fold validation curve for degrees 0 through 18. Show the mean training and validation R-squared, and the worst fold's validation R-squared, for degrees 0, 1, 2, 3, 4, 5, 9, 13, and 18. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -411,11 +413,11 @@ pd.DataFrame({
 
 ###
 
-The knob controlling model complexity in this case is the degree of the polynomial, which can be any nonnegative integer. Mean `7`-fold validation R-squared peaks at `0.8973` for degree `4` (`0.8968` at degree `5`), dips to `0.8015` at degree `9`, turns negative at degree `13` (`-0.0845`), and plunges to `-8.4792` at degree `18`.
+The knob controlling model complexity in this case is the degree of the polynomial, which can be any nonnegative integer. Validation R-squared peaks at 0.8973 for degree 4 and falls to -8.4792 at degree 18.
 
 ### Exercise 8
 
-Inspect the fold-by-fold numbers behind that collapse. Replace the code in the working chunk to display all `7` fold validation R-squared scores alongside their fold mean and fold median at degrees `0`, `4`, and `18`, rounded to `3` decimal places. Render.
+Change the code to show all 7 fold validation scores, with their mean and median, at degrees 0, 4, and 18. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -425,7 +427,7 @@ CP/CR.
 #| label: cross-validation-and-validation-curves-8
 #| echo: false
 learnr2::question(
-  "Inspect the fold-by-fold numbers behind that collapse. Replace the code in the working chunk to display all 7 fold validation R-squared scores alongside their fold mean and fold median at degrees 0, 4, and 18, rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to show all 7 fold validation scores, with their mean and median, at degrees 0, 4, and 18. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -447,11 +449,11 @@ pd.DataFrame(rows)
 
 ###
 
-At degree `0`, every fold scores below `0.0` (mean `-0.150`) because predicting the training split's constant mean always misses the validation split's own sample average. At degree `18`, five interior folds still score above `0.811` (keeping the median at `0.901`), while `fold_3` (`-41.541`) and `fold_5` (`-22.288`) contain edge points where an `18`th-order curve oscillates wildly!
+$R^2=1$ indicates a perfect match, $R^2=0$ indicates the model does no better than simply taking the mean of the data, and negative values mean even worse models. At degree 18, two folds score far below zero, because the curve swings wildly near the edges of the data.
 
 ### Exercise 9
 
-Replace the code in the working chunk to draw a rough line plot of mean training R-squared and mean `7`-fold validation R-squared across polynomial degrees `0` through `18`, limiting the vertical axis to `[-0.2, 1.02]` so the underfitting and overfitting regimes are easy to see. Render.
+Change the code to draw a rough line plot of the mean training and validation R-squared across degrees 0 through 18, with the vertical axis running from -0.2 to 1.02. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -459,7 +461,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: cross-validation-and-validation-curves-9
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough line plot of mean training R-squared and mean 7-fold validation R-squared across polynomial degrees 0 through 18, limiting the vertical axis to [-0.2, 1.02] so the underfitting and overfitting regimes are easy to see. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Change the code to draw a rough line plot of the mean training and validation R-squared across degrees 0 through 18, with the vertical axis running from -0.2 to 1.02. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -485,11 +487,11 @@ plt.show()
 
 ###
 
-Plotting both curves together separates high bias on the left (degrees `0` and `1`, where both curves sit low) from high variance on the right (above degree `8`, where training R-squared approaches `0.955` while validation R-squared collapses).
+For high-bias models, the performance of the model on the validation set is similar to the performance on the training set. For high-variance models, the performance of the model on the validation set is far worse than the performance on the training set.
 
 ### Exercise 10
 
-Polish the validation-curve graphic in that working chunk for publication: add a Title-Case title, a takeaway subtitle naming the degree-`4` validation peak (`mean R-squared = 0.897`), a vertical dashed reference line at degree `4`, human-readable axis labels, integer degree ticks, a bottom `Source:` caption noting `n = 40` and `7`-fold cross-validation, a light grid, and hidden top and right spines. Render.
+Finish the plot. Mark degree 4, where validation R-squared peaks, with a dashed line, and use whole-number degree ticks. Add a title, a takeaway subtitle, axis labels, a caption, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -497,7 +499,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: cross-validation-and-validation-curves-10
 #| echo: false
 learnr2::question(
-  "Polish the validation-curve graphic in that working chunk for publication: add a Title-Case title, a takeaway subtitle naming the degree-4 validation peak (mean R-squared = 0.897), a vertical dashed reference line at degree 4, human-readable axis labels, integer degree ticks, a bottom Source: caption noting n = 40 and 7-fold cross-validation, a light grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the plot. Mark degree 4, where validation R-squared peaks, with a dashed line, and use whole-number degree ticks. Add a title, a takeaway subtitle, axis labels, a caption, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -536,17 +538,17 @@ plt.show()
 
 ###
 
-Marking the `0.0` baseline and the degree-`4` optimum (`0.897`) turns an exploratory curve into a clear bias-variance decision rule. Disclosing the `-0.2` vertical clip in the caption also tells readers that higher degrees continue plunging down to `-8.48`.
+The dashed line marks the best degree, with a validation R-squared of 0.897. The caption notes that the axis is clipped, because higher degrees fall as low as -8.48.
 
 ### Exercise 11
 
-Look at your finished validation curve graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
 #| label: cross-validation-and-validation-curves-11
 #| echo: false
 learnr2::question(
-  "Look at your finished validation curve graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -557,11 +559,11 @@ learnr2::question(
 
 ###
 
-This line chart compares mean `7`-fold training R-squared and validation R-squared across polynomial degrees `0` through `18` for `40` noisy nonlinear observations. Training R-squared climbs steadily toward `0.955`, whereas validation R-squared peaks at `0.897` at degree `4` and plunges below zero past degree `12` as overly flexible polynomials overfit edge folds.
+The graphic shows training and validation R-squared for polynomial fits of degree 0 through 18 on 40 points. Training R-squared keeps rising, but validation R-squared peaks at 0.897 at degree 4 and then falls below zero.
 
 ###
 
-Whenever training score stays near `1.0` while validation score falls away, reducing model complexity or regularizing weights pays off far faster than adding polynomial terms.
+The training score is everywhere higher than the validation score. This is generally the case: the model will be a better fit to data it has seen than to data it has not seen.
 
 ### Exercise 12
 
@@ -595,15 +597,15 @@ model-validation $ git log --oneline -3
 
 ###
 
-Saving a clean commit after Topic 1 locks in your validation-curve figure before you add learning curves and hyperparameter grid search below it.
+The ability to determine what steps will improve your model is what separates the successful machine learning practitioners from the unsuccessful.
 
 ## Learning curves and grid search
 
-One important aspect of model complexity is that the optimal model will generally depend on the size of your training data. This section measures how sample size reshapes polynomial validation scores, traces learning curves for low-degree versus high-degree fits, and automates hyperparameter selection with `GridSearchCV`.
+One important aspect of model complexity is that the optimal model will generally depend on the size of your training data. This section shows how more data changes the best degree, then lets a grid search choose the model.
 
 ### Exercise 1
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that generates a `200`-point dataset with the same data-generating formula (`RandomState(1)`) and compares `7`-fold mean validation R-squared on `n = 40` versus `n = 200` across polynomial degrees `1, 2, 4, 9, 18`, rounded to `4` decimal places. Render.
+Start a new Python chunk below your finished plot. Simulate 200 points the same way, with a seed of 1. Compare the 7-fold validation R-squared for the 40 points and for the 200 points at degrees 1, 2, 4, 9, and 18. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -613,7 +615,7 @@ CP/CR.
 #| label: learning-curves-and-grid-search-1
 #| echo: false
 learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that generates a 200-point dataset with the same data-generating formula (RandomState(1)) and compares 7-fold mean validation R-squared on n = 40 versus n = 200 across polynomial degrees 1, 2, 4, 9, 18, rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new Python chunk below your finished plot. Simulate 200 points the same way, with a seed of 1. Compare the 7-fold validation R-squared for the 40 points and for the 200 points at degrees 1, 2, 4, 9, and 18. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -646,11 +648,11 @@ pd.DataFrame({
 
 ###
 
-Multiplying sample size by five rescues degree `18` from `-8.4792` up to `0.8942` and lifts degree `9` from `0.8015` to `0.8978`, whereas degree `2` does not improve at all (`0.8622` to `0.8078`) because a parabola lacks the flexibility to match the underlying curve.
+So, the behavior of the validation curve has not one but two important inputs: the model complexity and the number of training points. With 200 points, degree 18 scores 0.8942 instead of -8.4792.
 
 ### Exercise 2
 
-Replace the code in this second working chunk to compute a `7`-fold learning curve for a degree-`2` polynomial on the `40`-point dataset across `9` training fractions from `0.3` to `1.0`, displaying a table at training fold sizes `10, 16, 22, 28, 34` with mean training R-squared, mean validation R-squared, and their gap rounded to `4` decimal places. Render.
+Change the code to compute a 7-fold learning curve for a degree-2 fit on the 40 points, with 9 training sizes from 30% to 100%. Show the training and validation R-squared, and their gap, at training sizes 10, 16, 22, 28, and 34. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -660,7 +662,7 @@ CP/CR.
 #| label: learning-curves-and-grid-search-2
 #| echo: false
 learnr2::question(
-  "Replace the code in this second working chunk to compute a 7-fold learning curve for a degree-2 polynomial on the 40-point dataset across 9 training fractions from 0.3 to 1.0, displaying a table at training fold sizes 10, 16, 22, 28, 34 with mean training R-squared, mean validation R-squared, and their gap rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to compute a 7-fold learning curve for a degree-2 fit on the 40 points, with 9 training sizes from 30% to 100%. Show the training and validation R-squared, and their gap, at training sizes 10, 16, 22, 28, and 34. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -689,11 +691,11 @@ pd.DataFrame({
 
 ###
 
-Because `7`-fold cross-validation holds out roughly one-seventh of the `40` rows per split, the maximum training fold contains `34` points. By `22` to `34` training points, the degree-`2` curves have already converged near `0.862`–`0.895` (`0.0324` gap at `34` points), showing that high bias caps further gains from extra rows.
+The notable feature of the learning curve is the convergence to a particular score as the number of training samples grows. The degree-2 curves are only 0.0324 apart at 34 points, so more data would not help this model.
 
 ### Exercise 3
 
-Extend that learning-curve calculation in the working chunk to compare degree `2` and degree `9` side by side on the `40`-point dataset at training fold sizes `10, 16, 22, 28, 34`, rounding scores to `4` decimal places. Render.
+Change the code to show a degree-9 fit beside the degree-2 fit, at the same training sizes. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -703,7 +705,7 @@ CP/CR.
 #| label: learning-curves-and-grid-search-3
 #| echo: false
 learnr2::question(
-  "Extend that learning-curve calculation in the working chunk to compare degree 2 and degree 9 side by side on the 40-point dataset at training fold sizes 10, 16, 22, 28, 34, rounding scores to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to show a degree-9 fit beside the degree-2 fit, at the same training sizes. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -730,46 +732,21 @@ pd.DataFrame({
 
 ###
 
-Plotting a learning curve for your particular choice of model and dataset can help you to make this type of decision about how to move forward in improving your analysis. At `train_size = 10`, a degree-`9` polynomial estimates `10` coefficients (`1, x, ..., x^9`) on `10` observations, hitting `0.9850` training R-squared while exploding to `-34,148,371.3265` out of fold before recovering to `0.8121` (`0.1380` below its `0.9501` training score) at `34` rows!
+Plotting a learning curve for your particular choice of model and dataset can help you to make this type of decision about how to move forward in improving your analysis. At 34 points, degree 9 still scores 0.9501 in training but only 0.8121 in validation.
 
 ### Exercise 4
 
-Look at the five-row learning-curve comparison table on your rendered page. Describe what this table shows about the degree-`2` and degree-`9` models as `train_size` grows from `10` to `34`.
-
-```{r}
-#| label: learning-curves-and-grid-search-4
-#| echo: false
-learnr2::question(
-  "Look at the five-row learning-curve comparison table on your rendered page. Describe what this table shows about the degree-2 and degree-9 models as train_size grows from 10 to 34.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-This table compares `7`-fold training and validation R-squared for degree-`2` and degree-`9` polynomials across training fold sizes `10`, `16`, `22`, `28`, and `34`. Degree `2` converges quickly so training (`0.8947`) and validation (`0.8623`) sit close together by `34` rows, whereas degree `9` severely overfits small samples (`-34.1` million at `10` rows) and still shows a wide gap (`0.9501` versus `0.8121`) at `34` rows.
-
-###
-
-A wide persistent gap between training and validation curves tells you that collecting additional observations will substantially boost validation accuracy without changing estimators.
-
-### Exercise 5
-
-Verify that diagnosis directly by replacing the code in the working chunk to compute a `7`-fold learning curve for degree `9` on the `200`-point dataset across `5` training fractions from `0.3` to `1.0`, displaying `train_size`, mean training R-squared, mean validation R-squared, and their gap rounded to `4` decimal places. Render.
+Change the code to compute a 7-fold learning curve for degree 9 on the 200 points, with 5 training sizes from 30% to 100%. Show the training and validation R-squared, and their gap. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
 CP/CR.
 
 ```{r}
-#| label: learning-curves-and-grid-search-5
+#| label: learning-curves-and-grid-search-4
 #| echo: false
 learnr2::question(
-  "Verify that diagnosis directly by replacing the code in the working chunk to compute a 7-fold learning curve for degree 9 on the 200-point dataset across 5 training fractions from 0.3 to 1.0, displaying train_size, mean training R-squared, mean validation R-squared, and their gap rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to compute a 7-fold learning curve for degree 9 on the 200 points, with 5 training sizes from 30% to 100%. Show the training and validation R-squared, and their gap. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -778,7 +755,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: learning-curves-and-grid-search-5-answer
+#| label: learning-curves-and-grid-search-4-answer
 #| echo: true
 rng = np.random.RandomState(1)
 X200 = rng.rand(200, 1) ** 2
@@ -797,21 +774,21 @@ pd.DataFrame({
 
 ###
 
-Expanding the training fold from `34` rows up to `171` rows shrinks degree `9`'s train-validation gap elevenfold from `0.1380` down to `0.0126` (`0.9103` versus `0.8977`), surpassing the converged degree-`2` plateau.
+If we were to add even more data points, the learning curve for the more complicated model would eventually converge. With 171 training points, the gap for degree 9 shrinks from 0.1380 to 0.0126.
 
-### Exercise 6
+### Exercise 5
 
-Real estimators expose several tuning knobs at once. Replace the code in the working chunk to run `7`-fold `GridSearchCV` on the `40`-point dataset over `polynomialfeatures__degree` (`0` through `20`) and `linearregression__fit_intercept` (`True` and `False`), printing a summary with total candidate models, total fold fits, winning hyperparameters, and best mean validation R-squared rounded to `4` decimal places. Render.
+Change the code to run a 7-fold grid search, named `grid`, on the 40 points over degrees 0 through 20, with and without an intercept. Show the number of candidates and fits, the winning settings, and the best validation R-squared. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
 CP/CR.
 
 ```{r}
-#| label: learning-curves-and-grid-search-6
+#| label: learning-curves-and-grid-search-5
 #| echo: false
 learnr2::question(
-  "Real estimators expose several tuning knobs at once. Replace the code in the working chunk to run 7-fold GridSearchCV on the 40-point dataset over polynomialfeatures__degree (0 through 20) and linearregression__fit_intercept (True and False), printing a summary with total candidate models, total fold fits, winning hyperparameters, and best mean validation R-squared rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to run a 7-fold grid search, named grid, on the 40 points over degrees 0 through 20, with and without an intercept. Show the number of candidates and fits, the winning settings, and the best validation R-squared. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -820,7 +797,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: learning-curves-and-grid-search-6-answer
+#| label: learning-curves-and-grid-search-5-answer
 #| echo: true
 rng = np.random.RandomState(1)
 X = rng.rand(40, 1) ** 2
@@ -843,21 +820,21 @@ pd.DataFrame({
 
 ###
 
-Across `42` hyperparameter combinations (`294` pipeline fits across `7` folds), `GridSearchCV` selects degree `4` with `fit_intercept = False` and mean cross-validation R-squared `0.8973`, then automatically refits that winning pipeline on all `40` observations as `grid.best_estimator_`.
+In practice, models generally have more than one knob to turn, meaning plots of validation and learning curves change from lines to multidimensional surfaces. The search tries 42 combinations and picks degree 4 with no intercept, at an R-squared of 0.8973.
 
-### Exercise 7
+### Exercise 6
 
-Inspect the top `6` ranked rows of `grid.cv_results_` in the working chunk, showing degree, `fit_intercept`, `mean_test_score`, `std_test_score`, and `rank_test_score` rounded to `6` decimal places. Render.
+Change the code to show the top 6 rows of the search results, with each one's degree, intercept setting, mean and spread of the validation score, and rank. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
 CP/CR.
 
 ```{r}
-#| label: learning-curves-and-grid-search-7
+#| label: learning-curves-and-grid-search-6
 #| echo: false
 learnr2::question(
-  "Inspect the top 6 ranked rows of grid.cv_results_ in the working chunk, showing degree, fit_intercept, mean_test_score, std_test_score, and rank_test_score rounded to 6 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to show the top 6 rows of the search results, with each one's degree, intercept setting, mean and spread of the validation score, and rank. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -866,7 +843,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: learning-curves-and-grid-search-7-answer
+#| label: learning-curves-and-grid-search-6-answer
 #| echo: true
 (
     pd.DataFrame(grid.cv_results_)
@@ -885,21 +862,21 @@ learnr2::question(
 
 ###
 
-Look closely at pairs of rows: `fit_intercept = False` and `fit_intercept = True` achieve the exact same `0.897271` score at degree `4`, the exact same `0.896805` score at degree `5`, and the exact same `0.885426` score at degree `3`!
+Rows that differ only in their intercept setting have exactly the same score, such as 0.897271 at degree 4. The intercept setting seems to change nothing.
 
-### Exercise 8
+### Exercise 7
 
-Find out why `fit_intercept` produced identical scores by adding `polynomialfeatures__include_bias: [True, False]` to `GridSearchCV` in the working chunk and printing all `4` combinations of `(include_bias, fit_intercept)` at degrees `1` and `4`, rounded to `4` decimal places. Render.
+Find out why the intercept setting made no difference. Add the polynomial's constant column, on or off, to the grid, and show all 4 combinations of constant column and intercept at degrees 1 and 4. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
 CP/CR.
 
 ```{r}
-#| label: learning-curves-and-grid-search-8
+#| label: learning-curves-and-grid-search-7
 #| echo: false
 learnr2::question(
-  "Find out why fit_intercept produced identical scores by adding polynomialfeatures__include_bias: [True, False] to GridSearchCV in the working chunk and printing all 4 combinations of (include_bias, fit_intercept) at degrees 1 and 4, rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Find out why the intercept setting made no difference. Add the polynomial's constant column, on or off, to the grid, and show all 4 combinations of constant column and intercept at degrees 1 and 4. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -908,7 +885,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: learning-curves-and-grid-search-8-answer
+#| label: learning-curves-and-grid-search-7-answer
 #| echo: true
 rng = np.random.RandomState(1)
 X = rng.rand(40, 1) ** 2
@@ -936,21 +913,21 @@ grid3 = GridSearchCV(
 
 ###
 
-By default, `PolynomialFeatures()` sets `include_bias=True` and prepends a constant column of ones (`x^0 = 1`), so toggling `fit_intercept` alone never removes the intercept! Only setting both `include_bias = False` and `fit_intercept = False` forces the curve through `(0, 0)`, dropping degree `1` from `0.6398` to `0.1299` and degree `4` from `0.8973` to `0.8901`.
+By default the polynomial features include a constant column of ones, which acts as an intercept. Only dropping both that column and the fitted intercept forces the curve through zero, cutting degree 1 from 0.6398 to 0.1299.
 
-### Exercise 9
+### Exercise 8
 
-Before plotting the winning pipeline, compare how closely underfit (`degree = 1`), grid-search optimal (`grid.best_estimator_`, `degree = 4`), and overfit (`degree = 15`) polynomials recover the true noise-free curve `y_true = 10 - 1.0 / (x + 0.1)` across `300` evenly spaced test points on `[-0.02, 0.98]`, printing training RMSE and true-curve RMSE rounded to `4` decimal places. Render.
+Change the code to compare degree 1, the grid-search winner, and degree 15. Show each one's RMSE on the training points and against the true, noise-free curve at 300 evenly spaced points from -0.02 to 0.98. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
 CP/CR.
 
 ```{r}
-#| label: learning-curves-and-grid-search-9
+#| label: learning-curves-and-grid-search-8
 #| echo: false
 learnr2::question(
-  "Before plotting the winning pipeline, compare how closely underfit (degree = 1), grid-search optimal (grid.best_estimator_, degree = 4), and overfit (degree = 15) polynomials recover the true noise-free curve y_true = 10 - 1.0 / (x + 0.1) across 300 evenly spaced test points on [-0.02, 0.98], printing training RMSE and true-curve RMSE rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to compare degree 1, the grid-search winner, and degree 15. Show each one's RMSE on the training points and against the true, noise-free curve at 300 evenly spaced points from -0.02 to 0.98. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -959,7 +936,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: learning-curves-and-grid-search-9-answer
+#| label: learning-curves-and-grid-search-8-answer
 #| echo: true
 rng = np.random.RandomState(1)
 X = rng.rand(40, 1) ** 2
@@ -984,19 +961,19 @@ pd.DataFrame([
 
 ###
 
-Degree `15` achieves the lowest training RMSE (`0.7350`) by bending through random noise, yet its true-curve RMSE (`1.7149`) is over five times worse than the `GridSearchCV` degree-`4` winner (`0.3234`) and even worse than a straight line (`1.6547`).
+Degree 15 fits the training points most closely, with an RMSE of 0.7350. Against the true curve, though, its error of 1.7149 is more than five times that of degree 4.
 
-### Exercise 10
+### Exercise 9
 
-Replace the code in the working chunk to draw a rough scatter-and-line plot of the `40` `(X, y)` observations overlaid with predictions across `[-0.02, 0.98]` from degree `1`, `grid.best_estimator_` (`degree = 4`), and degree `15`, setting vertical limits to `[-2.5, 12.0]`. Render.
+Change the code to draw a rough plot of the 40 points with the predictions of degree 1, the grid-search winner, and degree 15 from -0.02 to 0.98, and a vertical axis from -2.5 to 12. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: learning-curves-and-grid-search-10
+#| label: learning-curves-and-grid-search-9
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough scatter-and-line plot of the 40 (X, y) observations overlaid with predictions across [-0.02, 0.98] from degree 1, grid.best_estimator_ (degree = 4), and degree 15, setting vertical limits to [-2.5, 12.0]. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Change the code to draw a rough plot of the 40 points with the predictions of degree 1, the grid-search winner, and degree 15 from -0.02 to 0.98, and a vertical axis from -2.5 to 12. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1007,7 +984,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: learning-curves-and-grid-search-10-answer
+#| label: learning-curves-and-grid-search-9-answer
 #| echo: true
 #| fig-alt: "Scatter plot of 40 noisy observations on [0, 0.94] overlaid with polynomial regression curves for degree 1, GridSearchCV-selected degree 4, and degree 15, showing degree 4 smoothly tracking the concave bend while degree 15 oscillates and plunges past X = 0.94."
 rng = np.random.RandomState(1)
@@ -1030,19 +1007,19 @@ plt.show()
 
 ###
 
-Visualizing the fitted curves in data space shows exactly what the validation curve measured: degree `1` misses the sharp initial rise near `X = 0`, degree `15` wiggles through interior noise and plunges steeply past `X = 0.94`, and degree `4` captures the smooth concave asymptote.
+Degree 1 misses the sharp rise near 0, and degree 15 wiggles through the noise and plunges past 0.94. Degree 4 follows the smooth shape of the data.
 
-### Exercise 11
+### Exercise 10
 
-Polish that polynomial-comparison plot in the working chunk into a finished graphic: add the noise-free generating curve as a subtle dotted reference, include each polynomial's `7`-fold CV R-squared in the legend, add a Title-Case title, a takeaway subtitle stating why `GridSearchCV` chose degree `4`, human-readable axis labels, a `Source:` caption naming the `42`-candidate `7`-fold search on `n = 40`, a light grid, and hidden top and right spines. Render.
+Finish the plot. Add the true curve as a faint dotted line, and put each fit's cross-validated R-squared in the legend. Add a title, a takeaway subtitle, axis labels, a caption, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: learning-curves-and-grid-search-11
+#| label: learning-curves-and-grid-search-10
 #| echo: false
 learnr2::question(
-  "Polish that polynomial-comparison plot in the working chunk into a finished graphic: add the noise-free generating curve as a subtle dotted reference, include each polynomial's 7-fold CV R-squared in the legend, add a Title-Case title, a takeaway subtitle stating why GridSearchCV chose degree 4, human-readable axis labels, a Source: caption naming the 42-candidate 7-fold search on n = 40, a light grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the plot. Add the true curve as a faint dotted line, and put each fit's cross-validated R-squared in the legend. Add a title, a takeaway subtitle, axis labels, a caption, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1053,7 +1030,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: learning-curves-and-grid-search-11-answer
+#| label: learning-curves-and-grid-search-10-answer
 #| echo: true
 #| fig-alt: "Polished scatter-and-curve comparison of GridSearchCV-selected degree 4 polynomial regression (CV R-squared 0.897) against underfit degree 1 (0.640), overfit degree 15 (-1.722), and the true noise-free curve across 40 noisy observations."
 X_grid = np.linspace(-0.02, 0.98, 300)[:, None]
@@ -1081,17 +1058,17 @@ plt.show()
 
 ###
 
-Pairing cross-validated `R-squared` scores in the legend with fitted curves in data space makes the bias-variance trade-off concrete: the automated `GridSearchCV` winner (`degree = 4`) tracks the true signal almost indistinguishably across `[0, 0.94]`.
+Such a model is said to *overfit* the data: that is, it has so much flexibility that the model ends up accounting for random errors as well as the underlying data distribution.
 
-### Exercise 12
+### Exercise 11
 
-Look at your finished grid-search polynomial fits graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
-#| label: learning-curves-and-grid-search-12
+#| label: learning-curves-and-grid-search-11
 #| echo: false
 learnr2::question(
-  "Look at your finished grid-search polynomial fits graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -1102,17 +1079,17 @@ learnr2::question(
 
 ###
 
-This scatter-and-line chart overlays `40` noisy observations on `[0, 0.94]` with the true nonlinear signal and fitted polynomials of degrees `1`, `4`, and `15`. The `GridSearchCV`-selected degree-`4` model (`CV R-squared = 0.897`) tracks the true curve closely, whereas degree `1` (`0.640`) misses the sharp bend near zero and degree `15` (`-1.722`) wiggles through noise before plunging steeply past `X = 0.94`.
+The graphic shows 40 noisy points, the true curve behind them, and polynomial fits of degree 1, 4, and 15. The degree-4 fit chosen by grid search, with a cross-validated R-squared of 0.897, follows the true curve closely, while degree 1 is too stiff and degree 15 wiggles.
 
 ###
 
-When tuning real models with three or more hyperparameters where full line plots are impossible, inspecting `GridSearchCV.cv_results_` alongside held-out residual checks provides the same protection against overfitting.
+In particular, we found that the use of a validation set or cross-validation approach is vital when tuning parameters in order to avoid overfitting for more complex/flexible models.
 
 ## Summary
 
-This tutorial covered [Hyperparameters and Model Validation](https://jakevdp.github.io/PythonDataScienceHandbook/05.03-hyperparameters-and-model-validation.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **Scikit-Learn** estimates out-of-sample accuracy with holdout splits and cross-validation, how validation curves and learning curves diagnose bias and variance across **NumPy** arrays and **pandas** tables, and how grid search tunes polynomial pipelines for visualization in **Matplotlib**.
+This tutorial covered [Hyperparameters and Model Validation](https://jakevdp.github.io/PythonDataScienceHandbook/05.03-hyperparameters-and-model-validation.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You used **Scikit-Learn** to check models on data they had not seen, with holdout sets and cross-validation, and to choose the degree of a polynomial with validation curves, learning curves, and grid search.
 
-For further reading, consult the [Scikit-Learn Model Selection API Reference](https://scikit-learn.org/stable/api/sklearn.model_selection.html) for stratified, grouped, and time-series splitters alongside randomized and halving search estimators, and the [Scikit-Learn Model Selection and Evaluation Guide](https://scikit-learn.org/stable/model_selection.html) for scoring metrics and nested validation workflows.
+For more, see the [Scikit-Learn Model Selection API Reference](https://scikit-learn.org/stable/api/sklearn.model_selection.html) and the [Scikit-Learn Model Selection and Evaluation Guide](https://scikit-learn.org/stable/model_selection.html).
 
 Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
 
@@ -1140,7 +1117,7 @@ https://github.com/your-username/model-validation/blob/main/work.qmd
 
 ###
 
-Linking directly to `work.qmd` on GitHub preserves the reproducible code behind both cross-validation graphics.
+Notice that finding this optimal model did not actually require us to compute the training score, but examining the relationship between the training score and validation score can give us useful insight into the performance of the model.
 
 ### Exercise 2
 
@@ -1170,7 +1147,7 @@ https://your-username.github.io/model-validation/work.html
 
 ###
 
-Publishing `work.qmd` shares your polynomial validation-curve and grid-search report as a standalone web page anyone can read in a browser.
+Other options in `GridSearchCV` include the ability to specify a custom scoring function, to parallelize the computations, to do randomized searches, and more.
 
 ## Your Answers
 

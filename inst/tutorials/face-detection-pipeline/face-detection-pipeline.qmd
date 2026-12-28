@@ -51,7 +51,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [Application: A Face Detection Pipeline](https://jakevdp.github.io/PythonDataScienceHandbook/05.14-image-features.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[scikit-image](https://scikit-image.org/docs/stable/)** converts raw photographs into block-normalized histograms of oriented gradients (HOG) on **[NumPy](https://numpy.org/doc/stable/)** arrays, and how **[Scikit-Learn](https://scikit-learn.org/stable/)**, **[pandas](https://pandas.pydata.org/docs/)**, and **[Matplotlib](https://matplotlib.org/stable/)** assemble multi-scale negative patches, tune a linear support vector detector, and localize a human face with sliding windows and non-maximum suppression. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+This tutorial covers [Application: A Face Detection Pipeline](https://jakevdp.github.io/PythonDataScienceHandbook/05.14-image-features.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn to turn photographs into histograms of oriented gradients (HOG) with **[scikit-image](https://scikit-image.org/docs/stable/)** and **[NumPy](https://numpy.org/doc/stable/)**, and to train a face detector with **[Scikit-Learn](https://scikit-learn.org/stable/)** that scans a photograph window by window, using **[pandas](https://pandas.pydata.org/docs/)** and **[Matplotlib](https://matplotlib.org/stable/)** to show the results. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -91,7 +91,7 @@ work_files
 
 ###
 
-Turning two-dimensional photographs into clean `[n_samples, n_features]` matrices requires domain-specific feature descriptors before any classifier can fit. Keeping `work_files` in `.gitignore` prevents Quarto's generated HTML asset directory from cluttering your repository as you build `work.qmd`.
+Before a classifier can learn from photographs, each image must be turned into a row of numbers, called features.
 
 ### Exercise 2
 
@@ -133,11 +133,11 @@ All test photographs and face thumbnails in this tutorial ship inside **scikit-i
 
 ## Oriented gradient histograms and illumination invariance
 
-HOG is a straightforward feature extraction procedure that was developed in the context of identifying pedestrians within images. This section inspects local brightness gradients on **scikit-image**'s Chelsea cat portrait, verifies how block-normalized orientation histograms react to lighting changes versus spatial flips, and builds a two-panel visualization of cell-level edge structure.
+HOG is a straightforward feature extraction procedure that was developed in the context of identifying pedestrians within images. This section computes HOG features for a photograph of a cat and checks how they respond to changes in lighting and to a mirror flip.
 
 ### Exercise 1
 
-Add a new Python code chunk to `work.qmd` that loads **scikit-image**'s bundled Chelsea cat photograph, converts it from three-channel RGB to two-dimensional floating-point grayscale luminance, and displays a one-row DataFrame reporting the RGB shape, grayscale shape, and grayscale minimum, mean, standard deviation, and maximum rounded to `4` decimal places. Render.
+Start a Python chunk that loads **scikit-image**'s photograph of Chelsea the cat and converts it to grayscale as `chelsea_gray`. Show the shapes of the color and gray images, and the gray image's minimum, mean, standard deviation, and maximum. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -147,7 +147,7 @@ CP/CR.
 #| label: oriented-gradient-histograms-and-illumination-invariance-1
 #| echo: false
 learnr2::question(
-  "Add a new Python code chunk to work.qmd that loads scikit-image's bundled Chelsea cat photograph, converts it from three-channel RGB to two-dimensional floating-point grayscale luminance, and displays a one-row DataFrame reporting the RGB shape, grayscale shape, and grayscale minimum, mean, standard deviation, and maximum rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a Python chunk that loads scikit-image's photograph of Chelsea the cat and converts it to grayscale as chelsea_gray. Show the shapes of the color and gray images, and the gray image's minimum, mean, standard deviation, and maximum. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -172,11 +172,11 @@ pd.DataFrame({
 
 ###
 
-Luminance conversion collapses `(300, 451, 3)` `uint8` channels (`[0, 255]`) into a single `(300, 451)` `float64` matrix spanning `0.0151` to `0.7556` (`mean = 0.4603`), weighting green (`0.7152`) far above red (`0.2126`) and blue (`0.0722`) to match human brightness perception.
+The three color channels collapse into one grid of brightness values between 0 and 1. The conversion weights green far above red and blue, to match how people perceive brightness.
 
 ### Exercise 2
 
-Edge descriptors measure where brightness *changes* across neighboring pixels rather than how bright each pixel is in isolation. Replace the code in that working chunk to compute central-difference horizontal gradients (`col j+1` minus `col j-1`) and vertical gradients (`row i+1` minus `row i-1`) across interior pixels of the grayscale Chelsea image, combine them into Euclidean gradient magnitude, and display a one-row DataFrame with the mean magnitude, `95`th-percentile magnitude, maximum magnitude, and the `(peak_row, peak_col)` coordinates of the sharpest edge rounded to `4` decimal places. Render.
+Compute the brightness gradient of `chelsea_gray`: how fast brightness changes across and down at each pixel, combined into one magnitude. Show the mean, 95th percentile, and maximum magnitude, and where the maximum sits. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -186,7 +186,7 @@ CP/CR.
 #| label: oriented-gradient-histograms-and-illumination-invariance-2
 #| echo: false
 learnr2::question(
-  "Edge descriptors measure where brightness changes across neighboring pixels rather than how bright each pixel is in isolation. Replace the code in that working chunk to compute central-difference horizontal gradients (col j+1 minus col j-1) and vertical gradients (row i+1 minus row i-1) across interior pixels of the grayscale Chelsea image, combine them into Euclidean gradient magnitude, and display a one-row DataFrame with the mean magnitude, 95th-percentile magnitude, maximum magnitude, and the (peak_row, peak_col) coordinates of the sharpest edge rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Compute the brightness gradient of chelsea_gray: how fast brightness changes across and down at each pixel, combined into one magnitude. Show the mean, 95th percentile, and maximum magnitude, and where the maximum sits. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -215,11 +215,11 @@ pd.DataFrame({
 
 ###
 
-Smooth fur and out-of-focus background keep the average gradient magnitude low (`0.0529`) and `95%` of pixels at or below `0.1601`, while the sharpest boundary (`0.6673` at row `103`, column `169`) lands right on the dark-pupil-to-iris rim of the cat's left eye.
+Smooth fur and a blurred background keep most gradients small, with a mean of 0.0529. The sharpest edge lies on the rim of the cat's left eye.
 
 ### Exercise 3
 
-Replace the code in the working chunk to extract **scikit-image**'s default HOG feature vector and visualization array (`visualize=True`, which uses `9` unsigned orientation bins over `[0°, 180°)`, `8` by `8` pixel cells, and `3` by `3` cell blocks with `L2-Hys` normalization) from the grayscale Chelsea image. Display a one-row DataFrame reporting raw pixel count, `8` by `8` cell-grid dimensions, overlapping `3` by `3` block-grid dimensions, `hog_length`, maximum vector entry, and nonzero share rounded to `4` decimal places. Render.
+Compute **scikit-image**'s default HOG features for `chelsea_gray`, along with the picture it draws of them, saved as `hog_vis`. Show the number of pixels, the grids of cells and blocks, the length of the feature vector, its largest entry, and its share of nonzero entries. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -229,7 +229,7 @@ CP/CR.
 #| label: oriented-gradient-histograms-and-illumination-invariance-3
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to extract scikit-image's default HOG feature vector and visualization array (visualize=True, which uses 9 unsigned orientation bins over [0, 180) degrees, 8 by 8 pixel cells, and 3 by 3 cell blocks with L2-Hys normalization) from the grayscale Chelsea image. Display a one-row DataFrame reporting raw pixel count, 8 by 8 cell-grid dimensions, overlapping 3 by 3 block-grid dimensions, hog_length, maximum vector entry, and nonzero share rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Compute scikit-image's default HOG features for chelsea_gray, along with the picture it draws of them, saved as hog_vis. Show the number of pixels, the grids of cells and blocks, the length of the feature vector, its largest entry, and its share of nonzero entries. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -256,11 +256,11 @@ pd.DataFrame({
 
 ###
 
-Subdivide the image into cells of a predetermined size, and compute a histogram of the gradient orientations within each cell. Tiling `300` by `451` pixels into `37` by `56` whole `8` by `8` cells yields `35` by `54` (`1,890`) overlapping `3` by `3` blocks of `9`-bin histograms, flattening into `1,890 * 9 * 9 = 153,090` entries capped at `0.458` (`0.925` nonzero share) by `L2-Hys` clipping.
+Subdivide the image into cells of a predetermined size, and compute a histogram of the gradient orientations within each cell. Overlapping blocks of those histograms flatten into one vector of 153,090 numbers for this photograph.
 
 ### Exercise 4
 
-Test whether HOG descriptors ignore exposure shifts while preserving spatial geometry. Replace the code in the working chunk to compare the original grayscale Chelsea portrait against four same-shape `(300, 451)` transformations: affine lighting (`0.4 * image + 0.25`), nonlinear gamma darkening (`image ** 2.2`), a horizontal mirror flip (`image[:, ::-1]`), and a random pixel permutation (`np.random.default_rng(42)`). Display a four-row DataFrame reporting each variant's raw-pixel RMSE, raw-pixel cosine similarity, HOG cosine similarity, and Euclidean distance between HOG vectors rounded to `4` decimal places. Render.
+Test whether HOG features ignore lighting but notice geometry. Compare `chelsea_gray` with four versions: scaled by 0.4 plus 0.25, raised to the power 2.2, mirrored left to right, and shuffled with seed 42. Show each version's similarity to the original in pixels and in HOG features. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -270,7 +270,7 @@ CP/CR.
 #| label: oriented-gradient-histograms-and-illumination-invariance-4
 #| echo: false
 learnr2::question(
-  "Test whether HOG descriptors ignore exposure shifts while preserving spatial geometry. Replace the code in the working chunk to compare the original grayscale Chelsea portrait against four same-shape (300, 451) transformations: affine lighting (0.4 * image + 0.25), nonlinear gamma darkening (image ** 2.2), a horizontal mirror flip (image[:, ::-1]), and a random pixel permutation (np.random.default_rng(42)). Display a four-row DataFrame reporting each variant's raw-pixel RMSE, raw-pixel cosine similarity, HOG cosine similarity, and Euclidean distance between HOG vectors rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Test whether HOG features ignore lighting but notice geometry. Compare chelsea_gray with four versions: scaled by 0.4 plus 0.25, raised to the power 2.2, mirrored left to right, and shuffled with seed 42. Show each version's similarity to the original in pixels and in HOG features. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -309,46 +309,21 @@ pd.DataFrame(inv_rows)
 
 ###
 
-Normalize the histograms in each cell by comparing to the block of neighboring cells. Finite differences cancel the `+ 0.25` offset and block normalization divides out the `0.4` contrast multiplier to give `1.0000` HOG cosine similarity (`0.0000` distance), and even heavy `I ** 2.2` gamma darkening (`0.2635` pixel RMSE) stays at `0.9858` while horizontal mirroring plunges to `0.5411`.
+Normalize the histograms in each cell by comparing to the block of neighboring cells. That normalization cancels the change in lighting, so the brighter version has a HOG similarity of 1.0000, while the mirrored cat drops to 0.5411.
 
 ### Exercise 5
 
-Look at the four-row illumination and geometry comparison table on your rendered page. Describe what this table shows.
-
-```{r}
-#| label: oriented-gradient-histograms-and-illumination-invariance-5
-#| echo: false
-learnr2::question(
-  "Look at the four-row illumination and geometry comparison table on your rendered page. Describe what this table shows.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-This table compares raw-pixel differences and `153,090`-element HOG similarity across four edits to the grayscale Chelsea portrait. Affine lighting (`0.4 * I + 0.25`) leaves the HOG descriptor completely unchanged (`1.0000` cosine similarity and `0.0000` Euclidean distance) and gamma darkening (`I ** 2.2`) retains `0.9858` similarity despite the largest pixel RMSE (`0.2635`), whereas mirroring the cat horizontally or shuffling pixels drops HOG cosine similarity to `0.5411` and `0.6692`.
-
-###
-
-Notice the consequence for training object detectors: because mirroring an upright face or animal halves HOG cosine similarity (`0.5411`), adding horizontally flipped training crops teaches a linear classifier left-right symmetry almost for free.
-
-### Exercise 6
-
-Sweep the spatial cell size to measure how resolution trades off against feature count. Replace the code in the working chunk to extract HOG vectors on `chelsea_gray` across square `pixels_per_cell` values `(6, 6)`, `(8, 8)`, `(16, 16)`, and `(32, 32)` (holding `9` orientations and `3` by `3` blocks fixed), displaying a four-row DataFrame with cell size, cell-grid dimensions, block count, `hog_features`, and `features_per_pixel` rounded to `3` decimal places. Render.
+Compute HOG features of `chelsea_gray` with square cells of 6, 8, 16, and 32 pixels, keeping the other settings fixed. Show each cell size's grids of cells and blocks, number of features, and features per pixel. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
 CP/CR.
 
 ```{r}
-#| label: oriented-gradient-histograms-and-illumination-invariance-6
+#| label: oriented-gradient-histograms-and-illumination-invariance-5
 #| echo: false
 learnr2::question(
-  "Sweep the spatial cell size to measure how resolution trades off against feature count. Replace the code in the working chunk to extract HOG vectors on chelsea_gray across square pixels_per_cell values (6, 6), (8, 8), (16, 16), and (32, 32) (holding 9 orientations and 3 by 3 blocks fixed), displaying a four-row DataFrame with cell size, cell-grid dimensions, block count, hog_features, and features_per_pixel rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Compute HOG features of chelsea_gray with square cells of 6, 8, 16, and 32 pixels, keeping the other settings fixed. Show each cell size's grids of cells and blocks, number of features, and features per pixel. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -357,7 +332,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: oriented-gradient-histograms-and-illumination-invariance-6-answer
+#| label: oriented-gradient-histograms-and-illumination-invariance-5-answer
 #| echo: true
 sweep_rows = []
 for ppc in [6, 8, 16, 32]:
@@ -380,21 +355,21 @@ pd.DataFrame(sweep_rows)
 
 ###
 
-Doubling cell width halves both grid dimensions and shrinks feature count roughly fourfold, dropping from `283,824` features (`2.098` per pixel) at `6x6` cells to `6,804` features (`0.050` per pixel) at `32x32` cells.
+Doubling the cell width cuts the number of features by about four. Larger cells give fewer features but a coarser picture of the edges.
 
-### Exercise 7
+### Exercise 6
 
-Inspect the brightness distribution of `hog_vis` before plotting it beside the photograph. Replace the code in the working chunk to display a one-row DataFrame reporting the minimum, median, `95`th percentile, `99`th percentile, and maximum pixel value of `hog_vis` on `chelsea_gray` rounded to `4` decimal places. Render.
+Summarize the brightness of `hog_vis`: its minimum, median, 95th and 99th percentiles, and maximum. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
 CP/CR.
 
 ```{r}
-#| label: oriented-gradient-histograms-and-illumination-invariance-7
+#| label: oriented-gradient-histograms-and-illumination-invariance-6
 #| echo: false
 learnr2::question(
-  "Inspect the brightness distribution of hog_vis before plotting it beside the photograph. Replace the code in the working chunk to display a one-row DataFrame reporting the minimum, median, 95th percentile, 99th percentile, and maximum pixel value of hog_vis on chelsea_gray rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Summarize the brightness of hog_vis: its minimum, median, 95th and 99th percentiles, and maximum. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -403,7 +378,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: oriented-gradient-histograms-and-illumination-invariance-7-answer
+#| label: oriented-gradient-histograms-and-illumination-invariance-6-answer
 #| echo: true
 pd.DataFrame({
     "min_vis": [round(float(hog_vis.min()), 4)],
@@ -416,19 +391,19 @@ pd.DataFrame({
 
 ###
 
-Because `hog_vis` draws thin orientation spokes on a zero background, `99%` of its pixels sit at or below `0.0615` while whisker and eye-rim spikes reach `0.1856` — three times higher — which dims almost every cell spoke when plotted with default auto-scaling.
+99% of the pixels of `hog_vis` are at or below 0.0615, but a few reach 0.1856. Scaling the colors to that maximum leaves most of the picture dark.
 
-### Exercise 8
+### Exercise 7
 
-Replace the code in the working chunk to draw a rough two-panel side-by-side figure placing the grayscale Chelsea image on the left and the default auto-scaled `hog_vis` array on the right. Render.
+Make a rough two-panel figure with `chelsea_gray` on the left and `hog_vis` on the right, at the default color scale. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: oriented-gradient-histograms-and-illumination-invariance-8
+#| label: oriented-gradient-histograms-and-illumination-invariance-7
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough two-panel side-by-side figure placing the grayscale Chelsea image on the left and the default auto-scaled hog_vis array on the right. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Make a rough two-panel figure with chelsea_gray on the left and hog_vis on the right, at the default color scale. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -439,7 +414,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: oriented-gradient-histograms-and-illumination-invariance-8-answer
+#| label: oriented-gradient-histograms-and-illumination-invariance-7-answer
 #| echo: true
 #| fig-alt: "Rough two-panel Matplotlib figure showing the 300 by 451 grayscale Chelsea cat photograph on the left and the unscaled HOG orientation-spoke image on the right, where bright whisker and eye-rim strokes leave softer fur contours dim."
 fig, axes = plt.subplots(1, 2, figsize=(8.2, 3.4))
@@ -453,19 +428,19 @@ plt.show()
 
 ###
 
-You can already spot the cat's slanted ears, round eyes, V-shaped nose, and radiating whiskers on the right, yet auto-scaling up to `0.1856` buries weaker `8x8` contour cells in dark gray.
+The ears, eyes, nose, and whiskers already show on the right. The weaker cells, though, are lost in dark gray.
 
-### Exercise 9
+### Exercise 8
 
-Polish that two-panel Chelsea HOG graphic in the working chunk for publication: clamp the right panel's upper color limit at the `99`th percentile (`0.0615`) with the `"inferno"` colormap so cell-orientation strokes glow cleanly against the black canvas, add crisp panel badges (`A. Grayscale Luminance (300 × 451 px)` and `B. 8 × 8 Cell HOG Spokes (37 × 56 cells)`), add a Title-Case main title (`fig.suptitle()`), a takeaway subtitle across the figure contrasting illumination invariance (`1.0000` cosine under `0.4I + 0.25`) with edge localization across `153,090` block features, human-readable pixel coordinate labels (`Horizontal Pixel Column (px)` and `Vertical Pixel Row (px)`), a `Source:` caption, subtle grids, and hidden top and right spines. Render.
+Finish the figure. Cap the color scale of the HOG panel at its 99th percentile, and give each panel a short label. Add a title, a takeaway subtitle, axis labels, a caption, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: oriented-gradient-histograms-and-illumination-invariance-9
+#| label: oriented-gradient-histograms-and-illumination-invariance-8
 #| echo: false
 learnr2::question(
-  "Polish that two-panel Chelsea HOG graphic in the working chunk for publication: clamp the right panel's upper color limit at the 99th percentile (0.0615) with the \"inferno\" colormap so cell-orientation strokes glow cleanly against the black canvas, add crisp panel badges (A. Grayscale Luminance (300 x 451 px) and B. 8 x 8 Cell HOG Spokes (37 x 56 cells)), add a Title-Case main title (fig.suptitle()), a takeaway subtitle across the figure contrasting illumination invariance (1.0000 cosine under 0.4I + 0.25) with edge localization across 153,090 block features, human-readable pixel coordinate labels (Horizontal Pixel Column (px) and Vertical Pixel Row (px)), a Source: caption, subtle grids, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the figure. Cap the color scale of the HOG panel at its 99th percentile, and give each panel a short label. Add a title, a takeaway subtitle, axis labels, a caption, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -476,7 +451,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: oriented-gradient-histograms-and-illumination-invariance-9-answer
+#| label: oriented-gradient-histograms-and-illumination-invariance-8-answer
 #| echo: true
 #| fig-alt: "Polished two-panel Matplotlib graphic over 300 vertical rows by 451 horizontal pixel columns: Panel A shows the grayscale Chelsea cat photograph, and Panel B shows 37 by 56 8-by-8-pixel HOG orientation cells rendered in inferno gold and orange capped at the 99th percentile (0.0615), highlighting sharp ear, eye, nose, and whisker contours while flat background regions stay dark."
 vmax_p99 = float(np.percentile(hog_vis, 99))
@@ -533,17 +508,17 @@ plt.show()
 
 ###
 
-Notice how each bright spoke in Panel B runs *tangent* to the visible contour (vertical strokes along the sides of the eyes and nose bridge, diagonal fans along the whiskers) because `hog_vis` draws line segments perpendicular to the brightness gradient direction.
+Each bright stroke in the HOG panel runs along an edge, not across it, because the picture draws each line at right angles to the brightness gradient.
 
-### Exercise 10
+### Exercise 9
 
-Look at your finished two-panel Chelsea HOG graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
-#| label: oriented-gradient-histograms-and-illumination-invariance-10
+#| label: oriented-gradient-histograms-and-illumination-invariance-9
 #| echo: false
 learnr2::question(
-  "Look at your finished two-panel Chelsea HOG graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -554,13 +529,13 @@ learnr2::question(
 
 ###
 
-This two-panel chart compares the `300` by `451` pixel grayscale Chelsea cat portrait in Panel A against its `37` by `56` grid of `8` by `8` pixel HOG orientation cells in Panel B, capped at the `99`th intensity percentile (`0.0615`). Bright orange-gold spokes trace the cat's ears, eyes, nose, and whiskers while smooth background regions stay nearly black, summarizing local edge geometry across `153,090` block-normalized features that stay invariant (`1.0000` cosine similarity) under affine lighting changes.
+The left panel shows the grayscale photograph of the cat, and the right panel shows its HOG features as bright strokes on a black background. The strokes trace the ears, eyes, nose, and whiskers, while smooth areas stay dark.
 
 ###
 
 Converting variable skin and lighting tones into local edge-orientation histograms gives linear classifiers a representation where all upright faces share strong horizontal brow, eye, and mouth contours.
 
-### Exercise 11
+### Exercise 10
 
 Stage `work.qmd`, commit with the message below, and push to GitHub:
 
@@ -573,7 +548,7 @@ In the bash Terminal, run `git log --oneline -3`.
 CP/CR.
 
 ```{r}
-#| label: oriented-gradient-histograms-and-illumination-invariance-11
+#| label: oriented-gradient-histograms-and-illumination-invariance-10
 #| echo: false
 learnr2::question(
   "Stage work.qmd, commit with the message \"Add Chelsea HOG descriptor comparison\", and push to GitHub. In the bash Terminal, run git log --oneline -3. CP/CR.",
@@ -592,15 +567,15 @@ face-detection-pipeline $ git log --oneline -3
 
 ###
 
-Committing after Topic 1 preserves your Chelsea HOG graphic before you assemble positive and negative training patches for face detection.
+HOG stands for histogram of oriented gradients: for each small cell of an image, it counts how much edge runs in each direction.
 
 ## Sliding-window face detection with linear SVMs
 
-A sliding-window detector turns object localization into binary thumbnail classification across candidate image crops. This section builds positive `25` by `25` face patches from **scikit-image**'s bundled Labeled Faces in the Wild subset, pairs them with multi-scale negative patches extracted from `10` natural and technical photographs, tunes a linear support vector machine, audits false positives across an unseen astronaut photograph, and merges overlapping detections via non-maximum suppression.
+A sliding-window detector asks a classifier, for every small window of a photograph, whether it holds a face. This section trains that classifier and uses it to find the face in a photograph of an astronaut.
 
 ### Exercise 1
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 graphic chunk intact above it) that loads **scikit-image**'s bundled `lfw_subset()` array (`200` grayscale `25` by `25` thumbnails, where slices `[:100]` are cropped human faces and slices `[100:]` are non-face backgrounds), augments the `100` face thumbnails with horizontal mirror flips (`[:, :, ::-1]`) to form `200` `positive_patches`, and displays a four-row DataFrame comparing patch count, `25` by `25` shape, mean intensity, and standard deviation across original faces, mirrored faces, combined positives, and LFW background crops rounded to `4` decimal places. Render.
+Start a new Python chunk at the bottom of `work.qmd` that loads **scikit-image**'s face subset, whose first 100 thumbnails are faces and last 100 are not. Add a mirror image of each face to make 200 `positive_patches`. Compare each group's mean and spread of brightness. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -610,7 +585,7 @@ CP/CR.
 #| label: sliding-window-face-detection-with-linear-svms-1
 #| echo: false
 learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 graphic chunk intact above it) that loads scikit-image's bundled lfw_subset() array (200 grayscale 25 by 25 thumbnails, where slices [:100] are cropped human faces and slices [100:] are non-face backgrounds), augments the 100 face thumbnails with horizontal mirror flips ([:, :, ::-1]) to form 200 positive_patches, and displays a four-row DataFrame comparing patch count, 25 by 25 shape, mean intensity, and standard deviation across original faces, mirrored faces, combined positives, and LFW background crops rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new Python chunk at the bottom of work.qmd that loads scikit-image's face subset, whose first 100 thumbnails are faces and last 100 are not. Add a mirror image of each face to make 200 positive_patches. Compare each group's mean and spread of brightness. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -653,11 +628,11 @@ pd.DataFrame({
 
 ###
 
-Mirroring preserves exact pixel mean (`0.4542`) and standard deviation (`0.2134`) while doubling distinct HOG orientation vectors to `200` symmetric face examples, whereas the `100` LFW background crops sit darker and more variable (`mean = 0.3000`, `SD = 0.3023`).
+Mirroring a face leaves its brightness unchanged but gives the classifier a new example. The 100 non-face crops are darker and more varied.
 
 ### Exercise 2
 
-Expand that Topic 2 data chunk to assemble a diverse negative set of `1,600` non-face `25` by `25` thumbnails: load `10` bundled **scikit-image** scenes (`camera`, `text`, `coins`, `moon`, `page`, `clock`, `immunohistochemistry`, `chelsea`, `coffee`, and `grass`), convert RGB scenes to grayscale and divide single-channel `uint8` scenes by `255.0` so all intensities lie in `[0, 1]`, extract `50` random patches (`random_state=0`) at each of `3` scales (`0.5`, `1.0`, and `2.0` times `(25, 25)`, resizing non-unit scales back to `(25, 25)` with `anti_aliasing=False`), and stack those `1,500` patches below `lfw_subset()[100:]` as `negative_patches`. Display a four-row DataFrame summarizing counts, minimums, and maximums rounded to `4` decimal places. Render.
+Add to that chunk 1,600 `negative_patches`: the 100 non-face thumbnails plus 1,500 patches from 10 of **scikit-image**'s sample photographs. Take 50 random patches, with seed 0, from each photograph at each of three scales: half, equal to, and double the face size. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -667,7 +642,7 @@ CP/CR.
 #| label: sliding-window-face-detection-with-linear-svms-2
 #| echo: false
 learnr2::question(
-  "Expand that Topic 2 data chunk to assemble a diverse negative set of 1,600 non-face 25 by 25 thumbnails: load 10 bundled scikit-image scenes (camera, text, coins, moon, page, clock, immunohistochemistry, chelsea, coffee, and grass), convert RGB scenes to grayscale and divide single-channel uint8 scenes by 255.0 so all intensities lie in [0, 1], extract 50 random patches (random_state=0) at each of 3 scales (0.5, 1.0, and 2.0 times (25, 25), resizing non-unit scales back to (25, 25) with anti_aliasing=False), and stack those 1,500 patches below lfw_subset()[100:] as negative_patches. Display a four-row DataFrame summarizing counts, minimums, and maximums rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add to that chunk 1,600 negative_patches: the 100 non-face thumbnails plus 1,500 patches from 10 of scikit-image's sample photographs. Take 50 random patches, with seed 0, from each photograph at each of three scales: half, equal to, and double the face size. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -740,11 +715,11 @@ pd.DataFrame({
 
 ###
 
-One way to obtain this is to take any corpus of input images, and extract thumbnails from them at a variety of scales. Sampling `12` by `12`, `25` by `25`, and `50` by `50` crops across `10` scenes (`1,500` patches) alongside `100` LFW backgrounds exposes the classifier to `1,600` non-face textures ranging from printed type and coins to clock numerals and foliage.
+One way to obtain this is to take any corpus of input images, and extract thumbnails from them at a variety of scales. The 1,600 negatives range from printed text and coins to clock faces and grass.
 
 ### Exercise 3
 
-Complete that Topic 2 training-data chunk by computing HOG descriptors (`orientations=9`, `pixels_per_cell=(5, 5)`, `cells_per_block=(3, 3)`) across all `1,800` stacked `25` by `25` patches (`200` positive followed by `1,600` negative) into `X_train` and integer `0`/`1` labels `y_train`, then displaying a one-row DataFrame with `n_samples`, `n_features`, `n_positive`, `n_negative`, and `positive_rate` rounded to `4` decimal places. Render.
+Finish that chunk by computing HOG features, with 5 by 5 pixel cells, for all 1,800 patches as `X_train`, with labels `y_train` of 1 for faces and 0 for the rest. Show the numbers of rows, features, faces, and non-faces. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -754,7 +729,7 @@ CP/CR.
 #| label: sliding-window-face-detection-with-linear-svms-3
 #| echo: false
 learnr2::question(
-  "Complete that Topic 2 training-data chunk by computing HOG descriptors (orientations=9, pixels_per_cell=(5, 5), cells_per_block=(3, 3)) across all 1,800 stacked 25 by 25 patches (200 positive followed by 1,600 negative) into X_train and integer 0/1 labels y_train, then displaying a one-row DataFrame with n_samples, n_features, n_positive, n_negative, and positive_rate rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Finish that chunk by computing HOG features, with 5 by 5 pixel cells, for all 1,800 patches as X_train, with labels y_train of 1 for faces and 0 for the rest. Show the numbers of rows, features, faces, and non-faces. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -782,13 +757,15 @@ pd.DataFrame({
 })
 ```
 
+The rest of this section uses this object. If your numbers differ from ours, replace your code with ours.
+
 ###
 
-Dividing each `25` by `25` patch into a `5` by `5` grid of `5` by `5` pixel cells produces `3` by `3` (`9`) overlapping `3` by `3` blocks of `9` orientation bins (`9 * 9 * 9 = 729` features), with faces representing `11.11%` (`0.1111`) of the `1,800` rows.
+Each 25 by 25 patch becomes 729 features. Only 11.11% of the rows are faces, so accuracy alone flatters a model that rarely says yes.
 
 ### Exercise 4
 
-Start a **new** working Python chunk below your `X_train` feature chunk (keeping `X_train` and `y_train` intact above it so you can iterate quickly on models and detection plots) that evaluates a `5`-fold stratified cross-validated Gaussian naive Bayes baseline on `X_train` and `y_train`, displaying a one-row DataFrame with mean accuracy, accuracy standard deviation across folds, mean precision, mean recall, and mean $F_1$ score rounded to `4` decimal places. Render.
+Start a new chunk below the `X_train` chunk. Score a Gaussian naive Bayes classifier on `X_train` and `y_train` with 5-fold cross-validation, showing its mean accuracy, precision, recall, and $F_1$, and the spread of its accuracy. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -798,7 +775,7 @@ CP/CR.
 #| label: sliding-window-face-detection-with-linear-svms-4
 #| echo: false
 learnr2::question(
-  "Start a new working Python chunk below your X_train feature chunk (keeping X_train and y_train intact above it so you can iterate quickly on models and detection plots) that evaluates a 5-fold stratified cross-validated Gaussian naive Bayes baseline on X_train and y_train, displaying a one-row DataFrame with mean accuracy, accuracy standard deviation across folds, mean precision, mean recall, and mean F1 score rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new chunk below the X_train chunk. Score a Gaussian naive Bayes classifier on X_train and y_train with 5-fold cross-validation, showing its mean accuracy, precision, recall, and F_1, and the spread of its accuracy. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -828,11 +805,11 @@ pd.DataFrame({
 
 ###
 
-Even parameter-free `GaussianNB()` reaches `0.9633` accuracy and `0.93` recall, yet its precision lags at `0.7848` because overlapping `3` by `3` HOG blocks violate naive Bayes's conditional-independence assumption and inflate false alarms.
+Naive Bayes reaches 0.9633 accuracy, but its precision, the share of predicted faces that really are faces, is only 0.7848. Overlapping HOG blocks break the independence that naive Bayes assumes.
 
 ### Exercise 5
 
-Replace the code in that working chunk to tune **Scikit-Learn**'s linear support vector classifier (`dual="auto"`, `max_iter=5000`, `random_state=0`) across penalty values `C` in `[0.1, 0.5, 1.0, 2.0]` via `5`-fold grid search (scoring accuracy, precision, recall, and $F_1$, refitting on accuracy), store the best fitted estimator as `model`, and display a five-row DataFrame comparing `GaussianNB` against all four `LinearSVC` settings rounded to `4` decimal places. Render.
+Tune a linear support vector classifier over `C` values of 0.1, 0.5, 1.0, and 2.0 with 5-fold cross-validation, choosing by accuracy. Save the best one as `model`, and compare all four settings with naive Bayes. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -842,7 +819,7 @@ CP/CR.
 #| label: sliding-window-face-detection-with-linear-svms-5
 #| echo: false
 learnr2::question(
-  "Replace the code in that working chunk to tune Scikit-Learn's linear support vector classifier (dual=\"auto\", max_iter=5000, random_state=0) across penalty values C in [0.1, 0.5, 1.0, 2.0] via 5-fold grid search (scoring accuracy, precision, recall, and F1, refitting on accuracy), store the best fitted estimator as model, and display a five-row DataFrame comparing GaussianNB against all four LinearSVC settings rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Tune a linear support vector classifier over C values of 0.1, 0.5, 1.0, and 2.0 with 5-fold cross-validation, choosing by accuracy. Save the best one as model, and compare all four settings with naive Bayes. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -886,17 +863,17 @@ pd.DataFrame(comp_rows)
 
 ###
 
-For such a high-dimensional binary classification task, a linear support vector machine is a good choice. Tuning `LinearSVC` selects `C = 0.5`, lifting cross-validated precision by over `13` percentage points from `0.7848` to `0.9175` while pushing accuracy to `0.9772` and $F_1$ from `0.8501` to `0.8940`.
+For such a high-dimensional binary classification task, a linear support vector machine is a good choice. Tuning picks `C` of 0.5, which lifts precision from 0.7848 to 0.9175.
 
 ### Exercise 6
 
-Look at the five-row classifier comparison table on your rendered page. Describe what this table shows.
+Describe what this table shows.
 
 ```{r}
 #| label: sliding-window-face-detection-with-linear-svms-6
 #| echo: false
 learnr2::question(
-  "Look at the five-row classifier comparison table on your rendered page. Describe what this table shows.",
+  "Describe what this table shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -907,7 +884,7 @@ learnr2::question(
 
 ###
 
-This table compares `5`-fold cross-validated accuracy, precision, recall, and $F_1$ on `1,800` `729`-dimensional HOG patches between `GaussianNB` and `LinearSVC` across `C` values from `0.1` to `2.0`. While `GaussianNB` scores `0.9633` accuracy and `0.930` recall, its `0.7848` precision pulls $F_1$ down to `0.8501`, whereas `LinearSVC` peaks at `C = 0.5` with `0.9772` accuracy, `0.9175` precision, `0.875` recall, and `0.8940` $F_1$.
+The table compares naive Bayes with a linear support vector machine at four values of `C`, by accuracy, precision, recall, and $F_1$. The support vector machine with `C` of 0.5 does best, with 0.9772 accuracy and 0.9175 precision, against 0.7848 precision for naive Bayes.
 
 ###
 
@@ -915,7 +892,7 @@ High precision matters most during sliding-window inference because a single tes
 
 ### Exercise 7
 
-Inspect what edge orientations the fitted `LinearSVC` (`C = 0.5`) relies on most across its `729` weights. Replace the code in the working chunk to reshape `model.coef_[0]` into `(81, 9)` (grouping the `9` overlapping `3` by `3` spatial blocks across the `9` unsigned `20`-degree orientation bins from `0–20°` through `160–180°`) and display a nine-row DataFrame reporting each angle bin's label, mean absolute SVM weight, and maximum positive SVM weight rounded to `4` decimal places. Render.
+Look at the weights `model` gives its 729 features. Group them by the nine edge directions, and show each direction's mean absolute weight and largest positive weight. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -925,7 +902,7 @@ CP/CR.
 #| label: sliding-window-face-detection-with-linear-svms-7
 #| echo: false
 learnr2::question(
-  "Inspect what edge orientations the fitted LinearSVC (C = 0.5) relies on most across its 729 weights. Replace the code in the working chunk to reshape model.coef_[0] into (81, 9) (grouping the 9 overlapping 3 by 3 spatial blocks across the 9 unsigned 20-degree orientation bins from 0-20 deg through 160-180 deg) and display a nine-row DataFrame reporting each angle bin's label, mean absolute SVM weight, and maximum positive SVM weight rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Look at the weights model gives its 729 features. Group them by the nine edge directions, and show each direction's mean absolute weight and largest positive weight. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -946,11 +923,11 @@ pd.DataFrame({
 
 ###
 
-Notice two signatures of human face geometry in those `729` weights: the `80-100 deg` bin carries the highest mean absolute weight (`0.1847`) from stacked horizontal brow, eye, and mouth contours, while mirrored slant bins (`60-80 deg` at `0.1652` versus `100-120 deg` at `0.1668`) match within `0.002` thanks to horizontal flip augmentation.
+The direction from 80 to 100 degrees carries the most weight, from the brows, eyes, and mouth. Directions that mirror each other get nearly equal weights, thanks to the flipped faces.
 
 ### Exercise 8
 
-Test `model` (`LinearSVC` with `C = 0.5` refit on `X_train`) on **scikit-image**'s unseen `astronaut()` portrait of NASA commander Eileen Collins. Replace the code in the working chunk to convert `data.astronaut()` (`512` by `512` RGB) to grayscale, rescale it by `0.22` (`113` by `113`, where her inner face matches our `25` by `25` patch scale), slice the upper portrait region `[:60, 18:80]` (`60` by `62`), pass a `25` by `25` sliding window with `1`-pixel steps (`istep=1, jstep=1`), extract `729`-feature HOG descriptors, and display a one-row DataFrame reporting portrait shape, `n_windows`, positive `detections`, `positive_share`, `peak_score`, and the winning top-left `(peak_row, peak_col)` coordinates rounded to `4` decimal places. Render.
+Test `model` on **scikit-image**'s photograph of astronaut Eileen Collins. Convert it to grayscale, shrink it to 0.22 of its size as `astro_small`, and keep its top 60 rows and columns 18 to 79. Slide a 25 by 25 window across that one pixel at a time, and count the windows the model calls faces. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -960,7 +937,7 @@ CP/CR.
 #| label: sliding-window-face-detection-with-linear-svms-8
 #| echo: false
 learnr2::question(
-  "Test model (LinearSVC with C = 0.5 refit on X_train) on scikit-image's unseen astronaut() portrait of NASA commander Eileen Collins. Replace the code in the working chunk to convert data.astronaut() (512 by 512 RGB) to grayscale, rescale it by 0.22 (113 by 113, where her inner face matches our 25 by 25 patch scale), slice the upper portrait region [:60, 18:80] (60 by 62), pass a 25 by 25 sliding window with 1-pixel steps (istep=1, jstep=1), extract 729-feature HOG descriptors, and display a one-row DataFrame reporting portrait shape, n_windows, positive detections, positive_share, peak_score, and the winning top-left (peak_row, peak_col) coordinates rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Test model on scikit-image's photograph of astronaut Eileen Collins. Convert it to grayscale, shrink it to 0.22 of its size as astro_small, and keep its top 60 rows and columns 18 to 79. Slide a 25 by 25 window across that one pixel at a time, and count the windows the model calls faces. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -1003,11 +980,11 @@ pd.DataFrame({
 
 ###
 
-Scanning `36` vertical positions by `38` horizontal positions (`1,368` candidate `25` by `25` windows) flags `15` positive windows (`0.011` share, or `1.1%`), reaching a maximum SVM margin of `0.9469` at top-left corner `(15, 19)` directly over Eileen Collins's eyes, nose, and mouth.
+Of 1,368 windows, the model calls 15 faces. The highest score sits right over her eyes, nose, and mouth.
 
 ### Exercise 9
 
-Audit what happens when you run the exact same detector across the *entire* spacesuit photograph rather than the head-and-shoulders crop. Replace the code in the working chunk to run `3`-pixel-step (`istep=3, jstep=3`) sliding windows on both the `70` by `62` upper portrait (`astro_small[:70, 18:80]`) and the full `113` by `113` `astro_small` image, classifying a positive `25` by `25` box as a true face hit when its Intersection-over-Union (`IoU`) with the true face window (`(16, 18)` in the crop, `(16, 36)` in the full image) exceeds `0.30`. Display a two-row DataFrame comparing `image_shape`, `n_windows`, `total_detections`, `face_hits`, and `false_positives`. Render.
+Run the same detector, in steps of 3 pixels, on a head-and-shoulders crop and on the whole of `astro_small`. Count a detection as a hit if it overlaps the true face window by more than 0.30, and compare hits with false positives. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -1017,7 +994,7 @@ CP/CR.
 #| label: sliding-window-face-detection-with-linear-svms-9
 #| echo: false
 learnr2::question(
-  "Audit what happens when you run the exact same detector across the entire spacesuit photograph rather than the head-and-shoulders crop. Replace the code in the working chunk to run 3-pixel-step (istep=3, jstep=3) sliding windows on both the 70 by 62 upper portrait (astro_small[:70, 18:80]) and the full 113 by 113 astro_small image, classifying a positive 25 by 25 box as a true face hit when its Intersection-over-Union (IoU) with the true face window ((16, 18) in the crop, (16, 36) in the full image) exceeds 0.30. Display a two-row DataFrame comparing image_shape, n_windows, total_detections, face_hits, and false_positives. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Run the same detector, in steps of 3 pixels, on a head-and-shoulders crop and on the whole of astro_small. Count a detection as a hit if it overlaps the true face window by more than 0.30, and compare hits with false positives. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -1058,11 +1035,11 @@ pd.DataFrame(audit_rows)
 
 ###
 
-The central issue is that there are many face-like textures that are not in the training set, and so our current model is very prone to false positives. While the `70` by `62` portrait crop yields `3` face hits and `0` false positives across `208` coarse windows, scanning `900` windows of the full `113` by `113` scene triggers `18` false positives on circular spacesuit patches, collar rings, and shuttle hardware — the exact failure mode cured in practice by *hard negative mining*.
+The central issue is that there are many face-like textures that are not in the training set, and so our current model is very prone to false positives. The full photograph gives 18 false positives on the spacesuit and shuttle.
 
 ### Exercise 10
 
-Even on the clean `60` by `62` portrait crop (`istep=1, jstep=1`), `15` adjacent windows fire on the same face. Replace the code in the working chunk to run greedy non-maximum suppression (sorting the `15` positive portrait detections by descending `decision_function()` score and keeping a box only if its `IoU` with every previously kept box is at most `0.30`), print the number of surviving NMS boxes and winning coordinates, and display the top `6` raw candidate windows with `row`, `col`, `svm_score`, and `iou_with_winner` rounded to `4` decimal places. Render.
+Even on the head crop, 15 overlapping windows fire on one face. Merge them with non-maximum suppression: keep the highest-scoring window, and drop any window that overlaps a kept one by more than 0.30. Show how many survive and the top 6 candidates. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -1072,7 +1049,7 @@ CP/CR.
 #| label: sliding-window-face-detection-with-linear-svms-10
 #| echo: false
 learnr2::question(
-  "Even on the clean 60 by 62 portrait crop (istep=1, jstep=1), 15 adjacent windows fire on the same face. Replace the code in the working chunk to run greedy non-maximum suppression (sorting the 15 positive portrait detections by descending decision_function() score and keeping a box only if its IoU with every previously kept box is at most 0.30), print the number of surviving NMS boxes and winning coordinates, and display the top 6 raw candidate windows with row, col, svm_score, and iou_with_winner rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Even on the head crop, 15 overlapping windows fire on one face. Merge them with non-maximum suppression: keep the highest-scoring window, and drop any window that overlaps a kept one by more than 0.30. Show how many survive and the top 6 candidates. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -1110,11 +1087,11 @@ pd.DataFrame([
 
 ###
 
-Every one of the `14` runner-up windows shares between `0.7313` and `0.9231` `IoU` (`73.13%` to `92.31%` shared area) with `(15, 19)`, so greedy non-maximum suppression (`IoU <= 0.30`) collapses all `15` overlapping rectangles into `1` clean bounding box.
+Each of the other 14 windows overlaps the winner by at least 0.7313, so non-maximum suppression merges all 15 into a single box.
 
 ### Exercise 11
 
-Replace the code in the working chunk to draw a rough detection plot overlaying all `15` raw positive `25` by `25` sliding-window rectangles in translucent red on the grayscale `60` by `62` Eileen Collins portrait. Render.
+Make a rough plot of the head crop with all 15 detected windows drawn on it as translucent red squares. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -1122,7 +1099,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: sliding-window-face-detection-with-linear-svms-11
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough detection plot overlaying all 15 raw positive 25 by 25 sliding-window rectangles in translucent red on the grayscale 60 by 62 Eileen Collins portrait. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Make a rough plot of the head crop with all 15 detected windows drawn on it as translucent red squares. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1151,11 +1128,11 @@ plt.show()
 
 ###
 
-All of the detected patches overlap and found the face in the image! Shifting the `25` by `25` window by `1` or `2` pixels around `(15, 19)` keeps both eyes, the nose bridge, and the mouth inside the `5` by `5` HOG cell grid, producing a tight cluster of `15` positive predictions.
+All of the detected patches overlap and found the face in the image! Moving the window a pixel or two still keeps the eyes, nose, and mouth inside it, so the detections cluster tightly.
 
 ### Exercise 12
 
-Polish that sliding-window detection graphic into a two-panel publication figure in the working chunk: in Panel A, display the `60` by `62` grayscale Eileen Collins portrait with the `15` raw candidate windows as soft coral outlines (`alpha=0.35`) behind the single bold gold non-maximum-suppression bounding box at `(15, 19)` (`score = +0.95`), and in Panel B, map the `36` by `38` `LinearSVC` decision-function surface across window center coordinates `(col + 12.5, row + 12.5)` over the same `60` by `62` axes (`cmap="RdBu_r"` centered at `0.0` with a solid black `score = 0.0` decision contour and a gold star at the `(31.5, 27.5)` peak). Add panel badges, a Title-Case main title (`fig.suptitle()`), a takeaway subtitle citing `15` positive windows out of `1,368` merged by NMS into `1` box at `+0.95`, human-readable pixel axis labels (`Horizontal Pixel Column (px)` and `Vertical Pixel Row (px)`), a `Source:` caption, subtle grids, and hidden top and right spines. Render.
+Finish the graphic in two panels: the 15 windows drawn faintly behind the one box that survives, and a map of the model's score at every window position. Add a title, a takeaway subtitle, axis labels, a caption, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -1163,7 +1140,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: sliding-window-face-detection-with-linear-svms-12
 #| echo: false
 learnr2::question(
-  "Polish that sliding-window detection graphic into a two-panel publication figure in the working chunk: in Panel A, display the 60 by 62 grayscale Eileen Collins portrait with the 15 raw candidate windows as soft coral outlines (alpha=0.35) behind the single bold gold non-maximum-suppression bounding box at (15, 19) (score = +0.95), and in Panel B, map the 36 by 38 LinearSVC decision-function surface across window center coordinates (col + 12.5, row + 12.5) over the same 60 by 62 axes (cmap=\"RdBu_r\" centered at 0.0 with a solid black score = 0.0 decision contour and a gold star at the (31.5, 27.5) peak). Add panel badges, a Title-Case main title (fig.suptitle()), a takeaway subtitle citing 15 positive windows out of 1,368 merged by NMS into 1 box at +0.95, human-readable pixel axis labels (Horizontal Pixel Column (px) and Vertical Pixel Row (px)), a Source: caption, subtle grids, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the graphic in two panels: the 15 windows drawn faintly behind the one box that survives, and a map of the model's score at every window position. Add a title, a takeaway subtitle, axis labels, a caption, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1297,17 +1274,17 @@ plt.show()
 
 ###
 
-Pairing the bounding-box overlay in Panel A with the `LinearSVC` decision surface in Panel B shows how sliding-window localization works geometrically: the `score = 0.0` black contour carves out one compact positive peak centered at `(31.5, 27.5)` (`+0.9469`) while surrounding hair, background, and collar windows drop deeply negative down to `-4.6408`.
+The zero contour on the score map encloses one small island of positive scores, over the face. Windows on hair, background, and collar score far below zero, down to -4.6408.
 
 ### Exercise 13
 
-Look at your finished two-panel sliding-window face detection graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
 #| label: sliding-window-face-detection-with-linear-svms-13
 #| echo: false
 learnr2::question(
-  "Look at your finished two-panel sliding-window face detection graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -1318,7 +1295,7 @@ learnr2::question(
 
 ###
 
-This two-panel graphic evaluates `1,368` sliding `25` by `25` pixel HOG windows across the `60` by `62` rescaled portrait of astronaut Eileen Collins. Panel A shows `15` overlapping coral candidate detections around her face collapsed by greedy non-maximum suppression (`IoU <= 0.30`) into `1` gold bounding box at `(15, 19)`, and Panel B maps the underlying `LinearSVC` (`C = 0.5`) margin scores with a single positive contour island peaking at `+0.95` over the center of her face.
+The left panel shows the astronaut's face with 15 overlapping detection windows merged into one gold box. The right panel maps the model's score for every window, with a single positive island, peaking at +0.95, over the center of her face.
 
 ###
 
@@ -1326,9 +1303,9 @@ Modern convolutional and transformer object detectors replace hand-tuned HOG cel
 
 ## Summary
 
-This tutorial covered [Application: A Face Detection Pipeline](https://jakevdp.github.io/PythonDataScienceHandbook/05.14-image-features.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **scikit-image** converted raw photographs into block-normalized histograms of oriented gradients (HOG) on **NumPy** arrays, and how **Scikit-Learn**, **pandas**, and **Matplotlib** assembled multi-scale negative patches, tuned a linear support vector detector, and localized a human face with sliding windows and non-maximum suppression.
+This tutorial covered [Application: A Face Detection Pipeline](https://jakevdp.github.io/PythonDataScienceHandbook/05.14-image-features.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned to turn photographs into HOG features, to train a linear classifier that tells faces from other patches, and to find a face in a new photograph with sliding windows and non-maximum suppression.
 
-For further reading, consult the [scikit-image `hog()` API documentation](https://scikit-image.org/docs/stable/api/skimage.feature.html#skimage.feature.hog) for cell, block-normalization, and multi-channel descriptor options, and the [Scikit-Learn Support Vector Machines User Guide](https://scikit-learn.org/stable/modules/svm.html) for scaling `LinearSVC` and calibrating margin scores.
+For more, see the [scikit-image `hog()` API documentation](https://scikit-image.org/docs/stable/api/skimage.feature.html#skimage.feature.hog) and the [Scikit-Learn Support Vector Machines User Guide](https://scikit-learn.org/stable/modules/svm.html).
 
 Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
 

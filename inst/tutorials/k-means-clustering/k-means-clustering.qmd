@@ -51,7 +51,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [In Depth: k-Means Clustering](https://jakevdp.github.io/PythonDataScienceHandbook/05.11-k-means.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[Scikit-Learn](https://scikit-learn.org/stable/)** partitions unlabeled observations through expectation–maximization, when linear cluster boundaries break down, how **[SciPy](https://docs.scipy.org/doc/scipy/)** aligns unlabeled handwritten-digit clusters, and how **[scikit-image](https://scikit-image.org/docs/stable/)**, **[NumPy](https://numpy.org/doc/stable/)**, **[pandas](https://pandas.pydata.org/docs/)**, and **[Matplotlib](https://matplotlib.org/stable/)** quantize 24-bit RGB photographs into a compact 16-color palette. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+This tutorial covers [In Depth: k-Means Clustering](https://jakevdp.github.io/PythonDataScienceHandbook/05.11-k-means.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how *k*-means in **[Scikit-Learn](https://scikit-learn.org/stable/)** finds groups in unlabeled data and where it fails, then use it to sort handwritten digits and to reduce a photograph to 16 colors, with **[SciPy](https://docs.scipy.org/doc/scipy/)**, **[scikit-image](https://scikit-image.org/docs/stable/)**, **[NumPy](https://numpy.org/doc/stable/)**, **[pandas](https://pandas.pydata.org/docs/)**, and **[Matplotlib](https://matplotlib.org/stable/)**. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -89,7 +89,7 @@ work_files
 
 ###
 
-Clustering algorithms seek to learn, from the properties of the data, an optimal division or discrete labeling of groups of points. Keeping `work_files` in `.gitignore` prevents Quarto's generated HTML assets from cluttering your commit history as you iterate on `work.qmd`.
+Clustering algorithms seek to learn, from the properties of the data, an optimal division or discrete labeling of groups of points.
 
 ### Exercise 2
 
@@ -130,11 +130,11 @@ All four datasets in this tutorial come bundled inside **Scikit-Learn** and **sc
 
 ## Expectation-maximization and unlabeled digits
 
-The *k*-means algorithm searches for a predetermined number of clusters within an unlabeled multidimensional dataset. This section traces expectation–maximization from initialization to convergence, tests where linear cluster boundaries fail, and discovers why raw *k*-means misses one entire handwritten digit class before nonlinear spectral preprocessing recovers all ten digits.
+The *k*-means algorithm searches for a predetermined number of clusters within an unlabeled multidimensional dataset. This section follows the algorithm step by step, finds where it fails, and uses it to sort handwritten digits without labels.
 
 ### Exercise 1
 
-Add a new Python code chunk to `work.qmd` that generates `300` synthetic two-dimensional points across `4` isotropic blobs (`cluster_std=0.60`, `random_state=0`), fits a `4`-cluster *k*-means estimator (`n_init=10`, `random_state=0`), and displays a four-row DataFrame showing each cluster's coordinates (`center_x`, `center_y`) rounded to `3` decimals, assigned point count, and overall model inertia rounded to `2` decimals. Render.
+Add a new Python chunk that generates 300 points in 4 blobs, with a cluster spread of 0.60 and random state 0. Fit *k*-means with 4 clusters, 10 starts, and random state 0, and show each cluster's center and size and the model's inertia. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -142,7 +142,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: expectation-maximization-and-unlabeled-digits-1
 #| echo: false
 learnr2::question(
-  "Add a new Python code chunk to work.qmd that generates 300 synthetic two-dimensional points across 4 isotropic blobs (cluster_std=0.60, random_state=0), fits a 4-cluster k-means estimator (n_init=10, random_state=0), and displays a four-row DataFrame showing each cluster's coordinates (center_x, center_y) rounded to 3 decimals, assigned point count, and overall model inertia rounded to 2 decimals. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a new Python chunk that generates 300 points in 4 blobs, with a cluster spread of 0.60 and random state 0. Fit k-means with 4 clusters, 10 starts, and random state 0, and show each cluster's center and size and the model's inertia. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -166,11 +166,11 @@ pd.DataFrame({
 
 ###
 
-Without seeing any ground-truth labels, *k*-means partitions the `300` points into four balanced groups of `75` points each and reaches a within-cluster sum of squared distances (`inertia`) of `212.01`.
+Without seeing any labels, *k*-means splits the 300 points into four groups of 75. Inertia, the sum of squared distances from each point to its center, is 212.01.
 
 ### Exercise 2
 
-Test how starting guesses affect plain expectation–maximization before multiple restarts rescue it. Replace the code in the working chunk to run a single-start E–M loop on those same `300` blob points for `rseed = 2` and `rseed = 0`: pick the first `4` points from a `RandomState(rseed)` permutation of `X_blobs` as initial centers, alternate nearest-center assignment and cluster-mean updates until centers stop moving, and print a two-row DataFrame with `rseed`, iteration count, final inertia rounded to `2` decimals, and sorted cluster sizes. Render.
+Replace the code with your own single-start *k*-means loop on those points. Start from 4 random points, and alternate nearest-center assignment with mean updates until the centers stop moving. Run it with seeds 2 and 0, and show each run's iterations, inertia, and cluster sizes. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -178,7 +178,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: expectation-maximization-and-unlabeled-digits-2
 #| echo: false
 learnr2::question(
-  "Test how starting guesses affect plain expectation-maximization before multiple restarts rescue it. Replace the code in the working chunk to run a single-start E-M loop on those same 300 blob points for rseed = 2 and rseed = 0: pick the first 4 points from a RandomState(rseed) permutation of X_blobs as initial centers, alternate nearest-center assignment and cluster-mean updates until centers stop moving, and print a two-row DataFrame with rseed, iteration count, final inertia rounded to 2 decimals, and sorted cluster sizes. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code with your own single-start k-means loop on those points. Start from 4 random points, and alternate nearest-center assignment with mean updates until the centers stop moving. Run it with seeds 2 and 0, and show each run's iterations, inertia, and cluster sizes. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -214,17 +214,17 @@ pd.DataFrame(em_rows)
 
 ###
 
-Expectation–maximization (E–M) is a powerful algorithm that comes up in a variety of contexts within data science. Seed `2` reaches the global optimum (`inertia = 212.01`, four groups of `75`), whereas seed `0` stalls at a poor local optimum (`inertia = 527.17`, sizes `[37, 40, 75, 148]`) that merges two true blobs and splits another, which is why **Scikit-Learn** runs multiple random initializations (`n_init`) and keeps the lowest-inertia fit.
+Expectation–maximization (E–M) is a powerful algorithm that comes up in a variety of contexts within data science. With seed 0, a single run stalls at an inertia of 527.17 instead of 212.01, so **Scikit-Learn** runs several random starts, set by `n_init`, and keeps the best.
 
 ### Exercise 3
 
-In your own words, explain why a single expectation–maximization run can stop at a poor clustering and how **Scikit-Learn** avoids that trap.
+In your own words, how does **Scikit-Learn** avoid a poor clustering from one unlucky start?
 
 ```{r}
 #| label: expectation-maximization-and-unlabeled-digits-3
 #| echo: false
 learnr2::question(
-  "In your own words, explain why a single expectation-maximization run can stop at a poor clustering and how Scikit-Learn avoids that trap.",
+  "In your own words, how does Scikit-Learn avoid a poor clustering from one unlucky start?",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -235,15 +235,15 @@ learnr2::question(
 
 ###
 
-Each expectation–maximization step reduces inertia locally from its starting centers, so unlucky initial guesses like `rseed = 0` can converge to a suboptimal partition (`inertia = 527.17` instead of `212.01`). **Scikit-Learn** mitigates this by running the algorithm from multiple independent starting configurations (`n_init`) and keeping the solution with the smallest total inertia.
+One run of expectation–maximization can stop at a poor clustering if its starting centers are unlucky. **Scikit-Learn** runs the algorithm from several random starts, set by `n_init`, and keeps the one with the lowest inertia.
 
 ###
 
-Default **Scikit-Learn** initialization also uses *k*-means++ seeding, spreading initial centers apart before the first E–M update so fewer restarts are needed to locate a strong minimum.
+By default, **Scikit-Learn** also uses *k*-means++ seeding, which spreads the starting centers apart. That makes a poor start less likely.
 
 ### Exercise 4
 
-Now test how *k*-means behaves when clusters curve around one another. Replace the code in the working chunk to generate `200` interleaved half-moon points (`noise=0.05`, `random_state=0`), fit both `2`-cluster *k*-means (`n_init=10`, `random_state=0`) and `2`-cluster nearest-neighbor spectral clustering (`n_neighbors=12`, `assign_labels="kmeans"`, `random_state=0`), align each model's cluster IDs to their modal true moon label, and print a two-row DataFrame comparing accuracy (`%`) and misassigned point counts. Render.
+Replace the code to generate 200 points in two interleaved half moons, with noise 0.05 and random state 0. Split them into 2 clusters with *k*-means and with nearest-neighbor spectral clustering, using 12 neighbors, and compare each method's accuracy against the true moons. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -251,7 +251,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: expectation-maximization-and-unlabeled-digits-4
 #| echo: false
 learnr2::question(
-  "Now test how k-means behaves when clusters curve around one another. Replace the code in the working chunk to generate 200 interleaved half-moon points (noise=0.05, random_state=0), fit both 2-cluster k-means (n_init=10, random_state=0) and 2-cluster nearest-neighbor spectral clustering (n_neighbors=12, assign_labels=\"kmeans\", random_state=0), align each model's cluster IDs to their modal true moon label, and print a two-row DataFrame comparing accuracy (%) and misassigned point counts. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to generate 200 points in two interleaved half moons, with noise 0.05 and random state 0. Split them into 2 clusters with k-means and with nearest-neighbor spectral clustering, using 12 neighbors, and compare each method's accuracy against the true moons. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -288,11 +288,11 @@ pd.DataFrame(moon_rows)
 
 ###
 
-In particular, the boundaries between *k*-means clusters will always be linear, which means that it will fail for more complicated boundaries. Slicing straight across the two crescents misassigns `49` of `200` points (`75.5%` accuracy), whereas nearest-neighbor spectral clustering embeds the local connectivity graph first and separates all `200` points cleanly (`100.0%` accuracy).
+In particular, the boundaries between *k*-means clusters will always be linear, which means that it will fail for more complicated boundaries. Here *k*-means slices straight across the moons and misplaces 49 of the 200 points, while spectral clustering separates them all.
 
 ### Exercise 5
 
-Move from two-dimensional toy geometries to `64`-dimensional handwritten digit images. Replace the code in the working chunk to load **Scikit-Learn**'s offline digits dataset and print a one-row DataFrame reporting the number of images, number of pixel features per `8 x 8` image, minimum and maximum pixel brightness, and smallest and largest sample counts across the `10` true digit classes (`0`–`9`). Render.
+Replace the code to load the digits data and show the number of images, the number of pixels per image, the range of pixel values, and the smallest and largest class sizes. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -300,7 +300,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: expectation-maximization-and-unlabeled-digits-5
 #| echo: false
 learnr2::question(
-  "Move from two-dimensional toy geometries to 64-dimensional handwritten digit images. Replace the code in the working chunk to load Scikit-Learn's offline digits dataset and print a one-row DataFrame reporting the number of images, number of pixel features per 8 x 8 image, minimum and maximum pixel brightness, and smallest and largest sample counts across the 10 true digit classes (0-9). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to load the digits data and show the number of images, the number of pixels per image, the range of pixel values, and the smallest and largest class sizes. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -325,11 +325,11 @@ pd.DataFrame({
 
 ###
 
-Each of the `1,797` handwritten digits is an `8 x 8` grid of integer grayscale intensities from `0.0` (white paper) to `16.0` (dark ink), balanced tightly between `174` examples (digit `8`) and `183` examples (digit `3`).
+Each of the 1,797 digits is an 8 by 8 grid of values from 0, white paper, to 16, dark ink. The classes are balanced, from 174 to 183 images each.
 
 ### Exercise 6
 
-Fit `10`-cluster *k*-means (`n_init=10`, `random_state=0`) to `digits.data` without passing `digits.target` in the working chunk, match each cluster (`0`–`9`) to its modal true digit using **SciPy**, print the overall unsupervised accuracy (`%`), and display a `10`-row DataFrame showing each cluster's size, modal true digit, and cluster purity (`%`). Render.
+Replace the code to fit *k*-means with 10 clusters, 10 starts, and random state 0 to `digits.data`, without the labels. Match each cluster to its most common true digit, and show the overall accuracy and each cluster's size, digit, and purity. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -337,7 +337,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: expectation-maximization-and-unlabeled-digits-6
 #| echo: false
 learnr2::question(
-  "Fit 10-cluster k-means (n_init=10, random_state=0) to digits.data without passing digits.target in the working chunk, match each cluster (0-9) to its modal true digit using SciPy, print the overall unsupervised accuracy (%), and display a 10-row DataFrame showing each cluster's size, modal true digit, and cluster purity (%). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to fit k-means with 10 clusters, 10 starts, and random state 0 to digits.data, without the labels. Match each cluster to its most common true digit, and show the overall accuracy and each cluster's size, digit, and purity. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -368,11 +368,11 @@ pd.DataFrame(cluster_rows)
 
 ###
 
-Because *k*-means knows nothing about the identities of the clusters, the 0–9 labels may be permuted. Look closely at `modal_digit` in your `10`-row table: overall accuracy reaches `79.19%`, yet both cluster `1` (`44.8%` pure) and cluster `3` (`62.1%` pure) map to digit `1`, leaving zero clusters assigned to digit `8`!
+Because *k*-means knows nothing about the identities of the clusters, the 0–9 labels may be permuted. Overall accuracy is 79.19%, yet two clusters map to digit 1 and none maps to digit 8.
 
 ### Exercise 7
 
-Find out where all `174` handwritten `8`s disappeared. Replace the code in the working chunk to build the `10 x 10` confusion matrix between `digits.target` and the mode-matched predictions `pred_raw`, printing a breakdown of predicted labels for true `8`s alongside the top five off-diagonal `(true_digit, predicted_digit, count)` confusion pairs across the dataset. Render.
+Replace the code to build the confusion matrix of true digits against the matched predictions, `pred_raw`. Show what the true 8s were predicted as, and the five most common confusions. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -380,7 +380,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: expectation-maximization-and-unlabeled-digits-7
 #| echo: false
 learnr2::question(
-  "Find out where all 174 handwritten 8s disappeared. Replace the code in the working chunk to build the 10 x 10 confusion matrix between digits.target and the mode-matched predictions pred_raw, printing a breakdown of predicted labels for true 8s alongside the top five off-diagonal (true_digit, predicted_digit, count) confusion pairs across the dataset. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to build the confusion matrix of true digits against the matched predictions, pred_raw. Show what the true 8s were predicted as, and the five most common confusions. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -413,11 +413,11 @@ pd.DataFrame(pairs).sort_values("count", ascending=False).head(5)
 
 ###
 
-Out of `174` true `8`s, `106` (`60.9%`) get absorbed into the mixed `1`/`8` cluster (`predicted_digit = 1`) and `52` (`29.9%`) land in `9` because vertical strokes of `1`s (`with` versus `without` bottom serifs) split into two Euclidean clusters in pixel space while `8`s overlap central strokes of `1`s and `9`s.
+Of the 174 true 8s, 106 land in a cluster labeled 1 and 52 in one labeled 9. In pixel space, 8s overlap the strokes of 1s and 9s.
 
 ### Exercise 8
 
-Test whether linear compression (`2`D PCA) or nonlinear manifold embedding (`12`D L2-normalized nearest-neighbor spectral embedding with `n_neighbors=10`, `random_state=0`) resolves that pixel-space overlap before running `10`-cluster *k*-means (`n_init=10`, `random_state=0`). Replace the code in the working chunk to print a three-row DataFrame comparing `2D PCA + KMeans`, `Raw 64D KMeans`, and `12D Spectral + KMeans` on overall accuracy (`%`), number of distinct digits recovered (`out of 10`), and digit-`8` recall (`%`). Render.
+Replace the code to compare three pipelines, each ending in the same 10-cluster *k*-means: 2-dimensional PCA, the raw 64 pixels, and a 12-dimensional normalized spectral embedding with 10 neighbors. Show each one's accuracy, number of digits recovered, and recall on digit 8. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -425,7 +425,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: expectation-maximization-and-unlabeled-digits-8
 #| echo: false
 learnr2::question(
-  "Test whether linear compression (2D PCA) or nonlinear manifold embedding (12D L2-normalized nearest-neighbor spectral embedding with n_neighbors=10, random_state=0) resolves that pixel-space overlap before running 10-cluster k-means (n_init=10, random_state=0). Replace the code in the working chunk to print a three-row DataFrame comparing 2D PCA + KMeans, Raw 64D KMeans, and 12D Spectral + KMeans on overall accuracy (%), number of distinct digits recovered (out of 10), and digit-8 recall (%). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to compare three pipelines, each ending in the same 10-cluster k-means: 2-dimensional PCA, the raw 64 pixels, and a 12-dimensional normalized spectral embedding with 10 neighbors. Show each one's accuracy, number of digits recovered, and recall on digit 8. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -468,44 +468,19 @@ pd.DataFrame(comp_rows)
 
 ###
 
-Projecting linearly to `2` principal components discards too much variance and drops accuracy to `60.71%`, whereas unit-normalized `12`D spectral embedding unfolds the nearest-neighbor manifold so *k*-means recovers all `10` distinct digits (`96.10%` overall accuracy and `94.3%` recall on digit `8`) without touching a single label!
+Two principal components discard too much and drop accuracy to 60.71%. The spectral embedding lets *k*-means recover all 10 digits, with 96.10% accuracy, without using a single label.
 
 ### Exercise 9
 
-Look at the three-pipeline comparison table on your rendered page. Describe what this table shows.
+Replace the code with a rough grouped bar chart of recall for each digit, 0 through 9, comparing raw *k*-means with spectral embedding plus *k*-means. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
 #| label: expectation-maximization-and-unlabeled-digits-9
 #| echo: false
 learnr2::question(
-  "Look at the three-pipeline comparison table on your rendered page. Describe what this table shows.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-This table compares three completely unsupervised `10`-cluster *k*-means pipelines across `1,797` handwritten digits. Linear `2`D PCA reaches `60.71%` accuracy and raw `64`D pixel clustering reaches `79.19%` with `0.0%` recall on digit `8`, while `12`D normalized spectral embedding lifts overall accuracy to `96.10%`, recovers all `10` distinct digits, and captures `94.3%` of true `8`s.
-
-###
-
-Nonlinear neighbor-graph embeddings such as spectral embedding and t-SNE preserve local cluster neighborhoods that Euclidean pixel distances blur together.
-
-### Exercise 10
-
-Replace the code in the working chunk to draw a rough grouped bar chart comparing per-digit unsupervised recall (`%`) across digits `0` through `9` between `Raw 64D KMeans` and `12D Spectral + KMeans`. Render.
-
-Take a screenshot of the plot in your rendered page and paste it below.
-
-```{r}
-#| label: expectation-maximization-and-unlabeled-digits-10
-#| echo: false
-learnr2::question(
-  "Replace the code in the working chunk to draw a rough grouped bar chart comparing per-digit unsupervised recall (%) across digits 0 through 9 between Raw 64D KMeans and 12D Spectral + KMeans. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code with a rough grouped bar chart of recall for each digit, 0 through 9, comparing raw k-means with spectral embedding plus k-means. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -516,7 +491,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: expectation-maximization-and-unlabeled-digits-10-answer
+#| label: expectation-maximization-and-unlabeled-digits-9-answer
 #| echo: true
 #| fig-alt: "Grouped bar chart of unsupervised recall percentage by digit class from 0 to 9 for raw 64D k-means versus 12D spectral embedding plus k-means, showing raw k-means dropping to zero percent on digit 8 while spectral k-means exceeds 79 percent on every digit."
 digits = load_digits()
@@ -548,19 +523,19 @@ plt.show()
 
 ###
 
-Comparing all ten digits side by side shows that raw *k*-means already exceeds `97%` recall on distinctive shapes like `0`, `6`, and `7`, so almost the entire `16.9`-percentage-point overall gain comes from rescuing `8` (`0.0%` to `94.3%`), `5` (`74.7%` to `99.5%`), and `1` (`84.6%` to `100.0%`).
+Raw *k*-means already tops 97% recall on distinctive digits such as 0, 6, and 7. Most of the gain comes from rescuing 8, whose recall rises from 0.0% to 94.3%.
 
-### Exercise 11
+### Exercise 10
 
-Polish the grouped bar chart in that working chunk into a finished graphic: add a Title-Case title, a takeaway subtitle stating the overall accuracy jump (`79.2%` to `96.1%`) and digit-`8` recovery, human-readable axis labels with units, a `0` to `108%` vertical axis, a bottom `Source:` caption noting `n = 1,797` `8 x 8` images, subtle horizontal grid lines, and hidden top and right spines. Render.
+Improve the plot. Add a title, a subtitle stating the main finding, axis labels with units, a vertical axis from 0 to 108%, a source caption, light horizontal grid lines, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: expectation-maximization-and-unlabeled-digits-11
+#| label: expectation-maximization-and-unlabeled-digits-10
 #| echo: false
 learnr2::question(
-  "Polish the grouped bar chart in that working chunk into a finished graphic: add a Title-Case title, a takeaway subtitle stating the overall accuracy jump (79.2% to 96.1%) and digit-8 recovery, human-readable axis labels with units, a 0 to 108% vertical axis, a bottom Source: caption noting n = 1,797 8 x 8 images, subtle horizontal grid lines, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Improve the plot. Add a title, a subtitle stating the main finding, axis labels with units, a vertical axis from 0 to 108%, a source caption, light horizontal grid lines, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -571,7 +546,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: expectation-maximization-and-unlabeled-digits-11-answer
+#| label: expectation-maximization-and-unlabeled-digits-10-answer
 #| echo: true
 #| fig-alt: "Polished grouped bar chart of unsupervised cluster recall percentage across digits 0 through 9 on 1,797 Scikit-Learn handwritten digit images, showing 12D normalized spectral embedding plus k-means lifting overall accuracy from 79.2% to 96.1% and rescuing digit 8 recall from 0.0% to 94.3%."
 digits = load_digits()
@@ -624,17 +599,17 @@ plt.show()
 
 ###
 
-Overall accuracy alone (`79.2%`) hid a complete class collapse (`0.0%` on digit `8`), whereas plotting per-class recall exposes both the failure mode of Euclidean pixel centroids and how graph-based spectral preprocessing fixes it.
+Overall accuracy of 79.2% hid a complete failure on digit 8. Plotting recall for each class exposes it.
 
-### Exercise 12
+### Exercise 11
 
-Look at your finished digit-recall graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
-#| label: expectation-maximization-and-unlabeled-digits-12
+#| label: expectation-maximization-and-unlabeled-digits-11
 #| echo: false
 learnr2::question(
-  "Look at your finished digit-recall graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -645,13 +620,13 @@ learnr2::question(
 
 ###
 
-This grouped bar chart compares unsupervised cluster recall in percent across true digit classes `0` through `9` for raw `64`D *k*-means and `12`D spectral embedding plus *k*-means on `1,797` handwritten images. Raw *k*-means averages `79.2%` overall and misses every `8` (`0.0%` recall), while spectral preprocessing raises overall accuracy to `96.1%` and lifts digit `8` recall to `94.3%`.
+The chart compares recall for each digit between raw *k*-means and spectral embedding plus *k*-means on 1,797 images. Raw *k*-means misses every 8, while the spectral pipeline raises overall accuracy from 79.2% to 96.1% and recall on 8 to 94.3%.
 
 ###
 
-Notice that digit `9` (`79.4%` recall under spectral *k*-means) remains the hardest class to separate without supervision because handwritten `9`s share upper loops with `4`s, `5`s, and `8`s.
+Digit 9 stays the hardest to separate, at 79.4% recall, because its upper loop resembles those of 4, 5, and 8.
 
-### Exercise 13
+### Exercise 12
 
 Stage `work.qmd`, commit with the message below, and push to GitHub:
 
@@ -664,7 +639,7 @@ In the bash Terminal, run `git log --oneline -3`.
 CP/CR.
 
 ```{r}
-#| label: expectation-maximization-and-unlabeled-digits-13
+#| label: expectation-maximization-and-unlabeled-digits-12
 #| echo: false
 learnr2::question(
   "Stage work.qmd, commit with the message \"Add k-means and unlabeled digit clustering analysis\", and push to GitHub. In the bash Terminal, run git log --oneline -3. CP/CR.",
@@ -683,15 +658,15 @@ k-means-clustering $ git log --oneline -3
 
 ###
 
-Saving a clean commit after Topic 1 locks in your digit-clustering graphic before you add a second working chunk for image color quantization.
+*k*-means needs the number of clusters in advance. Here we knew there were 10 digits, but with truly unlabeled data that choice is part of the analysis.
 
 ## Color quantization with mini-batch k-means
 
-One way we can view this set of pixels is as a cloud of points in a three-dimensional color space. This section loads **scikit-image**'s astronaut portrait, inspects its 24-bit RGB distribution, quantizes `40,947` distinct colors down to `16` palette centroids with mini-batch *k*-means, and plots how those `16` centroids partition RGB color space.
+One way we can view this set of pixels is as a cloud of points in a three-dimensional color space. This section reduces the colors of a portrait from **scikit-image** to a palette of 16 with mini-batch *k*-means.
 
 ### Exercise 1
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that loads `astronaut()`, downsamples every second row and column (`[::2, ::2]`), and displays a one-row DataFrame with image height, width, color channels, data type, total pixel count, and raw memory footprint in kilobytes (`nbytes / 1024`). Render.
+Start a new chunk at the bottom of `work.qmd` that loads the `astronaut()` image as `astro`, keeping every second row and column. Show its height, width, channels, data type, number of pixels, and memory in kilobytes. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -699,7 +674,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: color-quantization-with-mini-batch-k-means-1
 #| echo: false
 learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that loads astronaut(), downsamples every second row and column ([::2, ::2]), and displays a one-row DataFrame with image height, width, color channels, data type, total pixel count, and raw memory footprint in kilobytes (nbytes / 1024). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new chunk at the bottom of work.qmd that loads the astronaut() image as astro, keeping every second row and column. Show its height, width, channels, data type, number of pixels, and memory in kilobytes. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -723,11 +698,11 @@ pd.DataFrame({
 
 ###
 
-Subsampling `astronaut()` by `2` along both spatial axes produces a `256 x 256` portrait of NASA commander Eileen Collins containing `65,536` RGB pixels stored as `uint8` integers (`192.0` KB raw).
+The smaller image is a 256 by 256 portrait of NASA commander Eileen Collins, with 65,536 pixels stored as 8-bit integers. It takes 192.0 KB.
 
 ### Exercise 2
 
-Reshape `astro` into a two-dimensional `(65536, 3)` pixel matrix in the working chunk and display a three-row DataFrame summarizing the `Red`, `Green`, and `Blue` channels (`min`, `median`, `mean`, `sd`, `max`, and the count of exact `0` entries). Render.
+Replace the code to reshape `astro` into a matrix with one row per pixel and one column per color. Summarize the red, green, and blue channels, including how many values are exactly 0. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -735,7 +710,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: color-quantization-with-mini-batch-k-means-2
 #| echo: false
 learnr2::question(
-  "Reshape astro into a two-dimensional (65536, 3) pixel matrix in the working chunk and display a three-row DataFrame summarizing the Red, Green, and Blue channels (min, median, mean, sd, max, and the count of exact 0 entries). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to reshape astro into a matrix with one row per pixel and one column per color. Summarize the red, green, and blue channels, including how many values are exactly 0. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -764,11 +739,11 @@ pd.DataFrame([
 
 ###
 
-Notice two striking features in the channel table: `Red` has a much higher median (`175.0`) than `Green` (`108.0`) or `Blue` (`82.0`) because of the orange launch suit and skin tones, and all three channels have over `7,000` exact `0` values!
+Red has a much higher median, 175.0, than green or blue, because of the orange suit and skin tones. Each channel also has over 7,000 values of exactly 0.
 
 ### Exercise 3
 
-Investigate why over `7,000` zeros appear in every channel and how much of 24-bit RGB space (`256 ** 3` colors) the portrait actually occupies. Replace the code in the working chunk to print a one-row DataFrame with `possible_24bit_colors`, `unique_rgb_colors`, `pct_of_24bit_space` rounded to `3` decimals, `pure_black_pixels` (where all three channels equal `0`), and `pure_black_pct` rounded to `2` decimals. Render.
+Replace the code to count how many distinct colors the portrait uses, out of the 16,777,216 possible 24-bit colors, and how many of its pixels are pure black. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -776,7 +751,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: color-quantization-with-mini-batch-k-means-3
 #| echo: false
 learnr2::question(
-  "Investigate why over 7,000 zeros appear in every channel and how much of 24-bit RGB space (256 ** 3 colors) the portrait actually occupies. Replace the code in the working chunk to print a one-row DataFrame with possible_24bit_colors, unique_rgb_colors, pct_of_24bit_space rounded to 3 decimals, pure_black_pixels (where all three channels equal 0), and pure_black_pct rounded to 2 decimals. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to count how many distinct colors the portrait uses, out of the 16,777,216 possible 24-bit colors, and how many of its pixels are pure black. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -802,11 +777,11 @@ pd.DataFrame({
 
 ###
 
-In most images, a large number of the colors will be unused, and many of the pixels in the image will have similar or even identical colors. Only `40,947` distinct triplets (`0.244%` of `16,777,216` possible 24-bit colors) appear in the portrait, and `6,933` pixels (`10.58%` of the entire frame) are identical `[0, 0, 0]` pure-black cabin shadows.
+In most images, a large number of the colors will be unused, and many of the pixels in the image will have similar or even identical colors. The portrait uses only 40,947 distinct colors, and 10.58% of its pixels are pure black.
 
 ### Exercise 4
 
-Rescale the `(65536, 3)` pixel matrix to `[0, 1]` floats by dividing by `255.0` in the working chunk, fit mini-batch *k*-means with `16` clusters (`random_state=42`), and display a DataFrame of the `5` largest and `2` smallest palette clusters sorted by pixel share, showing `cluster`, `pixels`, `share_pct`, and rounded 8-bit `R`, `G`, `B` center values. Render.
+Replace the code to rescale the pixels to between 0 and 1 and fit mini-batch *k*-means with 16 clusters and random state 42. Show the 5 largest and 2 smallest clusters, with their pixel counts, shares, and colors on the 0 to 255 scale. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -814,7 +789,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: color-quantization-with-mini-batch-k-means-4
 #| echo: false
 learnr2::question(
-  "Rescale the (65536, 3) pixel matrix to [0, 1] floats by dividing by 255.0 in the working chunk, fit mini-batch k-means with 16 clusters (random_state=42), and display a DataFrame of the 5 largest and 2 smallest palette clusters sorted by pixel share, showing cluster, pixels, share_pct, and rounded 8-bit R, G, B center values. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to rescale the pixels to between 0 and 1 and fit mini-batch k-means with 16 clusters and random state 42. Show the 5 largest and 2 smallest clusters, with their pixel counts, shares, and colors on the 0 to 255 scale. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -845,11 +820,11 @@ pd.concat([pal_df.head(5), pal_df.tail(2)], ignore_index=True)
 
 ###
 
-The result is a recoloring of the original pixels, where each pixel is assigned the color of its closest cluster center. Near-black `[2, 1, 1]` forms the largest cluster (`10,585` pixels, `16.15%`), two bright cabin grays (`[190, 178, 172]` and `[214, 203, 201]`) cover `29.09%`, two vivid suit oranges (`[229, 120, 84]` and `[211, 92, 56]`) cover `15.52%`, and tiny cluster `13` (`[70, 45, 116]`, just `878` pixels or `1.34%`) preserves the royal-blue US flag and mission patch!
+The result is a recoloring of the original pixels, where each pixel is assigned the color of its closest cluster center. Near-black is the largest cluster, with 16.15% of pixels, while a tiny blue cluster of just 878 pixels preserves the US flag.
 
 ### Exercise 5
 
-Audit the difference between *palette-size reduction* (`16,777,216` possible colors down to `16`) and *true raw byte compression* (`24` bits per pixel down to `4`-bit indices plus a `16 x 3`-byte palette lookup table). Replace the code in the working chunk to print a one-row DataFrame reporting `raw_kb`, `indexed_4bit_kb`, `byte_compression_ratio`, `palette_reduction_factor`, and per-channel `rmse_0_255` rounded to `2` decimals. Render.
+Replace the code to compare raw storage with storage as 4-bit palette indices plus a 16-color palette. Show both sizes in kilobytes, the compression ratio, how much the palette cuts the number of colors, and the error per channel. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -857,7 +832,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: color-quantization-with-mini-batch-k-means-5
 #| echo: false
 learnr2::question(
-  "Audit the difference between palette-size reduction (16,777,216 possible colors down to 16) and true raw byte compression (24 bits per pixel down to 4-bit indices plus a 16 x 3-byte palette lookup table). Replace the code in the working chunk to print a one-row DataFrame reporting raw_kb, indexed_4bit_kb, byte_compression_ratio, palette_reduction_factor, and per-channel rmse_0_255 rounded to 2 decimals. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to compare raw storage with storage as 4-bit palette indices plus a 16-color palette. Show both sizes in kilobytes, the compression ratio, how much the palette cuts the number of colors, and the error per channel. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -888,11 +863,11 @@ pd.DataFrame({
 
 ###
 
-Shrinking `2^24` possible colors to `2^4 = 16` reduces *color-space cardinality* by `1,048,576` (`~1` million), whereas storage bits scale logarithmically (`24` bits per pixel down to `4` bits plus a `48`-byte palette), compressing `192.0` KB to `32.05` KB (`5.99x`) with an RMS error of just `11.13` out of `255`.
+Cutting the possible colors from $2^{24}$ to 16 is a millionfold reduction, but storage only falls from 24 bits to 4 bits per pixel. The file shrinks 5.99 times, with an error of 11.13 out of 255.
 
 ### Exercise 6
 
-Measure why mini-batch updates matter on `65,536` pixels by benchmarking standard `16`-cluster *k*-means (`n_init=3`, `random_state=42`) against `16`-cluster mini-batch *k*-means (`n_init=3`, `batch_size=1024`, `random_state=42`) in the working chunk, printing a two-row DataFrame with runtime in milliseconds and `rmse_0_255` for each estimator. Render.
+Replace the code to time standard *k*-means against mini-batch *k*-means, each with 16 clusters, 3 starts, and random state 42, using batches of 1,024 pixels for mini-batch. Show each one's runtime and error. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -900,7 +875,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: color-quantization-with-mini-batch-k-means-6
 #| echo: false
 learnr2::question(
-  "Measure why mini-batch updates matter on 65,536 pixels by benchmarking standard 16-cluster k-means (n_init=3, random_state=42) against 16-cluster mini-batch k-means (n_init=3, batch_size=1024, random_state=42) in the working chunk, printing a two-row DataFrame with runtime in milliseconds and rmse_0_255 for each estimator. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to time standard k-means against mini-batch k-means, each with 16 clusters, 3 starts, and random state 42, using batches of 1,024 pixels for mini-batch. Show each one's runtime and error. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -929,11 +904,11 @@ pd.DataFrame(bench_rows)
 
 ###
 
-Updating centroids on random `1,024`-pixel mini-batches finishes several times faster than scanning all `65,536` pixels on every iteration while increasing per-channel RMS color error by only `0.33` intensity units (`11.03` versus `10.70` out of `255`).
+Updating the centers on random batches of 1,024 pixels is several times faster than scanning all 65,536 pixels each time. It raises the error by only 0.33 out of 255.
 
 ### Exercise 7
 
-Trace the storage-versus-distortion curve across palette sizes before plotting color space. Replace the code in the working chunk to fit mini-batch *k*-means (`random_state=42`) across palette sizes `k` in `[2, 4, 8, 16, 32, 64]` and display a six-row DataFrame with `k_colors`, `bits_per_pixel` (`log2(k)`), `storage_kb` (indexed bits plus `3 * k` palette bytes), and `rmse_0_255`. Render.
+Replace the code to fit mini-batch *k*-means with random state 42 for 2, 4, 8, 16, 32, and 64 colors. Show each palette's bits per pixel, storage in kilobytes, and error. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -941,7 +916,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: color-quantization-with-mini-batch-k-means-7
 #| echo: false
 learnr2::question(
-  "Trace the storage-versus-distortion curve across palette sizes before plotting color space. Replace the code in the working chunk to fit mini-batch k-means (random_state=42) across palette sizes k in [2, 4, 8, 16, 32, 64] and display a six-row DataFrame with k_colors, bits_per_pixel (log2(k)), storage_kb (indexed bits plus 3 * k palette bytes), and rmse_0_255. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to fit mini-batch k-means with random state 42 for 2, 4, 8, 16, 32, and 64 colors. Show each palette's bits per pixel, storage in kilobytes, and error. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -973,11 +948,11 @@ pd.DataFrame(sweep_rows)
 
 ###
 
-Each additional bit per pixel (`8` KB of extra file size) cuts RMS distortion by roughly `30%`, dropping sharply from `43.85` at `2` colors (`1` bit/pixel) to `11.13` at `16` colors (`4` bits/pixel) and `5.64` at `64` colors (`6` bits/pixel).
+Each extra bit per pixel adds 8 KB and cuts the error by about 30%. The error falls from 43.85 with 2 colors to 5.64 with 64.
 
 ### Exercise 8
 
-Check which image regions absorb the largest quantization errors at `k = 16` in the working chunk by computing each pixel's Euclidean RGB distance on the `0–255` scale between its original color and its assigned centroid, then printing a two-row DataFrame comparing pixel count, mean RGB error, and `95`th-percentile RGB error between `Pure-black shadow` pixels (`all channels == 0`) and `Non-black portrait` pixels. Render.
+Replace the code to measure each pixel's RGB distance, on the 0 to 255 scale, from its assigned center with 16 colors. Compare the pure-black pixels with the rest by count, mean error, and 95th percentile error. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -985,7 +960,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: color-quantization-with-mini-batch-k-means-8
 #| echo: false
 learnr2::question(
-  "Check which image regions absorb the largest quantization errors at k = 16 in the working chunk by computing each pixel's Euclidean RGB distance on the 0-255 scale between its original color and its assigned centroid, then printing a two-row DataFrame comparing pixel count, mean RGB error, and 95th-percentile RGB error between Pure-black shadow pixels (all channels == 0) and Non-black portrait pixels. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to measure each pixel's RGB distance, on the 0 to 255 scale, from its assigned center with 16 colors. Compare the pure-black pixels with the rest by count, mean error, and 95th percentile error. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -1017,11 +992,11 @@ pd.DataFrame([
 
 ###
 
-Uniform shadow pixels (`6,933` `[0, 0, 0]` pixels) sit just `2.73` RGB units from centroid `[2, 1, 1]`, whereas continuous gradients across face highlights, suit folds, and patch emblems average `18.30` Euclidean RGB units (`95`th percentile `35.42`).
+Pure-black shadows sit just 2.73 units from their center. Smooth gradients across the face, suit, and patches average 18.30 units, so they absorb most of the error.
 
 ### Exercise 9
 
-Replace the code in the working chunk to draw a rough RGB color-space scatter plot: sample `5,000` pixels reproducibly with seed `42`, plot original `Red` (`0–255`) on the horizontal axis against original `Blue` (`0–255`) on the vertical axis colored by each pixel's assigned `16`-color palette RGB value, and overlay the `16` cluster centroids. Render.
+Replace the code with a rough scatter plot of 5,000 pixels sampled with seed 42, with red on the horizontal axis and blue on the vertical axis. Color each pixel by its palette color, and overlay the 16 centers. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -1029,7 +1004,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: color-quantization-with-mini-batch-k-means-9
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough RGB color-space scatter plot: sample 5,000 pixels reproducibly with seed 42, plot original Red (0-255) on the horizontal axis against original Blue (0-255) on the vertical axis colored by each pixel's assigned 16-color palette RGB value, and overlay the 16 cluster centroids. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code with a rough scatter plot of 5,000 pixels sampled with seed 42, with red on the horizontal axis and blue on the vertical axis. Color each pixel by its palette color, and overlay the 16 centers. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1063,11 +1038,11 @@ plt.show()
 
 ###
 
-Plotting `Red` against `Blue` reveals three distinct color structures at once: neutral cabin grays along the `Red = Blue` diagonal, high-`Red` low-`Blue` suit and skin tones sweeping toward `(229, 84)` and `(174, 20)`, and the royal-blue flag cluster above the diagonal at `(70, 116)`.
+Neutral grays fall along the diagonal where red equals blue. Suit and skin tones sweep toward high red and low blue, and the flag's blue sits above the diagonal.
 
 ### Exercise 10
 
-Polish the RGB color-space plot in that working chunk into a finished graphic: size the `16` palette centroids proportionally to each cluster's pixel share (`%`), add a dashed `Red = Blue` neutral-gray reference line, include a Title-Case title, a takeaway subtitle stating how `16` centroids compress `40,947` unique colors (`5.99x` smaller raw storage, `11.1` RMS error), human-readable axis labels with `0–255` intensity units, a `Source:` caption, subtle grid lines, and hidden top and right spines. Render.
+Improve the plot. Size each center by its share of pixels, and add a dashed line where red equals blue. Add a title, a subtitle stating the main finding, axis labels with units, a source caption, light grid lines, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -1075,7 +1050,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: color-quantization-with-mini-batch-k-means-10
 #| echo: false
 learnr2::question(
-  "Polish the RGB color-space plot in that working chunk into a finished graphic: size the 16 palette centroids proportionally to each cluster's pixel share (%), add a dashed Red = Blue neutral-gray reference line, include a Title-Case title, a takeaway subtitle stating how 16 centroids compress 40,947 unique colors (5.99x smaller raw storage, 11.1 RMS error), human-readable axis labels with 0-255 intensity units, a Source: caption, subtle grid lines, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Improve the plot. Size each center by its share of pixels, and add a dashed line where red equals blue. Add a title, a subtitle stating the main finding, axis labels with units, a source caption, light grid lines, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1147,17 +1122,17 @@ plt.show()
 
 ###
 
-Sizing centroids by pixel share makes the density trade-off visible right inside RGB space: large circles anchor dark cabin shadows `(2, 1)` and bright grays `(190, 172)` and `(214, 201)`, medium circles tile the orange suit branch, and a small circle at `(70, 116)` preserves the scarce flag blue.
+Sizing the centers by pixel share shows where the palette spends its colors. Large circles anchor the shadows and grays, and a small one keeps the scarce flag blue.
 
 ### Exercise 11
 
-Look at your finished RGB color-space quantization graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
 #| label: color-quantization-with-mini-batch-k-means-11
 #| echo: false
 learnr2::question(
-  "Look at your finished RGB color-space quantization graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -1168,15 +1143,15 @@ learnr2::question(
 
 ###
 
-This scatter plot displays `5,000` sampled pixels from the `256 x 256` astronaut portrait by `Red` channel intensity (`0–255`) on the horizontal axis and `Blue` channel intensity (`0–255`) on the vertical axis, colored by their quantized `16`-color palette and overlaid with `16` centroids sized by pixel share. Neutral grays track the `Red = Blue` diagonal, warm suit oranges spread into high `Red` and low `Blue`, and the `16` centroids compress `40,947` distinct colors nearly `6x` in raw bytes with an RMS error of `11.1` out of `255`.
+The plot shows 5,000 pixels from the astronaut portrait by their red and blue values, colored by their 16-color palette, with the 16 centers sized by pixel share. Grays follow the diagonal, suit oranges spread toward high red and low blue, and the palette shrinks storage nearly 6 times with an error of 11.1 out of 255.
 
 ###
 
-Modern image codecs such as PNG indexed-color mode use the same palette-lookup principle combined with lossless DEFLATE run-length compression, whereas JPEG transforms `8 x 8` spatial blocks in `YCbCr` luminance-chrominance space.
+PNG's indexed-color mode stores images the same way, as a palette plus one index per pixel. JPEG takes a different approach and compresses blocks of 8 by 8 pixels.
 
 ## Summary
 
-This tutorial covered [In Depth: k-Means Clustering](https://jakevdp.github.io/PythonDataScienceHandbook/05.11-k-means.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **Scikit-Learn** partitions unlabeled observations through expectation–maximization, when linear cluster boundaries break down, how **SciPy** aligns unlabeled handwritten-digit clusters, and how **scikit-image**, **NumPy**, **pandas**, and **Matplotlib** quantize 24-bit RGB photographs into a compact 16-color palette.
+This tutorial covered [In Depth: k-Means Clustering](https://jakevdp.github.io/PythonDataScienceHandbook/05.11-k-means.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how *k*-means in **Scikit-Learn** finds groups in unlabeled data and where it fails, then used it to sort handwritten digits and to reduce a photograph to 16 colors, with **SciPy**, **scikit-image**, **NumPy**, **pandas**, and **Matplotlib**.
 
 For further reading, consult the [Scikit-Learn Clustering User Guide](https://scikit-learn.org/stable/modules/clustering.html#k-means) on initialization strategies, silhouette diagnostics, and mini-batch updates, and the [Scikit-Learn Manifold Learning User Guide](https://scikit-learn.org/stable/modules/manifold.html) on spectral and t-SNE embeddings prior to clustering.
 

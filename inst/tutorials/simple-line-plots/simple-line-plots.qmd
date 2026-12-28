@@ -44,7 +44,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [Simple Line Plots](https://jakevdp.github.io/PythonDataScienceHandbook/04.01-simple-line-plots.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[Matplotlib](https://matplotlib.org/stable/)** organizes `Figure` and `Axes` containers for curves sampled in **[NumPy](https://numpy.org/doc/stable/)**, how color formats, line styles, axis limits, aspect ratios, and `ax.set()` control multi-curve plots, and how monthly **[pandas](https://pandas.pydata.org/docs/)** time series show when West sidewalk bicycle commuters overtook the East sidewalk on Seattle's Fremont Bridge. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+This tutorial covers [Simple Line Plots](https://jakevdp.github.io/PythonDataScienceHandbook/04.01-simple-line-plots.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[Matplotlib](https://matplotlib.org/stable/)** draws lines on a figure and axes, how to set the colors, styles, and limits of curves built with **[NumPy](https://numpy.org/doc/stable/)**, and how a monthly time series in **[pandas](https://pandas.pydata.org/docs/)** shows when bicycle riders on Seattle's Fremont Bridge switched sidewalks. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -82,11 +82,11 @@ work_files
 
 ###
 
-Perhaps the simplest of all plots is the visualization of a single function $y = f(x)$. Ignoring `work_files` keeps Quarto's rendered asset directory out of Git history while you iterate on `work.qmd`.
+Perhaps the simplest of all plots is the visualization of a single function $y = f(x)$.
 
 ### Exercise 2
 
-Add a Python code chunk to `work.qmd` that imports `numpy as np`, `pandas as pd`, `matplotlib.pyplot as plt`, and `matplotlib.colors as mcolors`. Add `execute: echo: false` to the YAML header so code stays hidden in `work.html`. Render.
+Add a Python code chunk to `work.qmd` that imports `numpy as np`, `pandas as pd`, `matplotlib.pyplot as plt`, and `matplotlib.colors as mcolors`. Add `execute: echo: false` to the YAML header. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -94,7 +94,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: introduction-2
 #| echo: false
 learnr2::question(
-  "Add a Python code chunk to work.qmd that imports numpy as np, pandas as pd, matplotlib.pyplot as plt, and matplotlib.colors as mcolors. Add execute: echo: false to the YAML header so code stays hidden in work.html. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a Python code chunk to work.qmd that imports numpy as np, pandas as pd, matplotlib.pyplot as plt, and matplotlib.colors as mcolors. Add execute: echo: false to the YAML header. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -113,7 +113,7 @@ fremont = pd.read_csv("data/FremontBridge.csv.gz")
 
 ###
 
-For all Matplotlib plots, we start by creating a figure and axes. Centralizing **NumPy**, **pandas**, and **Matplotlib** imports in one setup chunk keeps every graphic chunk in `work.qmd` self-contained.
+For all Matplotlib plots, we start by creating a figure and axes. **NumPy** builds the points that the lines pass through, and **pandas** holds the bicycle counts.
 
 ### Exercise 3
 
@@ -140,15 +140,15 @@ data  work.html  work.qmd  work_files
 
 ###
 
-Storing downloaded data files inside `data/` keeps input paths consistent across local renders and published builds.
+Keeping data files in `data/` lets code use a relative path such as `data/FremontBridge.csv.gz`, which works on any computer.
 
 ## Line colors, styles, and axis limits
 
-Object-oriented **Matplotlib** separates the outer `Figure` canvas from each `Axes` coordinate box, where repeated calls to `ax.plot()` layer curves with explicit colors, dash patterns, bounds, aspect ratios, and batch labels. This section inspects how **Matplotlib** represents curves and coordinate limits on trigonometric phase waves and builds a multi-curve interference graphic.
+Each call to `ax.plot()` adds one line to an `Axes`. This section sets the colors, styles, and limits of those lines, using sine waves.
 
 ### Exercise 1
 
-Add a new Python code chunk to `work.qmd` that builds a `1,000`-point grid `x` from `0` to `10`, plots `np.sin(x)` and `np.cos(x)` on a `Figure` and `Axes` without specifying colors, and displays a two-row DataFrame showing each line's label, default hex color, point count, minimum value, and maximum value rounded to `6` decimal places before closing the figure. Render.
+Add a Python chunk that plots `np.sin(x)` and `np.cos(x)` on 1,000 points from 0 to 10, without choosing colors. Show a table of each line's label, color, number of points, minimum, and maximum. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -156,7 +156,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: line-colors-styles-and-axis-limits-1
 #| echo: false
 learnr2::question(
-  "Add a new Python code chunk to work.qmd that builds a 1,000-point grid x from 0 to 10, plots np.sin(x) and np.cos(x) on a Figure and Axes without specifying colors, and displays a two-row DataFrame showing each line's label, default hex color, point count, minimum value, and maximum value rounded to 6 decimal places before closing the figure. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a Python chunk that plots np.sin(x) and np.cos(x) on 1,000 points from 0 to 10, without choosing colors. Show a table of each line's label, color, number of points, minimum, and maximum. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -187,11 +187,11 @@ summary
 
 ###
 
-If no color is specified, Matplotlib will automatically cycle through a set of default colors for multiple lines. Notice also that on `1,000` evenly spaced nodes (`0.01001` radians apart), `sin(x)` reaches `-0.999997` rather than `-1.0` because irrational multiples of $\pi / 2$ fall slightly between grid points.
+If no color is specified, Matplotlib will automatically cycle through a set of default colors for multiple lines. `sin(x)` reaches only -0.999997, not -1, because no grid point falls exactly on its lowest point.
 
 ### Exercise 2
 
-Replace the code in that working chunk to plot six phase-shifted waves `np.sin(x - k)` (`k` from `0` to `5`) using a named color (`"blue"`), a single-character code (`"g"`), a grayscale string (`"0.75"`), a hex code (`"#FFDD44"`), an RGB tuple (`(1.0, 0.2, 0.3)`), and an HTML color name (`"chartreuse"`), then print a six-row DataFrame showing each input and its normalized `(R, G, B)` tuple rounded to `3` decimal places. Render.
+Plot six shifted sine waves, giving each color a different way: a name (`"blue"`), a one-letter code (`"g"`), a gray level (`"0.75"`), a hex code (`"#FFDD44"`), an RGB tuple (`(1.0, 0.2, 0.3)`), and an HTML name (`"chartreuse"`). Show each color's red, green, and blue values in a table. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -199,7 +199,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: line-colors-styles-and-axis-limits-2
 #| echo: false
 learnr2::question(
-  "Replace the code in that working chunk to plot six phase-shifted waves np.sin(x - k) (k from 0 to 5) using a named color (\"blue\"), a single-character code (\"g\"), a grayscale string (\"0.75\"), a hex code (\"#FFDD44\"), an RGB tuple ((1.0, 0.2, 0.3)), and an HTML color name (\"chartreuse\"), then print a six-row DataFrame showing each input and its normalized (R, G, B) tuple rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Plot six shifted sine waves, giving each color a different way: a name (\"blue\"), a one-letter code (\"g\"), a gray level (\"0.75\"), a hex code (\"#FFDD44\"), an RGB tuple ((1.0, 0.2, 0.3)), and an HTML name (\"chartreuse\"). Show each color's red, green, and blue values in a table. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -236,11 +236,11 @@ color_table
 
 ###
 
-To adjust the color, you can use the `color` keyword, which accepts a string argument representing virtually any imaginable color. Notice that single-letter `"g"` maps to `(0.0, 0.5, 0.0)` rather than neon `(0.0, 1.0, 0.0)` so green lines stay readable against a white background.
+To adjust the color, you can use the `color` keyword, which accepts a string argument representing virtually any imaginable color. The one-letter `"g"` is a darker green, (0.0, 0.5, 0.0), which is easier to read on white than pure green.
 
 ### Exercise 3
 
-Replace the code in the working chunk to pair the four named line styles (`"solid"`, `"dashed"`, `"dashdot"`, `"dotted"`) with the four combined style-and-color shorthand strings (`"-g"`, `"--c"`, `"-.k"`, `":r"`) on linear offsets `x + k`, printing a four-row DataFrame with each style word, shorthand string, parsed linestyle symbol, parsed color code, and `(R, G, B)` tuple. Render.
+Plot lines in the four named styles (`solid`, `dashed`, `dashdot`, `dotted`) and in the four shorthand strings `"-g"`, `"--c"`, `"-.k"`, and `":r"`, which set a style and a color at once. Show a table of what each shorthand sets. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -248,7 +248,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: line-colors-styles-and-axis-limits-3
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to pair the four named line styles (\"solid\", \"dashed\", \"dashdot\", \"dotted\") with the four combined style-and-color shorthand strings (\"-g\", \"--c\", \"-.k\", \":r\") on linear offsets x + k, printing a four-row DataFrame with each style word, shorthand string, parsed linestyle symbol, parsed color code, and (R, G, B) tuple. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Plot lines in the four named styles (solid, dashed, dashdot, dotted) and in the four shorthand strings \"-g\", \"--c\", \"-.k\", and \":r\", which set a style and a color at once. Show a table of what each shorthand sets. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -286,11 +286,11 @@ style_table
 
 ###
 
-These single-character color codes reflect the standard abbreviations in the RGB (Red/Green/Blue) and CMYK (Cyan/Magenta/Yellow/blacK) color systems, commonly used for digital color graphics. Pairing distinct dash patterns (`"-"`, `"--"`, `"-."`, `":"`) with color keeps multi-line charts legible in grayscale printouts and for color-vision-deficient readers.
+These single-character color codes reflect the standard abbreviations in the RGB (Red/Green/Blue) and CMYK (Cyan/Magenta/Yellow/blacK) color systems, commonly used for digital color graphics. Giving each line its own dash pattern as well as its own color keeps it readable in grayscale.
 
 ### Exercise 4
 
-Replace the code in the working chunk to plot `np.sin(x)` over `[0, 10]` and record a three-row DataFrame comparing **Matplotlib**'s default `xlim` and `ylim`, explicit bounds `(-1, 11)` and `(-1.5, 1.5)`, and reversed bounds `(10, 0)` and `(1.2, -1.2)` along with whether both axes are inverted. Render.
+Plot `np.sin(x)` from 0 to 10. Show a table of the default axis limits, the limits after setting them to (-1, 11) and (-1.5, 1.5), and the limits after reversing them to (10, 0) and (1.2, -1.2). Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -298,7 +298,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: line-colors-styles-and-axis-limits-4
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to plot np.sin(x) over [0, 10] and record a three-row DataFrame comparing Matplotlib's default xlim and ylim, explicit bounds (-1, 11) and (-1.5, 1.5), and reversed bounds (10, 0) and (1.2, -1.2) along with whether both axes are inverted. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Plot np.sin(x) from 0 to 10. Show a table of the default axis limits, the limits after setting them to (-1, 11) and (-1.5, 1.5), and the limits after reversing them to (10, 0) and (1.2, -1.2). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -336,11 +336,11 @@ pd.DataFrame([
 
 ###
 
-By default, **Matplotlib** pads each data span by `5%` on every side, expanding `[0, 10]` to `(-0.5, 10.5)` and `[-1, 1]` to `(-1.1, 1.1)`. Passing a larger first number to `ax.set_xlim(10, 0)` or `ax.set_ylim(1.2, -1.2)` flips the axis direction without altering the underlying data array.
+Matplotlib does a decent job of choosing default axes limits for your plot, but sometimes it's nice to have finer control. Its defaults pad the data by 5% on each side, and giving the larger number first flips an axis.
 
 ### Exercise 5
 
-Measure how aspect ratio changes visual geometry. Replace the code in the working chunk to draw `np.sin(x)` on a `6` by `4` inch figure under `"auto"` and `"equal"` aspect settings, using `ax.transData` after `fig.canvas.draw()` to compute screen pixels per `x` unit, screen pixels per `y` unit, and their `y`-to-`x` pixel ratio. Render.
+Draw `np.sin(x)` on a 6 by 4 inch figure twice, once with an `"auto"` aspect and once with `"equal"`. For each, show how many screen pixels one unit spans on each axis, and the ratio of the two. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -348,7 +348,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: line-colors-styles-and-axis-limits-5
 #| echo: false
 learnr2::question(
-  "Measure how aspect ratio changes visual geometry. Replace the code in the working chunk to draw np.sin(x) on a 6 by 4 inch figure under \"auto\" and \"equal\" aspect settings, using ax.transData after fig.canvas.draw() to compute screen pixels per x unit, screen pixels per y unit, and their y-to-x pixel ratio. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Draw np.sin(x) on a 6 by 4 inch figure twice, once with an \"auto\" aspect and once with \"equal\". For each, show how many screen pixels one unit spans on each axis, and the ratio of the two. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -382,11 +382,11 @@ pd.DataFrame(rows)
 
 ###
 
-Under `"auto"`, one vertical unit spans `140.0` pixels while one horizontal radian spans `42.27` pixels, stretching slopes vertically by a factor of `3.312`. Setting `ax.set_aspect("equal")` locks both axes to `42.27` pixels per unit (`1.000` ratio) so geometric slopes and circular arcs appear undistorted.
+Under `"auto"`, one unit up spans 3.312 times as many pixels as one unit across, so slopes look steeper than they are. An `"equal"` aspect makes one unit the same length on both axes.
 
 ### Exercise 6
 
-Replace the code in the working chunk to plot `np.sin(x)` (`"-g"`, labeled `"sin(x)"`) and `np.cos(x)` (`":b"`, labeled `"cos(x)"`), configure `xlim=(0, 10)`, `ylim=(-2, 2)`, `xlabel="Phase Angle (radians)"`, `ylabel="Amplitude"`, and `title="Sine and Cosine Waves"` in a single `ax.set()` call, add `ax.legend()`, and print a six-row DataFrame verifying those configured properties. Render.
+Plot `np.sin(x)` as a solid green line and `np.cos(x)` as a dotted blue line, with a legend. Set the limits (0 to 10 and -2 to 2), the axis labels, and the title in one call, and show a table that confirms them. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -394,7 +394,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: line-colors-styles-and-axis-limits-6
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to plot np.sin(x) (\"-g\", labeled \"sin(x)\") and np.cos(x) (\":b\", labeled \"cos(x)\"), configure xlim=(0, 10), ylim=(-2, 2), xlabel=\"Phase Angle (radians)\", ylabel=\"Amplitude\", and title=\"Sine and Cosine Waves\" in a single ax.set() call, add ax.legend(), and print a six-row DataFrame verifying those configured properties. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Plot np.sin(x) as a solid green line and np.cos(x) as a dotted blue line, with a legend. Set the limits (0 to 10 and -2 to 2), the axis labels, and the title in one call, and show a table that confirms them. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -434,11 +434,11 @@ props
 
 ###
 
-When multiple lines are being shown within a single axes, it can be useful to create a plot legend that labels each line type. Using `ax.set()` replaces five separate `ax.set_*()` setter calls with one declarative keyword call on the `Axes` object.
+As you can see, the `plt.legend` function keeps track of the line style and color, and matches these with the correct label. `ax.set()` sets the limits, labels, and title in a single call.
 
 ### Exercise 7
 
-Quantify how phase lag controls wave interference before plotting. Replace the code in the working chunk to build a `1,000`-point grid `theta` over two full cycles `[0, 4 * np.pi]` and print a four-row DataFrame for phase lags `0`, `np.pi / 4`, `np.pi / 2`, and `np.pi`, reporting each shifted wave's initial value at `theta = 0`, its first peak location in radians, and the peak amplitude of the superposition `np.sin(theta) + np.sin(theta - phi)` rounded to `3` decimal places. Render.
+Build 1,000 points `theta` over two full cycles, from 0 to 4π. For lags of 0, π/4, π/2, and π, show the lagged sine wave's starting value, where it first peaks, and the largest value of its sum with `np.sin(theta)`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -446,7 +446,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: line-colors-styles-and-axis-limits-7
 #| echo: false
 learnr2::question(
-  "Quantify how phase lag controls wave interference before plotting. Replace the code in the working chunk to build a 1,000-point grid theta over two full cycles [0, 4 * np.pi] and print a four-row DataFrame for phase lags 0, np.pi / 4, np.pi / 2, and np.pi, reporting each shifted wave's initial value at theta = 0, its first peak location in radians, and the peak amplitude of the superposition np.sin(theta) + np.sin(theta - phi) rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Build 1,000 points theta over two full cycles, from 0 to 4π. For lags of 0, π/4, π/2, and π, show the lagged sine wave's starting value, where it first peaks, and the largest value of its sum with np.sin(theta). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -477,17 +477,17 @@ pd.DataFrame([
 
 ###
 
-Increasing the phase lag shifts the first crest rightward from `1.572` radians ($\pi / 2$) to `4.717` radians ($3\pi / 2$) and reduces the combined wave's amplitude from `2.000` (`2 cos(0)`) through `1.414` ($\sqrt{2}$ at quadrature) down to `0.000` when the antiphase wave cancels `sin(theta)` everywhere.
+As the lag grows, the sum of the two waves shrinks. Its peak falls from 2.000 with no lag to 1.414 at a lag of π/2 and to 0.000 at π, where the waves cancel.
 
 ### Exercise 8
 
-Look at the four-row phase-lag interference table on your rendered page. Describe what this table shows.
+In your own words, what happens to the sum of two sine waves as the lag between them grows?
 
 ```{r}
 #| label: line-colors-styles-and-axis-limits-8
 #| echo: false
 learnr2::question(
-  "Look at the four-row phase-lag interference table on your rendered page. Describe what this table shows.",
+  "In your own words, what happens to the sum of two sine waves as the lag between them grows?",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -498,15 +498,15 @@ learnr2::question(
 
 ###
 
-This table tracks four sine waves with phase lags of `0`, $\pi / 4$, $\pi / 2$, and $\pi$ radians across `[0, 4\pi]`. As the phase lag grows, the first crest shifts from `1.572` to `4.717` radians and the superposition amplitude with `sin(theta)` drops from `2.000` at zero lag to `1.414` at $\pi / 2$ and `0.000` at $\pi$.
+The sum gets smaller. With no lag the two waves add to a peak of 2, at a lag of π/2 the peak is about 1.41, and at a lag of π the waves cancel to zero.
 
 ###
 
-By a trigonometric identity, `sin(theta) + sin(theta - phi)` has exact amplitude $2 \cos(\phi / 2)$, which matches `2.000`, `1.848`, `1.414`, and `0.000` across the four rows.
+By a trigonometric identity, $\sin\theta + \sin(\theta - \phi)$ has amplitude $2 \cos(\phi / 2)$, which matches every row of the table.
 
 ### Exercise 9
 
-Replace the code in the working chunk to draw a rough multi-line plot over `[0, 4 * np.pi]` showing `sin(theta)`, `sin(theta - pi/2)`, `sin(theta - pi)`, and the quadrature superposition `sin(theta) + sin(theta - pi/2)` using four distinct line styles and a legend. Render.
+Draw a rough plot from 0 to 4π of `sin(theta)`, `sin(theta - pi/2)`, `sin(theta - pi)`, and the sum `sin(theta) + sin(theta - pi/2)`, with four line styles and a legend. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -514,7 +514,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: line-colors-styles-and-axis-limits-9
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough multi-line plot over [0, 4 * np.pi] showing sin(theta), sin(theta - pi/2), sin(theta - pi), and the quadrature superposition sin(theta) + sin(theta - pi/2) using four distinct line styles and a legend. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Draw a rough plot from 0 to 4π of sin(theta), sin(theta - pi/2), sin(theta - pi), and the sum sin(theta) + sin(theta - pi/2), with four line styles and a legend. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -541,11 +541,11 @@ plt.show()
 
 ###
 
-Plotting component waves alongside their sum makes phase geometry concrete: every zero crossing of `sin(x) + sin(x - pi/2)` lands exactly halfway between the two components where their values are equal and opposite.
+The sum crosses zero wherever the two waves have equal and opposite values.
 
 ### Exercise 10
 
-Polish the phase-curve graphic in that working chunk for publication: assign intentional hex and grayscale colors paired with `"-"`, `"--"`, `":"`, and `"-."` line styles, set exact `[0, 4\pi]` horizontal bounds and `[-1.85, 1.85]` vertical bounds via `ax.set()`, mark $\pi$-multiple x-ticks (`0`, `π`, `2π`, `3π`, `4π`), and add a Title-Case title, a takeaway subtitle stating the $\sqrt{2} \approx 1.41$ quadrature amplitude and antiphase cancellation, human-readable axis labels, a `Source:` caption, a light grid, and hidden top and right spines. Render.
+Finish the plot. Give each line its own color and dash style, end the x-axis exactly at 0 and 4π, and put ticks at multiples of π. Add a title, a subtitle with the takeaway, axis labels, a caption, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -553,7 +553,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: line-colors-styles-and-axis-limits-10
 #| echo: false
 learnr2::question(
-  "Polish the phase-curve graphic in that working chunk for publication: assign intentional hex and grayscale colors paired with \"-\", \"--\", \":\", and \"-.\" line styles, set exact [0, 4*pi] horizontal bounds and [-1.85, 1.85] vertical bounds via ax.set(), mark pi-multiple x-ticks (0, pi, 2pi, 3pi, 4pi), and add a Title-Case title, a takeaway subtitle stating the sqrt(2) = 1.41 quadrature amplitude and antiphase cancellation, human-readable axis labels, a Source: caption, a light grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the plot. Give each line its own color and dash style, end the x-axis exactly at 0 and 4π, and put ticks at multiples of π. Add a title, a subtitle with the takeaway, axis labels, a caption, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -601,17 +601,17 @@ plt.show()
 
 ###
 
-Setting `xlim=(0, 4 * np.pi)` eliminates **Matplotlib**'s default `5%` horizontal whitespace so the waves start and end cleanly on the `0` and `4π` tick marks, while `ylim=(-1.85, 1.85)` leaves headroom above `1.41` for the two-column legend.
+Setting the x-limits to 0 and 4π removes **Matplotlib**'s default padding, so the waves start and end on the tick marks.
 
 ### Exercise 11
 
-Look at your finished sinusoidal phase graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
 #| label: line-colors-styles-and-axis-limits-11
 #| echo: false
 learnr2::question(
-  "Look at your finished sinusoidal phase graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -622,11 +622,11 @@ learnr2::question(
 
 ###
 
-This multi-line chart plots wave amplitude on the vertical axis against phase angle from `0` to `4π` radians on the horizontal axis for three unit-amplitude sine waves and a quadrature superposition curve. Adding `sin(x)` and `sin(x - π/2)` produces a shifted sinusoid with peak amplitude `1.41`, whereas `sin(x - π)` mirrors `sin(x)` with opposite sign so their sum is zero everywhere.
+It shows three sine waves, and the sum of two of them, from 0 to 4π. Adding sin(x) and sin(x - π/2) gives a wave that peaks at 1.41. The wave sin(x - π) is the mirror image of sin(x), so the two cancel.
 
 ###
 
-Redundant encoding with both color and dash style ensures each of the four curves stays distinguishable even without color vision.
+Each line has both its own color and its own dash style, so a reader can tell the lines apart even without color.
 
 ### Exercise 12
 
@@ -660,11 +660,11 @@ simple-line-plots $ git log --oneline -3
 
 ###
 
-Saving a clean commit after finishing Topic 1 isolates your synthetic **NumPy** wave graphic before you add real commuter traffic data.
+In Matplotlib, the *figure* (an instance of the class `plt.Figure`) can be thought of as a single container that contains all the objects representing axes, graphics, text, and labels.
 
 ## Fremont Bridge monthly sidewalk crossings
 
-Line plots shine on empirical time series, where styling two trajectories on shared axes exposes seasonal cycles and structural regime shifts. This section cleans Seattle's automated bicycle counter log from the Fremont Bridge, resamples monthly East and West sidewalk crossings from `2012` through `2021`, and pinpoints when West sidewalk bicycle traffic overtook East sidewalk traffic.
+Line plots suit time series. This section cleans the hourly bicycle counts from Seattle's Fremont Bridge and finds when the West sidewalk overtook the East.
 
 ### Exercise 1
 
@@ -691,11 +691,11 @@ FremontBridge.csv.gz
 
 ###
 
-Calling `pd.read_csv()` in **pandas** decompresses `.csv.gz` files directly in memory, keeping the `977` KB hourly counter log compact on disk.
+**pandas** reads a `.csv.gz` file directly, so the 977 KB hourly log can stay compressed on disk.
 
 ### Exercise 2
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that reads `data/FremontBridge.csv.gz`, parses `Date` using `format="%m/%d/%Y %I:%M:%S %p"`, and displays a one-row DataFrame with total row count, unique hourly timestamp count, duplicate timestamp count, earliest date, and latest date. Render.
+Start a new Python chunk at the bottom of `work.qmd` that reads `data/FremontBridge.csv.gz` and parses `Date` as a date and time. Show the number of rows, the number of distinct hours, the number of repeated hours, and the first and last dates. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -703,7 +703,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: fremont-bridge-monthly-sidewalk-crossings-2
 #| echo: false
 learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that reads data/FremontBridge.csv.gz, parses Date using format=\"%m/%d/%Y %I:%M:%S %p\", and displays a one-row DataFrame with total row count, unique hourly timestamp count, duplicate timestamp count, earliest date, and latest date. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new Python chunk at the bottom of work.qmd that reads data/FremontBridge.csv.gz and parses Date as a date and time. Show the number of rows, the number of distinct hours, the number of repeated hours, and the first and last dates. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -727,11 +727,11 @@ pd.DataFrame({
 
 ###
 
-Look closely at those counts: `FremontBridge.csv.gz` contains `147,278` rows across `81,024` unique hours from `2012-10-03` to `2021-12-31`, which means `66,254` hourly timestamps appear twice in Seattle's portal export!
+The file has 147,278 rows but only 81,024 distinct hours, so 66,254 hours appear twice.
 
 ### Exercise 3
 
-Check how much those `66,254` duplicate rows distort multi-year trends if left uncleaned. Replace the code in that second chunk to compare combined East + West sidewalk totals in `2019` and `2021` (plus the percentage change from `2019` to `2021`, rounded to `1` decimal place) before and after deduplicating on the `Date` timestamp. Render.
+Compare the total East plus West crossings in 2019 and 2021, and the percent change between them, before and after removing the repeated hours. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -739,7 +739,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: fremont-bridge-monthly-sidewalk-crossings-3
 #| echo: false
 learnr2::question(
-  "Check how much those 66,254 duplicate rows distort multi-year trends if left uncleaned. Replace the code in that second chunk to compare combined East + West sidewalk totals in 2019 and 2021 (plus the percentage change from 2019 to 2021, rounded to 1 decimal place) before and after deduplicating on the Date timestamp. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Compare the total East plus West crossings in 2019 and 2021, and the percent change between them, before and after removing the repeated hours. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -770,11 +770,11 @@ pd.DataFrame({
 
 ###
 
-Because Seattle's export duplicated hours through April `2020` but not `2021`, raw `2019` volume (`2,374,292`) is double the true `1,187,146` crossings, exaggerating the `2019`-to-`2021` pandemic drop from `-39.9%` to a false `-69.9%`! Auditing timestamp uniqueness prevents silent double-counting before any line plot is drawn.
+The repeated hours run only through April 2020, so they double the 2019 total. Left in, they turn a real 39.9% drop from 2019 to 2021 into a false 69.9% drop.
 
 ### Exercise 4
 
-Replace the code in that chunk to deduplicate on `Date`, sort chronologically, set `Date` as the index, rename the sidewalk columns to `East` and `West`, resample by month-end (`"ME"`) summing crossings across all `111` months, and print the shape alongside the first five and last five rows. Render.
+Remove the repeated hours, set `Date` as the index, and rename the sidewalk columns `East` and `West`, as `bridge`. Total `bridge` by month, as `monthly`, and print its shape and its first and last five rows. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -782,7 +782,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: fremont-bridge-monthly-sidewalk-crossings-4
 #| echo: false
 learnr2::question(
-  "Replace the code in that chunk to deduplicate on Date, sort chronologically, set Date as the index, rename the sidewalk columns to East and West, resample by month-end (\"ME\") summing crossings across all 111 months, and print the shape alongside the first five and last five rows. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Remove the repeated hours, set Date as the index, and rename the sidewalk columns East and West, as bridge. Total bridge by month, as monthly, and print its shape and its first and last five rows. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -811,11 +811,11 @@ pd.concat([monthly.head(5), monthly.tail(5)])
 
 ###
 
-Look at the reversal between the top and bottom rows: in October `2012`, `East` (`33,764`) exceeded `West` (`31,931`), whereas by August `2021`, `West` (`51,399`) led `East` (`34,955`) by `16,444` crossings.
+In October 2012, `East` carried more riders than `West`. By August 2021, `West` led by 16,444 crossings.
 
 ### Exercise 5
 
-Aggregate the deduplicated series by calendar year (`"YE"`) across the `9` complete years from `2013` through `2021`, displaying `year`, `East`, `West`, `West_minus_East`, and `West_share_pct` rounded to `1` decimal place. Render.
+Total `East` and `West` for each full year from 2013 through 2021, with the difference between them and the `West` share of crossings. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -823,7 +823,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: fremont-bridge-monthly-sidewalk-crossings-5
 #| echo: false
 learnr2::question(
-  "Aggregate the deduplicated series by calendar year (\"YE\") across the 9 complete years from 2013 through 2021, displaying year, East, West, West_minus_East, and West_share_pct rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Total East and West for each full year from 2013 through 2021, with the difference between them and the West share of crossings. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -857,44 +857,19 @@ pd.DataFrame({
 
 ###
 
-East carried the majority of riders from `2013` through `2015`, then West overtook East in `2016` (`514,166` vs `468,304`, or `52.3%` of crossings) and widened its share to `62.1%` (`737,292` vs `449,854`) in `2019`.
+East carried more riders from 2013 through 2015. West overtook it in 2016 and reached 62.1% of crossings in 2019.
 
 ### Exercise 6
 
-Look at the nine-year sidewalk summary table on your rendered page. Describe what this table shows.
+From `monthly`, find the first month `West` beat `East`, the last month `East` led, the start of `West`'s unbroken lead, and each sidewalk's busiest month. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
 #| label: fremont-bridge-monthly-sidewalk-crossings-6
 #| echo: false
 learnr2::question(
-  "Look at the nine-year sidewalk summary table on your rendered page. Describe what this table shows.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-This table reports annual bicycle crossings on the East and West sidewalks of Seattle's Fremont Bridge for each full calendar year from `2013` through `2021`. East led from `2013` to `2015`, after which West overtook East in `2016` at `52.3%` of total traffic, peaked at `737,292` crossings (`62.1%`) in `2019`, and stayed near `58%` to `59%` during the `2020` and `2021` remote-work downturn.
-
-###
-
-Excluding partial `2012` (`3` autumn months) keeps annual totals comparable on an equal `12`-month footing.
-
-### Exercise 7
-
-Pinpoint the exact monthly crossover milestones in `monthly`. Replace the code in the working chunk to print a five-row DataFrame identifying the very first month `West > East`, the final month `East >= West`, the first month of West's uninterrupted streak through `2021-12`, and each sidewalk's all-time peak month. Render.
-
-In the R Terminal, run `show_file("work.qmd")`. CP/CR.
-
-```{r}
-#| label: fremont-bridge-monthly-sidewalk-crossings-7
-#| echo: false
-learnr2::question(
-  "Pinpoint the exact monthly crossover milestones in monthly. Replace the code in the working chunk to print a five-row DataFrame identifying the very first month West > East, the final month East >= West, the first month of West's uninterrupted streak through 2021-12, and each sidewalk's all-time peak month. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "From monthly, find the first month West beat East, the last month East led, the start of West's unbroken lead, and each sidewalk's busiest month. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -903,7 +878,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: fremont-bridge-monthly-sidewalk-crossings-7-answer
+#| label: fremont-bridge-monthly-sidewalk-crossings-6-answer
 #| echo: true
 bridge = (
     pd.read_csv("data/FremontBridge.csv.gz")
@@ -935,19 +910,19 @@ pd.DataFrame([
 
 ###
 
-West edged past East by just `10` trips in `2014-08` (`56,250` vs `56,240`), traded the seasonal lead until `2016-04`, and then led in all `68` consecutive months from `2016-05` (`57,564` vs `56,595`) through `2021-12`, peaking at `89,974` crossings in `2019-08`.
+West first edged ahead by just 10 trips in 2014-08. From 2016-05 on, it led for 68 months in a row.
 
-### Exercise 8
+### Exercise 7
 
-Check what commuter hours drove that permanent `2016` shift. Replace the code in the working chunk to filter `bridge` to weekdays (`dayofweek < 5`) and compare mean hourly crossings at `08:00` and `17:00` between `2013`–`2015` (pre-crossover) and `2017`–`2019` (post-crossover), rounded to `1` decimal place. Render.
+Using `bridge`, compare the average weekday crossings at 08:00 and 17:00 on each sidewalk, in 2013 to 2015 against 2017 to 2019. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: fremont-bridge-monthly-sidewalk-crossings-8
+#| label: fremont-bridge-monthly-sidewalk-crossings-7
 #| echo: false
 learnr2::question(
-  "Check what commuter hours drove that permanent 2016 shift. Replace the code in the working chunk to filter bridge to weekdays (dayofweek < 5) and compare mean hourly crossings at 08:00 and 17:00 between 2013-2015 (pre-crossover) and 2017-2019 (post-crossover), rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Using bridge, compare the average weekday crossings at 08:00 and 17:00 on each sidewalk, in 2013 to 2015 against 2017 to 2019. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -956,7 +931,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: fremont-bridge-monthly-sidewalk-crossings-8-answer
+#| label: fremont-bridge-monthly-sidewalk-crossings-7-answer
 #| echo: true
 bridge = (
     pd.read_csv("data/FremontBridge.csv.gz")
@@ -987,19 +962,19 @@ pd.DataFrame([
 
 ###
 
-Morning `08:00` weekday volume on the West sidewalk more than doubled from `121.2` to `245.0` riders per hour while evening `17:00` volume surged from `331.1` to `425.0` riders per hour, whereas East sidewalk rush-hour averages declined in both periods.
+On the West sidewalk, the 08:00 weekday average more than doubled, from 121.2 to 245.0 riders an hour. East sidewalk rush hours fell in both periods.
 
-### Exercise 9
+### Exercise 8
 
-Replace the code in that second working chunk to draw a rough dual-line time-series plot of monthly `West` and `East` sidewalk crossings across all `111` months from October `2012` through December `2021` with a legend. Render.
+Draw a rough line plot of monthly `West` and `East` crossings from October 2012 through December 2021, with a legend. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: fremont-bridge-monthly-sidewalk-crossings-9
+#| label: fremont-bridge-monthly-sidewalk-crossings-8
 #| echo: false
 learnr2::question(
-  "Replace the code in that second working chunk to draw a rough dual-line time-series plot of monthly West and East sidewalk crossings across all 111 months from October 2012 through December 2021 with a legend. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Draw a rough line plot of monthly West and East crossings from October 2012 through December 2021, with a legend. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1010,7 +985,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: fremont-bridge-monthly-sidewalk-crossings-9-answer
+#| label: fremont-bridge-monthly-sidewalk-crossings-8-answer
 #| echo: true
 #| fig-alt: "Rough dual-line monthly time-series plot of Fremont Bridge West and East sidewalk bicycle crossings from October 2012 to December 2021, showing strong summer peaks and West overtaking East from 2016 onward."
 bridge = (
@@ -1035,19 +1010,19 @@ plt.show()
 
 ###
 
-Even in the unstyled plot, two patterns jump out immediately: annual summer peaks rise three to four times higher than winter troughs, and the two curves separate sharply from `2016` through `2019` before plunging together in spring `2020`.
+Summer peaks are three to four times higher than winter lows. The two lines pull apart from 2016 through 2019, then fall together in spring 2020.
 
-### Exercise 10
+### Exercise 9
 
-Polish the Fremont Bridge monthly graphic in that working chunk for publication: plot crossings in thousands (`monthly / 1000`) using a solid dark-blue curve (`"#1f4e79"`) for `West Sidewalk` and a dashed burnt-orange curve (`"#d95f02"`) for `East Sidewalk`, add a vertical dotted reference line at `2016-05-31` marking the start of West's `68`-month lead, set tight date limits and `ylim=(0, 96)` via `ax.set()`, and supply a Title-Case title, a takeaway subtitle, human-readable axis labels with units, a `Source:` caption noting deduplication of `81,024` hourly records, a subtle grid, and hidden top and right spines. Render.
+Finish the plot. Show crossings in thousands, give each sidewalk its own color and dash, start the y-axis at 0, and add a dotted line at May 2016, when `West` took the lead for good. Add a title, a subtitle with the takeaway, axis labels, a caption, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: fremont-bridge-monthly-sidewalk-crossings-10
+#| label: fremont-bridge-monthly-sidewalk-crossings-9
 #| echo: false
 learnr2::question(
-  "Polish the Fremont Bridge monthly graphic in that working chunk for publication: plot crossings in thousands (monthly / 1000) using a solid dark-blue curve (\"#1f4e79\") for West Sidewalk and a dashed burnt-orange curve (\"#d95f02\") for East Sidewalk, add a vertical dotted reference line at 2016-05-31 marking the start of West's 68-month lead, set tight date limits and ylim=(0, 96) via ax.set(), and supply a Title-Case title, a takeaway subtitle, human-readable axis labels with units, a Source: caption noting deduplication of 81,024 hourly records, a subtle grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the plot. Show crossings in thousands, give each sidewalk its own color and dash, start the y-axis at 0, and add a dotted line at May 2016, when West took the lead for good. Add a title, a subtitle with the takeaway, axis labels, a caption, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1058,7 +1033,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: fremont-bridge-monthly-sidewalk-crossings-10-answer
+#| label: fremont-bridge-monthly-sidewalk-crossings-9-answer
 #| echo: true
 #| fig-alt: "Polished dual-line time-series chart of monthly bicycle crossings in thousands on Seattle's Fremont Bridge East and West sidewalks from October 2012 through December 2021, highlighting May 2016 when West permanently overtook East and climbed to nearly 90 thousand monthly crossings in August 2019."
 bridge = (
@@ -1102,17 +1077,17 @@ plt.show()
 
 ###
 
-Scaling monthly totals by `1,000` replaces cramped five-digit tick labels (`80000`) with clean two-digit numbers (`80`), and anchoring `ylim` at `0` preserves true proportional ratios between winter lows (`10.7k`–`24.0k`) and summer peaks (`90.0k`).
+Showing crossings in thousands turns tick labels like 80000 into 80. Starting the y-axis at 0 keeps the gap between winter lows and summer peaks true to scale.
 
-### Exercise 11
+### Exercise 10
 
-Look at your finished Fremont Bridge monthly crossing graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
-#| label: fremont-bridge-monthly-sidewalk-crossings-11
+#| label: fremont-bridge-monthly-sidewalk-crossings-10
 #| echo: false
 learnr2::question(
-  "Look at your finished Fremont Bridge monthly crossing graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -1123,17 +1098,17 @@ learnr2::question(
 
 ###
 
-This dual-line time-series chart plots monthly bicycle crossings in thousands on the vertical axis from October `2012` through December `2021` on the horizontal axis for the Fremont Bridge's West and East sidewalks. Both sidewalks follow strong summer-high, winter-low seasonal cycles, with West permanently overtaking East in May `2016`, climbing to `90.0` thousand trips in August `2019`, and staying above East even after overall ridership fell during `2020` and `2021`.
+It shows monthly bicycle crossings, in thousands, on the West and East sidewalks of the Fremont Bridge from 2012 to 2021. Both rise each summer and fall each winter. West took the lead for good in May 2016 and peaked at 90.0 thousand trips in August 2019.
 
 ###
 
-Comparing paired time series on a zero-anchored vertical axis separates shared macro shocks like the `2020` remote-work shift from persistent route-choice divergences between the two sidewalks.
+Two series on one axis that starts at 0 separate a shared shock, like the 2020 drop, from a lasting difference between the two sidewalks.
 
 ## Summary
 
-This tutorial covered [Simple Line Plots](https://jakevdp.github.io/PythonDataScienceHandbook/04.01-simple-line-plots.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **Matplotlib** organizes `Figure` and `Axes` containers for curves sampled in **NumPy**, how color formats, line styles, axis limits, aspect ratios, and `ax.set()` control multi-curve plots, and how monthly **pandas** time series show when West sidewalk bicycle commuters overtook the East sidewalk on Seattle's Fremont Bridge.
+This tutorial covered [Simple Line Plots](https://jakevdp.github.io/PythonDataScienceHandbook/04.01-simple-line-plots.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **Matplotlib** draws lines on a figure and axes, how to set the colors, styles, and limits of curves built with **NumPy**, and how a monthly time series in **pandas** shows when bicycle riders on Seattle's Fremont Bridge switched sidewalks.
 
-For further reading, see the [Matplotlib `Axes.plot` API Reference](https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.plot.html) for the complete list of `Line2D` styling properties and the [Matplotlib Specifying Colors Guide](https://matplotlib.org/stable/users/explain/colors/colors.html) for named palettes, hex formats, and color-blind-safe cycles.
+For more, see the [Matplotlib `Axes.plot` API Reference](https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.plot.html) and the [Matplotlib Specifying Colors Guide](https://matplotlib.org/stable/users/explain/colors/colors.html).
 
 Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
 

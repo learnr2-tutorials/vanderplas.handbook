@@ -40,7 +40,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [Keyboard Shortcuts in the IPython Shell](https://jakevdp.github.io/PythonDataScienceHandbook/01.02-shell-keyboard-shortcuts.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[IPython](https://ipython.readthedocs.io/en/stable/)** uses GNU Readline keybindings for cursor navigation, line editing, and command-history search, and how **[NumPy](https://numpy.org/doc/stable/)**, **[pandas](https://pandas.pydata.org/docs/)**, and **[Matplotlib](https://matplotlib.org/stable/)** quantify keystroke savings and compare penguin body mass across Antarctic islands. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+This tutorial covers [Keyboard Shortcuts in the IPython Shell](https://jakevdp.github.io/PythonDataScienceHandbook/01.02-shell-keyboard-shortcuts.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn the **[IPython](https://ipython.readthedocs.io/en/stable/)** shortcuts for moving the cursor, editing a line, and searching command history, and use **[NumPy](https://numpy.org/doc/stable/)**, **[pandas](https://pandas.pydata.org/docs/)**, and **[Matplotlib](https://matplotlib.org/stable/)** to count the keystrokes they save and to compare penguin body mass. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -80,7 +80,7 @@ work_files
 
 ###
 
-If you spend any amount of time on a computer, you've probably found a use for keyboard shortcuts in your workflow. Keeping `work_files` out of Git prevents Quarto's generated HTML assets from cluttering your repository history.
+If you spend any amount of time on a computer, you've probably found a use for keyboard shortcuts in your workflow.
 
 ### Exercise 2
 
@@ -110,7 +110,7 @@ import matplotlib.pyplot as plt
 
 ###
 
-Importing **NumPy**, **pandas**, and **Matplotlib** at the top of `work.qmd` makes array math, tabular summaries, and plotting available in every chunk below.
+**NumPy** handles the keystroke arithmetic, **pandas** holds the tables, and **Matplotlib** draws the plots.
 
 ### Exercise 3
 
@@ -180,11 +180,11 @@ Notice from the docstring that `str.startswith()` accepts a tuple of candidate p
 
 ## Quantifying shell keyboard shortcuts
 
-Terminal shells such as **IPython**, Bash, and Zsh share Emacs-inspired GNU Readline keybindings that jump to line boundaries, slice buffers, and search prior commands without lifting your fingers to the arrow cluster. This section models the chapter's `16` shortcut entries as a **pandas** DataFrame, uncovers an overloaded key chord, and plots how keystroke counts scale with command length.
+Shells such as **IPython**, Bash, and Zsh share the same shortcuts for moving the cursor, cutting text, and searching past commands. This section counts the keystrokes those shortcuts save.
 
 ### Exercise 1
 
-Add a new Python code chunk to `work.qmd` that builds a `16`-row **pandas** DataFrame cataloging every shortcut in the chapter across its four groups, along with a `scope` column (`"Line"`, `"Char"`, `"History"`, or `"Session"`), and prints its shape and row counts per category. Include the `4` `"Navigation"` chords (`Ctrl-a`, `Ctrl-e`, `Ctrl-b`, `Ctrl-f`), `6` `"Text entry"` keys (`Backspace`, `Ctrl-d`, `Ctrl-k`, `Ctrl-u`, `Ctrl-y`, `Ctrl-t`), `3` `"History"` chords (`Ctrl-p`, `Ctrl-n`, `Ctrl-r`), and `3` `"Miscellaneous"` chords (`Ctrl-l`, `Ctrl-c`, `Ctrl-d`). Render.
+Add a new Python chunk that builds a **pandas** table of the chapter's 16 shortcuts, with the group of each, and counts the rows in each group. The groups are Navigation (`Ctrl-a`, `Ctrl-e`, `Ctrl-b`, `Ctrl-f`), Text entry (`Backspace`, `Ctrl-d`, `Ctrl-k`, `Ctrl-u`, `Ctrl-y`, `Ctrl-t`), History (`Ctrl-p`, `Ctrl-n`, `Ctrl-r`), and Miscellaneous (`Ctrl-l`, `Ctrl-c`, `Ctrl-d`). Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -194,7 +194,7 @@ CP/CR.
 #| label: quantifying-shell-keyboard-shortcuts-1
 #| echo: false
 learnr2::question(
-  "Add a new Python code chunk to work.qmd that builds a 16-row pandas DataFrame cataloging every shortcut in the chapter across its four groups, along with a scope column (\"Line\", \"Char\", \"History\", or \"Session\"), and prints its shape and row counts per category. Include the 4 \"Navigation\" chords (Ctrl-a, Ctrl-e, Ctrl-b, Ctrl-f), 6 \"Text entry\" keys (Backspace, Ctrl-d, Ctrl-k, Ctrl-u, Ctrl-y, Ctrl-t), 3 \"History\" chords (Ctrl-p, Ctrl-n, Ctrl-r), and 3 \"Miscellaneous\" chords (Ctrl-l, Ctrl-c, Ctrl-d). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a new Python chunk that builds a pandas table of the chapter's 16 shortcuts, with the group of each, and counts the rows in each group. The groups are Navigation (Ctrl-a, Ctrl-e, Ctrl-b, Ctrl-f), Text entry (Backspace, Ctrl-d, Ctrl-k, Ctrl-u, Ctrl-y, Ctrl-t), History (Ctrl-p, Ctrl-n, Ctrl-r), and Miscellaneous (Ctrl-l, Ctrl-c, Ctrl-d). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -229,11 +229,11 @@ shortcuts["category"].value_counts().rename_axis("category").reset_index(name="c
 
 ###
 
-Text-entry bindings form the largest group (`6` of `16` rows), ahead of `4` cursor-navigation chords, `3` history-navigation bindings, and `3` session-level controls.
+I'll group these shortcuts into a few categories: *navigation shortcuts*, *text entry shortcuts*, *command history shortcuts*, and *miscellaneous shortcuts*. Text entry is the largest group, with 6 of the 16.
 
 ### Exercise 2
 
-Check whether all `16` rows in that catalog correspond to distinct key chords. Replace the code in the working chunk to print the total row count alongside the count of unique `shortcut` strings, and display every row whose `shortcut` value appears more than once. Render.
+Replace the code so that it checks whether the 16 rows are 16 different shortcuts, and shows any shortcut that appears more than once. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -243,7 +243,7 @@ CP/CR.
 #| label: quantifying-shell-keyboard-shortcuts-2
 #| echo: false
 learnr2::question(
-  "Check whether all 16 rows in that catalog correspond to distinct key chords. Replace the code in the working chunk to print the total row count alongside the count of unique shortcut strings, and display every row whose shortcut value appears more than once. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it checks whether the 16 rows are 16 different shortcuts, and shows any shortcut that appears more than once. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -278,11 +278,11 @@ shortcuts[shortcuts["shortcut"].duplicated(keep=False)]
 
 ###
 
-Only `15` distinct chords appear across the `16` rows because `Ctrl-d` is overloaded by context. On a non-empty prompt buffer `Ctrl-d` deletes the character under the cursor, whereas on an empty line it sends ASCII end-of-file (`EOF`) and closes **IPython**.
+`Ctrl-d` appears twice because it does two jobs. On a line with text it deletes the next character, and on an empty line it exits **IPython**.
 
 ### Exercise 3
 
-Now count how many keystrokes whole-line navigation and cutting save at a fixed cursor position. Replace the code in the working chunk to analyze a `60`-character command with the cursor at column `42` (`18` characters before the end), comparing single-chord equivalents (`Ctrl-a`, `Ctrl-e`, `Ctrl-u`, and `Ctrl-k`) against single-character `Left`, `Right`, and `Backspace` presses (where clearing from column `42` to column `60` without `Ctrl-k` or `Delete` takes `18` `Right` steps plus `18` `Backspace` presses), printing a four-row comparison DataFrame. Render.
+Replace the code so that it counts keystrokes on a 60-character command with the cursor at column 42. Compare single key presses with `Ctrl-a`, `Ctrl-e`, `Ctrl-u`, and `Ctrl-k` for jumping to the start or end and for cutting to the start or end. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -292,7 +292,7 @@ CP/CR.
 #| label: quantifying-shell-keyboard-shortcuts-3
 #| echo: false
 learnr2::question(
-  "Now count how many keystrokes whole-line navigation and cutting save at a fixed cursor position. Replace the code in the working chunk to analyze a 60-character command with the cursor at column 42 (18 characters before the end), comparing single-chord equivalents (Ctrl-a, Ctrl-e, Ctrl-u, and Ctrl-k) against single-character Left, Right, and Backspace presses (where clearing from column 42 to column 60 without Ctrl-k or Delete takes 18 Right steps plus 18 Backspace presses), printing a four-row comparison DataFrame. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it counts keystrokes on a 60-character command with the cursor at column 42. Compare single key presses with Ctrl-a, Ctrl-e, Ctrl-u, and Ctrl-k for jumping to the start or end and for cutting to the start or end. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -321,11 +321,11 @@ pd.DataFrame({
 
 ###
 
-While everyone is familiar with using the Backspace key to delete the previous character, reaching for the key often requires some minor finger gymnastics, and it only deletes a single character at a time. At column `42` of a `60`-character command, `Ctrl-u` replaces `42` `Backspace` presses with `1` chord (`41` keystrokes saved), while `Ctrl-k` saves `35` keystrokes on the `18`-character tail.
+While everyone is familiar with using the Backspace key to delete the previous character, reaching for the key often requires some minor finger gymnastics, and it only deletes a single character at a time. Here `Ctrl-u` saves 41 keystrokes.
 
 ### Exercise 4
 
-Readline also stores text removed by `Ctrl-u` or `Ctrl-k` in an internal kill-ring buffer so `Ctrl-y` can paste ("yank") it, and `Ctrl-t` swaps the two preceding characters in place. Replace the code in the working chunk to compare manual editing against readline chords for two edits: fixing an adjacent transposition (`import nmupy` when the cursor sits right after `mu`, `4` manual keys vs `1` `Ctrl-t` chord) and duplicating a `35`-character expression twice on one line (`35` retyped keys vs `3` chords: `Ctrl-u` followed by two `Ctrl-y` yanks). Render.
+Replace the code so that it compares two edits by hand and with shortcuts: fixing `import nmupy` with `Ctrl-t` (4 keys by hand), and cutting a 35-character expression with `Ctrl-u`, then pasting it twice with `Ctrl-y` (35 keys by hand). Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -335,7 +335,7 @@ CP/CR.
 #| label: quantifying-shell-keyboard-shortcuts-4
 #| echo: false
 learnr2::question(
-  "Readline also stores text removed by Ctrl-u or Ctrl-k in an internal kill-ring buffer so Ctrl-y can paste (\"yank\") it, and Ctrl-t swaps the two preceding characters in place. Replace the code in the working chunk to compare manual editing against readline chords for two edits: fixing an adjacent transposition (import nmupy when the cursor sits right after mu, 4 manual keys vs 1 Ctrl-t chord) and duplicating a 35-character expression twice on one line (35 retyped keys vs 3 chords: Ctrl-u followed by two Ctrl-y yanks). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it compares two edits by hand and with shortcuts: fixing import nmupy with Ctrl-t (4 keys by hand), and cutting a 35-character expression with Ctrl-u, then pasting it twice with Ctrl-y (35 keys by hand). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -360,11 +360,11 @@ pd.DataFrame({
 
 ###
 
-You'll know these have become second-nature if you find yourself using a combination of Ctrl-b and Ctrl-d instead of reaching for Backspace to delete the previous character! Readline's kill ring is separate from your operating system clipboard, so cutting and yanking `35` characters with `Ctrl-u` and `Ctrl-y` saves `32` keystrokes without overwriting anything you copied in another window.
+`Ctrl-u` and `Ctrl-k` put the text they cut in a kill ring, and `Ctrl-y` pastes it back. The kill ring is separate from your system clipboard, so cutting text does not overwrite anything you copied elsewhere.
 
 ### Exercise 5
 
-Simulate command-history lookup on a `25`-command **IPython** session where an early cleaning line (`clean = penguins.dropna(subset=["body_mass_g"])`) sits `22` commands back, followed later by `10` newer inspection commands that also start with `clean`. Replace the code in the working chunk to build such a `25`-string command list and print a three-row DataFrame comparing total keystrokes (including `Return`) to recall that `dropna` line via: (1) stepping backward with `Up`, (2) typing `"clean"` and pressing `Ctrl-p` through every matching `"clean"` prefix, and (3) pressing `Ctrl-r` and typing `"dropna"` for reverse substring search. Render.
+Replace the code so that it simulates a 25-command history in which `clean = penguins.dropna(subset=["body_mass_g"])` sits 22 commands back and 10 newer commands also start with `clean`. Count the keystrokes to recall that line with the up arrow, with `clean` plus `Ctrl-p`, and with `Ctrl-r` plus `dropna`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -374,7 +374,7 @@ CP/CR.
 #| label: quantifying-shell-keyboard-shortcuts-5
 #| echo: false
 learnr2::question(
-  "Simulate command-history lookup on a 25-command IPython session where an early cleaning line (clean = penguins.dropna(subset=[\"body_mass_g\"])) sits 22 commands back, followed later by 10 newer inspection commands that also start with clean. Replace the code in the working chunk to build such a 25-string command list and print a three-row DataFrame comparing total keystrokes (including Return) to recall that dropna line via: (1) stepping backward with Up, (2) typing \"clean\" and pressing Ctrl-p through every matching \"clean\" prefix, and (3) pressing Ctrl-r and typing \"dropna\" for reverse substring search. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it simulates a 25-command history in which clean = penguins.dropna(subset=[\"body_mass_g\"]) sits 22 commands back and 10 newer commands also start with clean. Count the keystrokes to recall that line with the up arrow, with clean plus Ctrl-p, and with Ctrl-r plus dropna. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -411,17 +411,17 @@ pd.DataFrame({
 
 ###
 
-Perhaps the most impactful shortcuts discussed here are the ones IPython provides for navigating the command history. When `10` newer lines share the `"clean"` prefix, `"clean"` plus `Ctrl-p` still needs `17` keystrokes (`5` typed letters, `11` `Ctrl-p` steps, and `Return`), whereas `Ctrl-r` plus `"dropna"` isolates the interior substring in `8` total keystrokes versus `23` with `Up`.
+Note that you can use Ctrl-p/Ctrl-n or the up/down arrow keys to search through your history in a similar way, but only by matching characters at the beginning of the line. `Ctrl-r` finds `dropna` in the middle of the line, so it needs only 8 keystrokes.
 
 ### Exercise 6
 
-In your own words, explain the difference between searching **IPython** command history with `Ctrl-p` after typing a few characters and searching with `Ctrl-r`.
+In your own words, what is the difference between searching command history with `Ctrl-p` and with `Ctrl-r`?
 
 ```{r}
 #| label: quantifying-shell-keyboard-shortcuts-6
 #| echo: false
 learnr2::question(
-  "In your own words, explain the difference between searching IPython command history with Ctrl-p after typing a few characters and searching with Ctrl-r.",
+  "In your own words, what is the difference between searching command history with Ctrl-p and with Ctrl-r?",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -432,15 +432,15 @@ learnr2::question(
 
 ###
 
-Typing characters and pressing `Ctrl-p` only matches previous commands that begin with that exact prefix at the start of the line. Pressing `Ctrl-r` opens a reverse search that matches your typed substring anywhere inside a past command, even in the middle of an expression.
+`Ctrl-p` finds only past commands that begin with the characters you typed. `Ctrl-r` finds past commands that contain the typed characters anywhere in the line.
 
 ###
 
-Note that you can use Ctrl-p/Ctrl-n or the up/down arrow keys to search through your history in a similar way, but only by matching characters at the beginning of the line. Because **IPython** records past inputs in a persistent local database across terminal restarts, both prefix matching and `Ctrl-r` substring search can retrieve code from earlier sessions.
+Perhaps the most impactful shortcuts discussed here are the ones IPython provides for navigating the command history. This command history goes beyond your current IPython session: your entire command history is stored in a SQLite database in your IPython profile directory.
 
 ### Exercise 7
 
-Generalize the keystroke calculation across command lengths. Replace the code in the working chunk to evaluate command lengths `L` of `10`, `20`, `40`, `60`, `80`, and `100` characters, assuming the cursor is equally likely to start anywhere along the command (mean column `0.5 * L`), and print a six-row DataFrame comparing expected manual `Left` presses (`0.5 * L`) against `Ctrl-a` (`1.0` chord) for jumping to column `0`, and expected manual `Right + Backspace` presses (`1.5 * L`) against `Ctrl-a` plus `Ctrl-k` (`2.0` chords) for clearing the whole line. Render.
+Replace the code so that, for commands of 10, 20, 40, 60, 80, and 100 characters, it gives the expected keystrokes to jump to the start and to clear the line, by hand and with shortcuts. Assume the cursor is equally likely to be anywhere on the line. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -450,7 +450,7 @@ CP/CR.
 #| label: quantifying-shell-keyboard-shortcuts-7
 #| echo: false
 learnr2::question(
-  "Generalize the keystroke calculation across command lengths. Replace the code in the working chunk to evaluate command lengths L of 10, 20, 40, 60, 80, and 100 characters, assuming the cursor is equally likely to start anywhere along the command (mean column 0.5 * L), and print a six-row DataFrame comparing expected manual Left presses (0.5 * L) against Ctrl-a (1.0 chord) for jumping to column 0, and expected manual Right + Backspace presses (1.5 * L) against Ctrl-a plus Ctrl-k (2.0 chords) for clearing the whole line. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that, for commands of 10, 20, 40, 60, 80, and 100 characters, it gives the expected keystrokes to jump to the start and to clear the line, by hand and with shortcuts. Assume the cursor is equally likely to be anywhere on the line. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -473,11 +473,11 @@ pd.DataFrame({
 
 ###
 
-Character-by-character arrow and `Backspace` counts grow linearly with line length `L`—reaching `50.0` keys to reach column `0` and `150.0` keys to clear a `100`-character pipeline—while readline chords stay constant at `1.0` and `2.0` keystrokes regardless of `L`.
+By hand, the keystrokes grow with the length of the line, up to 150 to clear a 100-character command. The shortcuts take 1 or 2 keystrokes at any length.
 
 ### Exercise 8
 
-Aggregate those per-action savings over an active interactive session on `60`-character commands. Replace the code in the working chunk to compute keystrokes saved across `200` start-of-line jumps (`30` manual keys vs `1` chord), `80` full-line clears (`90` manual keys vs `2` chords), and `120` history recalls `22` commands back (`23` `Up` + `Return` keys vs `8` `Ctrl-r` keys), printing the task breakdown DataFrame and the session total. Render.
+Replace the code so that it totals the keystrokes saved in a session of 60-character commands: 200 jumps to the start, 80 line clears, and 120 recalls of a command 22 lines back. Use the counts per task from the previous exercises. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -487,7 +487,7 @@ CP/CR.
 #| label: quantifying-shell-keyboard-shortcuts-8
 #| echo: false
 learnr2::question(
-  "Aggregate those per-action savings over an active interactive session on 60-character commands. Replace the code in the working chunk to compute keystrokes saved across 200 start-of-line jumps (30 manual keys vs 1 chord), 80 full-line clears (90 manual keys vs 2 chords), and 120 history recalls 22 commands back (23 Up + Return keys vs 8 Ctrl-r keys), printing the task breakdown DataFrame and the session total. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it totals the keystrokes saved in a session of 60-character commands: 200 jumps to the start, 80 line clears, and 120 recalls of a command 22 lines back. Use the counts per task from the previous exercises. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -514,11 +514,11 @@ session
 
 ###
 
-The Ctrl-c shortcut in particular can be useful when you inadvertently start a very long-running job. Across `400` routine edits and history lookups, readline bindings eliminate `14,640` repetitive keystrokes (`5,800` on jumps, `7,040` on line clears, and `1,800` on history recalls), while `Ctrl-c` aborts accidental infinite loops without losing session state.
+Across those 400 edits and lookups, the shortcuts save 14,640 keystrokes. Line clears save the most, 7,040.
 
 ### Exercise 9
 
-Replace the code in the working chunk to draw a rough line plot of expected keystrokes per operation against command length `L` (`10` to `100` characters) for the four curves: manual `Right + Backspace` line clearing, manual `Left`-arrow start jump, `Ctrl-a + Ctrl-k` full-line cut, and `Ctrl-a` start jump. Render.
+Replace the code with a rough line plot of expected keystrokes against command length, from 10 to 100 characters, for the two edits done by hand and with their shortcuts. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -526,7 +526,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: quantifying-shell-keyboard-shortcuts-9
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough line plot of expected keystrokes per operation against command length L (10 to 100 characters) for the four curves: manual Right + Backspace line clearing, manual Left-arrow start jump, Ctrl-a + Ctrl-k full-line cut, and Ctrl-a start jump. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code with a rough line plot of expected keystrokes against command length, from 10 to 100 characters, for the two edits done by hand and with their shortcuts. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -555,11 +555,11 @@ plt.show()
 
 ###
 
-Plotting all four operations on linear axes contrasts `O(L)` character stepping with `O(1)` readline chords: the longer a chained **pandas** or shell command grows, the wider the vertical gap becomes.
+The lines for edits by hand climb with command length, while the shortcut lines stay flat. The longer the command, the wider the gap.
 
 ### Exercise 10
 
-Polish the graphic in that working chunk for publication: add a clear Title-Case title, a subtitle stating the constant-keystroke takeaway up to `100`-character commands, human-readable axis labels with units, a bottom `Source:` caption noting the uniform-cursor model, a subtle grid, and hidden top and right spines. Render.
+Polish the plot. Add a title, a subtitle that states the takeaway, axis labels with units, and a `Source:` caption, with no top or right spines and a light grid. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -567,7 +567,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: quantifying-shell-keyboard-shortcuts-10
 #| echo: false
 learnr2::question(
-  "Polish the graphic in that working chunk for publication: add a clear Title-Case title, a subtitle stating the constant-keystroke takeaway up to 100-character commands, human-readable axis labels with units, a bottom Source: caption noting the uniform-cursor model, a subtle grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Polish the plot. Add a title, a subtitle that states the takeaway, axis labels with units, and a Source: caption, with no top or right spines and a light grid. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -604,17 +604,17 @@ plt.show()
 
 ###
 
-While some of the shortcuts discussed here may seem a bit obscure at first, they quickly become automatic with practice. Because Bash, Zsh, R's console, PostgreSQL's `psql`, and **IPython** all bind GNU Readline or **[prompt_toolkit](https://python-prompt-toolkit.readthedocs.io/en/stable/)**, the same `1`- to `2`-chord actions work identically across almost every command-line tool.
+While some of the shortcuts discussed here may seem a bit obscure at first, they quickly become automatic with practice. The same shortcuts work in Bash, Zsh, and R's console, so the habit carries over.
 
 ### Exercise 11
 
-Look at your finished keystroke comparison graphic in `work.html`. Describe what this graphic shows.
+Look at your finished keystroke graphic in `work.html`. Describe what this graphic shows.
 
 ```{r}
 #| label: quantifying-shell-keyboard-shortcuts-11
 #| echo: false
 learnr2::question(
-  "Look at your finished keystroke comparison graphic in work.html. Describe what this graphic shows.",
+  "Look at your finished keystroke graphic in work.html. Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -625,11 +625,11 @@ learnr2::question(
 
 ###
 
-This line chart plots expected keystrokes per edit on the vertical axis against command length from `10` to `100` characters on the horizontal axis. Manual arrow and `Backspace` edits rise linearly to `50` keystrokes for jumping to the start and `150` keystrokes for clearing a `100`-character line, whereas **IPython** Readline chords remain flat at `1` and `2` keystrokes across every length.
+The graphic plots expected keystrokes against command length. Edits by hand grow with the length of the line, up to 150 keystrokes to clear a 100-character line. The shortcuts stay flat at 1 or 2 keystrokes.
 
 ###
 
-Converting an `O(L)` manual action into an `O(1)` keyboard chord matters even more when editing multi-argument command-line flags or chained DataFrame pipelines.
+The savings matter most on long commands, such as a chain of **pandas** methods or a shell command with many options.
 
 ### Exercise 12
 
@@ -663,11 +663,11 @@ keyboard-shortcuts $ git log --oneline -3
 
 ###
 
-Recording a clean commit after finishing the Readline model gives you a stable checkpoint before adding the Palmer Archipelago penguin analysis.
+Once you get accustomed to these, they can be very useful for quickly performing certain commands without moving your hands from the "home" keyboard position.
 
 ## Penguin body mass across islands and sex
 
-Interactive exploration in **IPython** quickly moves from inspecting raw rows to checking missingness and comparing subgroups. This section downloads the Palmer Station `penguins.csv` dataset, uncovers `11` rows with missing `sex` alongside a striking species-by-island composition shift, and builds a finished **Matplotlib** comparison graphic.
+This section compares penguin body mass across three islands, checking for missing values before comparing groups.
 
 ### Exercise 1
 
@@ -694,11 +694,11 @@ penguins.csv
 
 ###
 
-`penguins.csv` compiles field measurements collected at Palmer Station, Antarctica, by Kristen Gorman and collaborators across three islands: `Biscoe`, `Dream`, and `Torgersen`.
+The penguins data holds field measurements collected at Palmer Station, Antarctica, by Kristen Gorman and colleagues, on three islands: Biscoe, Dream, and Torgersen.
 
 ### Exercise 2
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that reads `data/penguins.csv` with **pandas** and prints its `(rows, columns)` shape, column data types, and first five rows. Render.
+Start a new chunk that reads `data/penguins.csv` and shows its shape, its column types, and its first five rows. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -708,7 +708,7 @@ CP/CR.
 #| label: penguin-body-mass-across-islands-and-sex-2
 #| echo: false
 learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that reads data/penguins.csv with pandas and prints its (rows, columns) shape, column data types, and first five rows. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new chunk that reads data/penguins.csv and shows its shape, its column types, and its first five rows. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -727,11 +727,11 @@ penguins.head(5)
 
 ###
 
-Even in the first five rows of the `344`-row table, row index `3` (`Adelie` on `Torgersen`) shows `NaN` across all four physical measurements as well as `sex`.
+The table has 344 rows. Even among the first five, row 3 is missing all four body measurements and `sex`.
 
 ### Exercise 3
 
-Audit missing values across all `7` columns before computing any group statistics. Replace the code in this second working chunk to display a DataFrame with each column's name, missing-row count, and percentage missing out of `344` rows, sorted from highest missing count to lowest. Render.
+Replace the code so that it shows how many values each column is missing, as a count and as a percentage, sorted from most to fewest. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -741,7 +741,7 @@ CP/CR.
 #| label: penguin-body-mass-across-islands-and-sex-3
 #| echo: false
 learnr2::question(
-  "Audit missing values across all 7 columns before computing any group statistics. Replace the code in this second working chunk to display a DataFrame with each column's name, missing-row count, and percentage missing out of 344 rows, sorted from highest missing count to lowest. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it shows how many values each column is missing, as a count and as a percentage, sorted from most to fewest. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -766,11 +766,11 @@ penguins = pd.read_csv("data/penguins.csv")
 
 ###
 
-While the four numeric body measurements are missing in only `2` rows (`0.58%`), `sex` is missing in `11` rows (`3.20%`), meaning `9` measured penguins have valid weights but no recorded sex!
+The four body measurements are each missing in only 2 rows, but `sex` is missing in 11. So 9 penguins have a weight but no recorded sex.
 
 ### Exercise 4
 
-Inspect all `11` rows where `sex` is `NaN` to see which islands and species are affected and whether their `body_mass_g` values were recorded. Replace the code in the working chunk to filter `penguins` to missing-`sex` rows and display `species`, `island`, `flipper_length_mm`, `body_mass_g`, and `sex`. Render.
+Replace the code so that it shows the 11 rows with no recorded `sex`, with their species, island, flipper length, and body mass. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -780,7 +780,7 @@ CP/CR.
 #| label: penguin-body-mass-across-islands-and-sex-4
 #| echo: false
 learnr2::question(
-  "Inspect all 11 rows where sex is NaN to see which islands and species are affected and whether their body_mass_g values were recorded. Replace the code in the working chunk to filter penguins to missing-sex rows and display species, island, flipper_length_mm, body_mass_g, and sex. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it shows the 11 rows with no recorded sex, with their species, island, flipper length, and body mass. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -797,11 +797,11 @@ penguins.loc[penguins["sex"].isna(), ["species", "island", "flipper_length_mm", 
 
 ###
 
-Two rows (index `3` on `Torgersen` and index `339` on `Biscoe`) lack every measurement, while the remaining `9` unsexed penguins (`4` `Adelie` on `Torgersen`, `1` `Adelie` on `Dream`, and `4` `Gentoo` on `Biscoe`) carry complete body weights from `2975.0` g to `4875.0` g. Because **pandas** `groupby()` drops `NaN` group keys by default (`dropna=True`), grouping directly on `sex` silently discards those `9` weighed birds unless you recode or report them.
+Nine of these birds were weighed. Grouping by `sex` would silently drop them, because **pandas** leaves out missing group keys by default.
 
 ### Exercise 5
 
-Compare penguin body mass across islands while keeping those `9` weighed unsexed birds visible as their own category. Replace the code in the working chunk to drop only the `2` rows missing `body_mass_g` (`342` weighed birds), format `sex` in Title Case with missing values labeled `"Unrecorded"`, and display each `island` and `sex_group` combination's count, mean `body_mass_g`, and standard deviation rounded to `1` decimal place. Render.
+Replace the code so that it gives the count, mean, and standard deviation of body mass by island and sex, for every weighed bird. Keep the birds with no recorded sex as a group of their own. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -811,7 +811,7 @@ CP/CR.
 #| label: penguin-body-mass-across-islands-and-sex-5
 #| echo: false
 learnr2::question(
-  "Compare penguin body mass across islands while keeping those 9 weighed unsexed birds visible as their own category. Replace the code in the working chunk to drop only the 2 rows missing body_mass_g (342 weighed birds), format sex in Title Case with missing values labeled \"Unrecorded\", and display each island and sex_group combination's count, mean body_mass_g, and standard deviation rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it gives the count, mean, and standard deviation of body mass by island and sex, for every weighed bird. Keep the birds with no recorded sex as a group of their own. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -837,46 +837,21 @@ penguins = pd.read_csv("data/penguins.csv")
 
 ###
 
-Two patterns stand out immediately: males outweigh females by more than `540` g on every island, and `Biscoe` birds are both much heavier (`4319.4` g female, `5104.5` g male) and roughly twice as variable (`sd_g` of `659.7` g and `714.2` g) as birds on `Dream` or `Torgersen`.
+Males outweigh females by more than 540 g on every island. Biscoe birds are much heavier, and about twice as variable, as those on Dream or Torgersen.
 
 ### Exercise 6
 
-Look at the nine-row island-and-sex body mass table on your rendered page. Describe what this table shows.
-
-```{r}
-#| label: penguin-body-mass-across-islands-and-sex-6
-#| echo: false
-learnr2::question(
-  "Look at the nine-row island-and-sex body mass table on your rendered page. Describe what this table shows.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-This table summarizes count, mean body mass in grams, and standard deviation across `342` weighed penguins grouped by island and sex, including `9` birds with unrecorded sex. Males average more than `540` grams heavier than females on every island, and `Biscoe` has the highest average weights (`4319.4` g for females and `5104.5` g for males) along with the largest standard deviations.
-
-###
-
-Notice also that the `4` `"Unrecorded"` birds on `Biscoe` (`4587.5` g) and `4` on `Torgersen` (`3681.2` g) average right between the female and male means on their respective islands.
-
-### Exercise 7
-
-Investigate why `Biscoe` has both higher mean mass and nearly double the within-sex standard deviation of the other two islands. Replace the code in the working chunk to filter to the `333` penguins with both `body_mass_g` and `sex` recorded, format `sex` in Title Case, and group by `island`, `species`, and `sex` to print each subgroup's count, mean `body_mass_g`, and median `body_mass_g` rounded to `1` decimal place. Render.
+Replace the code so that, for the 333 penguins with both body mass and sex recorded, it gives the count, mean, and median body mass by island, species, and sex. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
 CP/CR.
 
 ```{r}
-#| label: penguin-body-mass-across-islands-and-sex-7
+#| label: penguin-body-mass-across-islands-and-sex-6
 #| echo: false
 learnr2::question(
-  "Investigate why Biscoe has both higher mean mass and nearly double the within-sex standard deviation of the other two islands. Replace the code in the working chunk to filter to the 333 penguins with both body_mass_g and sex recorded, format sex in Title Case, and group by island, species, and sex to print each subgroup's count, mean body_mass_g, and median body_mass_g rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that, for the 333 penguins with both body mass and sex recorded, it gives the count, mean, and median body mass by island, species, and sex. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -885,7 +860,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: penguin-body-mass-across-islands-and-sex-7-answer
+#| label: penguin-body-mass-across-islands-and-sex-6-answer
 #| echo: true
 penguins = pd.read_csv("data/penguins.csv")
 (
@@ -902,21 +877,21 @@ penguins = pd.read_csv("data/penguins.csv")
 
 ###
 
-Species composition explains `Biscoe`'s jump completely: `Adelie` penguins weigh almost the same across all three islands (`3344.4`–`3395.8` g female, `4034.8`–`4050.0` g male), whereas heavy `Gentoo` penguins (`4679.7` g female, `5484.8` g male) nest exclusively on `Biscoe` (`119` of `Biscoe`'s `163` sexed birds)!
+Species explains Biscoe's lead. Adelie penguins weigh about the same on all three islands, and the much heavier Gentoo penguins live only on Biscoe.
 
-### Exercise 8
+### Exercise 7
 
-Quantify the male-minus-female body mass gap on each island across those `333` complete records before plotting. Replace the code in the working chunk to pivot mean `body_mass_g` by `island` (rows) and Title-Case `sex` (`Female`, `Male` columns) and add columns for the gram difference (`Male - Female`) and percentage heavier, all rounded to `1` decimal place. Render.
+Replace the code with a table of mean body mass by island, with one column for each sex, plus the gap between males and females in grams and in percent. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
 CP/CR.
 
 ```{r}
-#| label: penguin-body-mass-across-islands-and-sex-8
+#| label: penguin-body-mass-across-islands-and-sex-7
 #| echo: false
 learnr2::question(
-  "Quantify the male-minus-female body mass gap on each island across those 333 complete records before plotting. Replace the code in the working chunk to pivot mean body_mass_g by island (rows) and Title-Case sex (Female, Male columns) and add columns for the gram difference (Male - Female) and percentage heavier, all rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code with a table of mean body mass by island, with one column for each sex, plus the gap between males and females in grams and in percent. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -925,7 +900,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: penguin-body-mass-across-islands-and-sex-8-answer
+#| label: penguin-body-mass-across-islands-and-sex-7-answer
 #| echo: true
 penguins = pd.read_csv("data/penguins.csv")
 summary = (
@@ -948,19 +923,19 @@ summary
 
 ###
 
-Across the `333` sexed birds, male mean body mass exceeds female mean body mass by `785.1` g (`18.2%`) on `Biscoe`, `540.8` g (`15.7%`) on `Dream`, and `638.9` g (`18.8%`) on `Torgersen`.
+Males are heavier than females on every island, by 540.8 g on Dream and by 785.1 g on Biscoe.
 
-### Exercise 9
+### Exercise 8
 
-Replace the code in the working chunk to draw a rough side-by-side boxplot of `body_mass_g` across `Biscoe`, `Dream`, and `Torgersen` split by `Female` and `Male` for the `333` complete records. Render.
+Replace the code with a rough boxplot of body mass for each island, with side-by-side boxes for females and males. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: penguin-body-mass-across-islands-and-sex-9
+#| label: penguin-body-mass-across-islands-and-sex-8
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough side-by-side boxplot of body_mass_g across Biscoe, Dream, and Torgersen split by Female and Male for the 333 complete records. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code with a rough boxplot of body mass for each island, with side-by-side boxes for females and males. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -971,7 +946,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: penguin-body-mass-across-islands-and-sex-9-answer
+#| label: penguin-body-mass-across-islands-and-sex-8-answer
 #| echo: true
 #| fig-alt: "Side-by-side boxplots of penguin body mass in grams across Biscoe, Dream, and Torgersen split by Female and Male, showing males heavier on every island and much wider interquartile boxes on Biscoe."
 penguins = pd.read_csv("data/penguins.csv")
@@ -992,19 +967,19 @@ plt.show()
 
 ###
 
-Notice how tall the two `Biscoe` boxes stretch (`2850` g to `6300` g overall): a plain boxplot hints at wide dispersion, while overlaying individual points will make `Biscoe`'s lower `Adelie` cluster and upper `Gentoo` cluster directly visible.
+The Biscoe boxes are much taller than the others, because each holds two species of very different size.
 
-### Exercise 10
+### Exercise 9
 
-Improve the graphic in that working chunk into a finished **Matplotlib** comparison plot for the `333` complete penguins: draw color-coded `Female` and `Male` side-by-side boxplots across `Biscoe`, `Dream`, and `Torgersen` overlaid with jittered individual observations (seed `42`), and include a Title-Case title, a subtitle stating the male–female gap, `Biscoe`'s `Gentoo`-driven lead, and `n = 333`, human-readable axis labels with units, a clean `Female` / `Male` legend, a bottom `Source:` caption noting the `11` excluded records (`2` unmeasured, `9` missing sex), subtle horizontal grid lines, and hidden top and right spines. Render.
+Polish the plot: color the boxes by sex, and add the individual penguins as jittered points, with seed 42. Add a title, a subtitle that states the takeaway, axis labels with units, and a `Source:` caption, with no top or right spines and a light grid. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: penguin-body-mass-across-islands-and-sex-10
+#| label: penguin-body-mass-across-islands-and-sex-9
 #| echo: false
 learnr2::question(
-  "Improve the graphic in that working chunk into a finished Matplotlib comparison plot for the 333 complete penguins: draw color-coded Female and Male side-by-side boxplots across Biscoe, Dream, and Torgersen overlaid with jittered individual observations (seed 42), and include a Title-Case title, a subtitle stating the male-female gap, Biscoe's Gentoo-driven lead, and n = 333, human-readable axis labels with units, a clean Female / Male legend, a bottom Source: caption noting the 11 excluded records (2 unmeasured, 9 missing sex), subtle horizontal grid lines, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Polish the plot: color the boxes by sex, and add the individual penguins as jittered points, with seed 42. Add a title, a subtitle that states the takeaway, axis labels with units, and a Source: caption, with no top or right spines and a light grid. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1015,7 +990,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: penguin-body-mass-across-islands-and-sex-10-answer
+#| label: penguin-body-mass-across-islands-and-sex-9-answer
 #| echo: true
 #| fig-alt: "Finished side-by-side boxplot and jittered strip chart of body mass in grams across Biscoe, Dream, and Torgersen by Female and Male for 333 Palmer penguins, showing males averaging 541 to 785 grams heavier on every island and Biscoe spanning two distinct clusters from lighter Adelie birds to heavy Gentoo birds."
 penguins = pd.read_csv("data/penguins.csv")
@@ -1070,17 +1045,17 @@ plt.show()
 
 ###
 
-Overlaying jittered points onto the `Biscoe` boxes reveals two visibly separated vertical clouds within both sexes—lighter `Adelie` penguins around `3,350`–`4,050` g and heavy `Gentoo` penguins around `4,700`–`5,500` g—which a bar chart of island means would completely conceal.
+The points split each Biscoe box into two clouds, the lighter Adelie and the heavier Gentoo penguins. A bar chart of island means would hide them completely.
 
-### Exercise 11
+### Exercise 10
 
-Look at your finished penguin body mass comparison plot in `work.html`. Describe what this graphic shows.
+Look at your finished penguin body mass plot in `work.html`. Describe what this graphic shows.
 
 ```{r}
-#| label: penguin-body-mass-across-islands-and-sex-11
+#| label: penguin-body-mass-across-islands-and-sex-10
 #| echo: false
 learnr2::question(
-  "Look at your finished penguin body mass comparison plot in work.html. Describe what this graphic shows.",
+  "Look at your finished penguin body mass plot in work.html. Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -1091,17 +1066,17 @@ learnr2::question(
 
 ###
 
-This side-by-side boxplot and jittered point chart compares body mass in grams for `333` penguins across `Biscoe`, `Dream`, and `Torgersen` split into `Female` and `Male` groups. Male penguins average `541` to `785` grams heavier than females on all three islands, and `Biscoe` reaches much higher masses with two distinct clusters because heavy `Gentoo` penguins nest there alongside lighter `Adelie` penguins.
+The graphic compares body mass for 333 penguins on three islands, split by sex. Males are heavier than females on every island. Biscoe has the heaviest birds, in two clusters, because heavy Gentoo penguins live there with lighter Adelie penguins.
 
 ###
 
-Higher-level statistical plotting libraries such as **[Seaborn](https://seaborn.pydata.org/)** wrap this exact boxplot-plus-strip-chart combination into composite categorical routines while building on **Matplotlib** `Axes` objects underneath.
+**[Seaborn](https://seaborn.pydata.org/)** draws this combination of boxes and points with a single function, built on top of **Matplotlib**.
 
 ## Summary
 
-This tutorial covered [Keyboard Shortcuts in the IPython Shell](https://jakevdp.github.io/PythonDataScienceHandbook/01.02-shell-keyboard-shortcuts.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **IPython** uses GNU Readline keybindings for cursor navigation, line editing, and command-history search, and how **NumPy**, **pandas**, and **Matplotlib** quantify keystroke savings and compare penguin body mass across Antarctic islands.
+This tutorial covered [Keyboard Shortcuts in the IPython Shell](https://jakevdp.github.io/PythonDataScienceHandbook/01.02-shell-keyboard-shortcuts.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned the **IPython** shortcuts for moving the cursor, editing a line, and searching command history, and used **NumPy**, **pandas**, and **Matplotlib** to count the keystrokes they save and to compare penguin body mass.
 
-For further reading, consult the [IPython Terminal Shortcuts Documentation](https://ipython.readthedocs.io/en/stable/config/shortcuts/index.html) for customizing **prompt_toolkit** keybindings and Vi/Emacs editing modes, and the [GNU Readline User Manual](https://tiswww.cwru.edu/php/chet/readline/rluserman.html) for the full set of kill-ring, history, and transpose commands shared across Unix shells.
+For more, see the [IPython Terminal Shortcuts Documentation](https://ipython.readthedocs.io/en/stable/config/shortcuts/index.html) and the [GNU Readline User Manual](https://tiswww.cwru.edu/php/chet/readline/rluserman.html).
 
 Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
 
@@ -1129,7 +1104,7 @@ https://github.com/your-username/keyboard-shortcuts/blob/main/work.qmd
 
 ###
 
-Pasting the `work.qmd` blob URL records the exact reproducible code behind your Readline keystroke model and Palmer penguin comparison.
+The Ctrl-c shortcut in particular can be useful when you inadvertently start a very long-running job.
 
 ### Exercise 2
 
@@ -1159,7 +1134,7 @@ https://your-username.github.io/keyboard-shortcuts/work.html
 
 ###
 
-Publishing via GitHub Pages hosts `work.html` and its embedded **Matplotlib** figures at a shareable URL that renders cleanly in any browser.
+Once you develop that muscle memory, I suspect you will even find yourself wishing they were available in other contexts.
 
 ## Your Answers
 

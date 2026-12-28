@@ -41,7 +41,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [Combining Datasets: Merge and Join](https://jakevdp.github.io/PythonDataScienceHandbook/03.07-merge-and-join.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[pandas](https://pandas.pydata.org/docs/)** links relational tables across unique and repeated keys, how inner, outer, and left joins handle unmatched labels, and how **[NumPy](https://numpy.org/doc/stable/)** and **[Matplotlib](https://matplotlib.org/stable/)** help clean and visualize US Census density across three separate CSV files. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+This tutorial covers [Combining Datasets: Merge and Join](https://jakevdp.github.io/PythonDataScienceHandbook/03.07-merge-and-join.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will use **[pandas](https://pandas.pydata.org/docs/)** to join tables on shared keys, to find the keys that fail to match, and to rank US states by population density, with **[NumPy](https://numpy.org/doc/stable/)** and **[Matplotlib](https://matplotlib.org/stable/)** in support. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -79,7 +79,7 @@ work_files
 
 ###
 
-One important feature offered by Pandas is its high-performance, in-memory join and merge operations, which you may be familiar with if you have ever worked with databases. Keeping `work_files` in `.gitignore` excludes Quarto's generated HTML assets from version control as you build your report.
+One important feature offered by Pandas is its high-performance, in-memory join and merge operations, which you may be familiar with if you have ever worked with databases.
 
 ### Exercise 2
 
@@ -108,7 +108,7 @@ from matplotlib.patches import Patch
 
 ###
 
-The behavior implemented in `pd.merge` is a subset of what is known as *relational algebra*, which is a formal set of rules for manipulating relational data that forms the conceptual foundation of operations available in most databases. Importing **NumPy**, **pandas**, and **Matplotlib** once at the top of `work.qmd` makes them available to every chunk below.
+The behavior implemented in `pd.merge` is a subset of what is known as *relational algebra*, which is a formal set of rules for manipulating relational data that forms the conceptual foundation of operations available in most databases.
 
 ### Exercise 3
 
@@ -135,7 +135,7 @@ data  work.html  work.qmd  work_files
 
 ###
 
-Storing raw CSV tables in `data/` keeps input files organized separately from `work.qmd`.
+This tutorial's data are three US Census tables: state populations from 1990 through 2013, state abbreviations, and state areas.
 
 ### Exercise 4
 
@@ -168,15 +168,15 @@ state-abbrevs.csv  state-areas.csv  state-population.csv
 
 ###
 
-These three historical US Census tables cover `1990` through `2013` and key jurisdictions differently (`state/region` postal codes versus full `state` names), requiring relational merges to link population and area.
+The population table names each state by its postal code, in `state/region`, while the area table uses full names, in `state`. The abbreviations table links the two.
 
 ## Relational joins and unmatched state keys
 
-The `pd.merge` function implements a number of types of joins: *one-to-one*, *many-to-one*, and *many-to-many*. Choosing explicit key arguments and set arithmetic exposes missing keys instead of silently dropping records when you combine `state-population.csv` with `state-abbrevs.csv`.
+The `pd.merge` function implements a number of types of joins: *one-to-one*, *many-to-one*, and *many-to-many*. This section tries each on small tables, then joins the Census population table to the state abbreviations.
 
 ### Exercise 1
 
-Add a new Python code chunk to `work.qmd` that builds a four-row employee group DataFrame (`Bob` in `Accounting`, `Jake` in `Engineering`, `Lisa` in `Engineering`, `Sue` in `HR`) and a differently ordered hire-year DataFrame (`Lisa` `2004`, `Bob` `2008`, `Jake` `2012`, `Sue` `2014`), then merges them explicitly on `"employee"`. Render.
+Add a Python chunk that builds two tables. `df1` puts Bob in Accounting, Jake and Lisa in Engineering, and Sue in HR. `df2` gives hire years: Lisa 2004, Bob 2008, Jake 2012, and Sue 2014. Merge them on `employee`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -184,7 +184,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: relational-joins-and-unmatched-state-keys-1
 #| echo: false
 learnr2::question(
-  "Add a new Python code chunk to work.qmd that builds a four-row employee group DataFrame (Bob in Accounting, Jake in Engineering, Lisa in Engineering, Sue in HR) and a differently ordered hire-year DataFrame (Lisa 2004, Bob 2008, Jake 2012, Sue 2014), then merges them explicitly on \"employee\". Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a Python chunk that builds two tables. df1 puts Bob in Accounting, Jake and Lisa in Engineering, and Sue in HR. df2 gives hire years: Lisa 2004, Bob 2008, Jake 2012, and Sue 2014. Merge them on employee. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -208,11 +208,11 @@ pd.merge(df1, df2, on="employee")
 
 ###
 
-Even though `Lisa` sits first in `df2` and third in `df1`, key-based merging aligns each employee with their exact `hire_date` (`2004` for `Lisa`, `2008` for `Bob`) rather than matching by row position.
+Notice that the order of entries in each column is not necessarily maintained: in this case, the order of the `employee` column differs between `df1` and `df2`, and the `pd.merge` function correctly accounts for this.
 
 ### Exercise 2
 
-Replace the code in that working chunk to merge your employee-hire table with a three-row supervisor lookup (`Accounting`: `Carly`, `Engineering`: `Guido`, `HR`: `Steve`), and then merge a salary table keyed by `"name"` (`Bob` `70000`, `Jake` `80000`, `Lisa` `120000`, `Sue` `90000`) by matching `"employee"` on the left to `"name"` on the right and dropping the redundant `"name"` column. Render.
+Change the code to add each group's supervisor: Carly for Accounting, Guido for Engineering, and Steve for HR. Then add salaries from a table keyed by `name` (Bob 70000, Jake 80000, Lisa 120000, Sue 90000), and drop the extra `name` column. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -220,7 +220,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: relational-joins-and-unmatched-state-keys-2
 #| echo: false
 learnr2::question(
-  "Replace the code in that working chunk to merge your employee-hire table with a three-row supervisor lookup (Accounting: Carly, Engineering: Guido, HR: Steve), and then merge a salary table keyed by \"name\" (Bob 70000, Jake 80000, Lisa 120000, Sue 90000) by matching \"employee\" on the left to \"name\" on the right and dropping the redundant \"name\" column. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to add each group's supervisor: Carly for Accounting, Guido for Engineering, and Steve for HR. Then add salaries from a table keyed by name (Bob 70000, Jake 80000, Lisa 120000, Sue 90000), and drop the extra name column. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -257,11 +257,11 @@ salaries = pd.DataFrame({
 
 ###
 
-Many-to-one joins are joins in which one of the two key columns contains duplicate entries. Because both `Jake` and `Lisa` belong to `"Engineering"`, supervisor `"Guido"` repeats across both rows while `drop()` removes the duplicate `"name"` column.
+Many-to-one joins are joins in which one of the two key columns contains duplicate entries. Jake and Lisa are both in Engineering, so Guido appears as the supervisor on both of their rows.
 
 ### Exercise 3
 
-Replace the code in the working chunk to join the four-row employee-group table (`df1`) with a six-row skills table (`Accounting`: `math` and `spreadsheets`, `Engineering`: `software` and `math`, `HR`: `spreadsheets` and `organization`) on `"group"`. Render.
+Change the code to join `df1` with a table of two skills for each group: math and spreadsheets for Accounting, software and math for Engineering, and spreadsheets and organization for HR. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -269,7 +269,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: relational-joins-and-unmatched-state-keys-3
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to join the four-row employee-group table (df1) with a six-row skills table (Accounting: math and spreadsheets, Engineering: software and math, HR: spreadsheets and organization) on \"group\". Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to join df1 with a table of two skills for each group: math and spreadsheets for Accounting, software and math for Engineering, and spreadsheets and organization for HR. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -293,11 +293,11 @@ pd.merge(df1, df5, on="group")
 
 ###
 
-If the key column in both the left and right arrays contains duplicates, then the result is a many-to-many merge. Multiplying `2` skills per department across the `4` employees expands the result to `8` employee-skill rows (`4` of them in `"Engineering"`).
+If the key column in both the left and right arrays contains duplicates, then the result is a many-to-many merge. Each employee gets one row for each skill of their group, so 4 employees become 8 rows.
 
 ### Exercise 4
 
-Now compare join set arithmetic when keys do not match cleanly. Replace the code in the working chunk to build two small tables (`Peter`/`fish`, `Paul`/`beans`, `Mary`/`bread` on the left versus `Mary`/`wine`, `Joseph`/`beer` on the right) and return a three-row summary DataFrame showing the output row count, matched names, and total missing cells produced by `"inner"`, `"left"`, and `"outer"` joins on `"name"`. Render.
+Change the code to build two tables keyed by `name`: foods (Peter fish, Paul beans, Mary bread) and drinks (Mary wine, Joseph beer). For inner, left, and outer joins, show the number of rows, the names kept, and the number of missing cells. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -305,7 +305,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: relational-joins-and-unmatched-state-keys-4
 #| echo: false
 learnr2::question(
-  "Now compare join set arithmetic when keys do not match cleanly. Replace the code in the working chunk to build two small tables (Peter/fish, Paul/beans, Mary/bread on the left versus Mary/wine, Joseph/beer on the right) and return a three-row summary DataFrame showing the output row count, matched names, and total missing cells produced by \"inner\", \"left\", and \"outer\" joins on \"name\". Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to build two tables keyed by name: foods (Peter fish, Paul beans, Mary bread) and drinks (Mary wine, Joseph beer). For inner, left, and outer joins, show the number of rows, the names kept, and the number of missing cells. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -338,17 +338,17 @@ pd.DataFrame(rows)
 
 ###
 
-An `"inner"` join keeps only the `1` shared key (`Mary`) with `0` nulls, a `"left"` join preserves all `3` left rows with `2` missing drinks, and an `"outer"` join returns the `4`-person union with `3` missing cells across `food` and `drink`.
+An inner join keeps only Mary, the one name in both tables. A left join keeps all 3 people from the foods table, and an outer join keeps all 4 names, with missing values where a match is absent.
 
 ### Exercise 5
 
-In your own words, explain how `"inner"`, `"left"`, and `"outer"` joins handle keys that appear in only one of the two input DataFrames.
+In your own words, how do inner, left, and outer joins treat a name that appears in only one of the two tables?
 
 ```{r}
 #| label: relational-joins-and-unmatched-state-keys-5
 #| echo: false
 learnr2::question(
-  "In your own words, explain how \"inner\", \"left\", and \"outer\" joins handle keys that appear in only one of the two input DataFrames.",
+  "In your own words, how do inner, left, and outer joins treat a name that appears in only one of the two tables?",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -359,15 +359,15 @@ learnr2::question(
 
 ###
 
-An inner join takes the intersection of keys and discards rows whose key is missing from either table. A left join preserves every row from the left table and fills missing right-side values with `NaN`, while an outer join takes the union of keys from both tables and fills `NaN` wherever a match is absent.
+An inner join drops it. A left join keeps it only if it is in the left table, and an outer join always keeps it, with missing values where the other table has no match.
 
 ###
 
-Using `"outer"` during exploratory merging surfaces unmatched codes as explicit nulls rather than silently dropping entire regions.
+An outer join is a safe first merge, because every unmatched key shows up as a missing value instead of disappearing.
 
 ### Exercise 6
 
-Apply that safeguard to the US Census data. Replace the code in the working chunk to read `data/state-population.csv` and `data/state-abbrevs.csv`, outer-merge them by matching `"state/region"` on the left to `"abbreviation"` on the right, drop the redundant `"abbreviation"` column, and print the merged shape alongside a DataFrame of per-column null counts. Render.
+Change the code to read `data/state-population.csv` and `data/state-abbrevs.csv` and outer-join them, matching `state/region` to `abbreviation`. Drop the duplicate `abbreviation` column, and show the merged table's size and the missing values in each column. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -375,7 +375,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: relational-joins-and-unmatched-state-keys-6
 #| echo: false
 learnr2::question(
-  "Apply that safeguard to the US Census data. Replace the code in the working chunk to read data/state-population.csv and data/state-abbrevs.csv, outer-merge them by matching \"state/region\" on the left to \"abbreviation\" on the right, drop the redundant \"abbreviation\" column, and print the merged shape alongside a DataFrame of per-column null counts. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to read data/state-population.csv and data/state-abbrevs.csv and outer-join them, matching state/region to abbreviation. Drop the duplicate abbreviation column, and show the merged table's size and the missing values in each column. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -397,11 +397,11 @@ merged.isna().sum().rename("null_count").to_frame()
 
 ###
 
-Keeping all `2,544` population records via `how="outer"` uncovers two distinct anomalies right away: `20` missing `population` values and `96` rows where `state` is null because `"state/region"` had no match in `state-abbrevs.csv`.
+The merge keeps all 2,544 population rows. It also reveals 20 missing `population` values and 96 rows with no `state` name, because their `state/region` code had no match.
 
 ### Exercise 7
 
-Diagnose both anomalies in that working chunk: print the unique `"state/region"` code and year span behind the `20` null `population` rows, and display a summary table comparing row count, null `state` count, and null `population` count across `"PR"`, `"USA"`, and the remaining `51` matched codes (`50` states plus `"DC"`). Render.
+Change the code to find where the missing values come from. Show the codes and years behind the 20 missing populations, and compare `PR`, `USA`, and all other codes on rows, missing `state` names, and missing populations. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -409,7 +409,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: relational-joins-and-unmatched-state-keys-7
 #| echo: false
 learnr2::question(
-  "Diagnose both anomalies in that working chunk: print the unique \"state/region\" code and year span behind the 20 null population rows, and display a summary table comparing row count, null state count, and null population count across \"PR\", \"USA\", and the remaining 51 matched codes (50 states plus \"DC\"). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to find where the missing values come from. Show the codes and years behind the 20 missing populations, and compare PR, USA, and all other codes on rows, missing state names, and missing populations. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -453,11 +453,11 @@ print(
 
 ###
 
-All `20` missing `population` counts come from `"PR"` in `1990` through `1999` (`2` age brackets per year), whereas `"PR"` (`48` rows) and `"USA"` (`48` rows) split the `96` unmatched `state` entries evenly because `state-abbrevs.csv` lists only the `50` states and `"DC"`.
+All 20 missing populations belong to Puerto Rico, from 1990 through 1999. The 96 missing names belong to `PR` and `USA`, which the abbreviations table does not list.
 
 ### Exercise 8
 
-Repair those `96` unmatched state names in the working chunk by setting `state` to `"Puerto Rico"` where `state/region` is `"PR"` and to `"United States"` where `state/region` is `"USA"`, then display a DataFrame comparing per-column null counts before and after the fix. Render.
+Change the code to fill in the missing names: Puerto Rico for `PR`, and United States for `USA`. Show the missing values in each column before and after. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -465,7 +465,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: relational-joins-and-unmatched-state-keys-8
 #| echo: false
 learnr2::question(
-  "Repair those 96 unmatched state names in the working chunk by setting state to \"Puerto Rico\" where state/region is \"PR\" and to \"United States\" where state/region is \"USA\", then display a DataFrame comparing per-column null counts before and after the fix. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to fill in the missing names: Puerto Rico for PR, and United States for USA. Show the missing values in each column before and after. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -492,11 +492,11 @@ pd.DataFrame({"nulls_before": before_nulls, "nulls_after": after_nulls})
 
 ###
 
-Assigning `"Puerto Rico"` and `"United States"` reduces `state` nulls from `96` to `0`, leaving only the `20` pre-`2000` Census `population` nulls for Puerto Rico.
+Filling in the names cuts the missing `state` values from 96 to 0. Only the 20 missing Puerto Rico populations from before 2000 remain.
 
 ### Exercise 9
 
-Replace the code in the working chunk to draw a rough grouped bar chart comparing unmatched `state`-key rows and missing `population` rows across `"Puerto Rico (PR)"`, `"United States (USA)"`, and `"50 States + DC"` prior to filling the missing names. Render.
+Change the code to draw a rough grouped bar chart of missing `state` names and missing populations, before the fix, for Puerto Rico, the United States, and the 50 states plus DC. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -504,7 +504,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: relational-joins-and-unmatched-state-keys-9
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough grouped bar chart comparing unmatched state-key rows and missing population rows across \"Puerto Rico (PR)\", \"United States (USA)\", and \"50 States + DC\" prior to filling the missing names. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Change the code to draw a rough grouped bar chart of missing state names and missing populations, before the fix, for Puerto Rico, the United States, and the 50 states plus DC. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -547,11 +547,11 @@ plt.show()
 
 ###
 
-Plotting both null columns side by side separates key-lookup mismatches (`48` rows each for `"PR"` and `"USA"`) from missing historical measurements (`20` rows in `"PR"`).
+The chart separates two problems. Codes with no match in the abbreviations table cover 48 rows each for `PR` and `USA`, while the 20 missing populations are measurements absent from the data.
 
 ### Exercise 10
 
-Polish the grouped bar chart in that working chunk for publication: add direct count labels above every bar, a Title-Case title, a subtitle stating the `96` unmatched state rows and `20` pre-`2000` population nulls, human-readable axis labels, a `Source:` caption noting all `2,544` outer-merged rows across `53` codes, light horizontal grid lines, and hidden top and right spines. Render.
+Finish the plot. Label each bar with its count. Add a title, a subtitle that states the takeaway, axis labels, a caption, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -559,7 +559,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: relational-joins-and-unmatched-state-keys-10
 #| echo: false
 learnr2::question(
-  "Polish the grouped bar chart in that working chunk for publication: add direct count labels above every bar, a Title-Case title, a subtitle stating the 96 unmatched state rows and 20 pre-2000 population nulls, human-readable axis labels, a Source: caption noting all 2,544 outer-merged rows across 53 codes, light horizontal grid lines, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the plot. Label each bar with its count. Add a title, a subtitle that states the takeaway, axis labels, a caption, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -614,17 +614,17 @@ plt.show()
 
 ###
 
-Direct count labels make the `0` bars for `"50 States + DC (51 codes)"` explicit instead of ambiguous empty space, confirming that all `2,448` state and `"DC"` rows matched cleanly.
+The labels turn the empty space for the 50 states plus DC into an explicit 0. All 2,448 of their rows matched.
 
 ### Exercise 11
 
-Look at your finished missing-match diagnostic graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
 #| label: relational-joins-and-unmatched-state-keys-11
 #| echo: false
 learnr2::question(
-  "Look at your finished missing-match diagnostic graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -635,11 +635,11 @@ learnr2::question(
 
 ###
 
-This grouped bar chart compares the number of null `state` rows and null `population` rows across `"Puerto Rico (PR)"`, `"United States (USA)"`, and the `51` matched codes for the `50` states plus `"DC"` after outer-merging `2,544` Census records. `"PR"` and `"USA"` each have `48` unmatched `state` rows while `"PR"` alone has `20` missing pre-`2000` `population` rows, and the `50` states plus `"DC"` have `0` nulls of either kind.
+The graphic counts the missing values left by the outer merge, by region. Puerto Rico and the United States each have 48 rows with no state name, Puerto Rico alone has 20 missing populations, and the 50 states plus DC have none.
 
 ###
 
-Auditing join keys before aggregating prevents silent data loss: an inner join here would have discarded Puerto Rico (`3.72` million residents in `2010`) before density was ever computed.
+An inner join here would have silently dropped Puerto Rico, which had 3.72 million residents in 2010.
 
 ### Exercise 12
 
@@ -673,15 +673,15 @@ merge-and-join $ git log --oneline -3
 
 ###
 
-Recording a clean commit after Topic 1 locks in your join-diagnostic graphic before you merge land and water areas in a second chunk.
+The right fix for an unmatched key depends on what it means. `PR` and `USA` were real regions missing from the key table, so we added their names instead of dropping their rows.
 
 ## State areas and 2010 population density
 
-Merge and join operations come up most often when combining data from different sources. Linking `state-areas.csv` onto the repaired population table lets us inspect missing national area rows, practice index joins with custom column suffixes, and rank all `52` US states and jurisdictions by `2010` population density.
+Merge and join operations come up most often when combining data from different sources. This section adds each state's area to the population table and ranks the states by their 2010 population density.
 
 ### Exercise 1
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that reads `data/state-areas.csv`, prints its shape and any `state` name present in `state-areas.csv` but absent from `data/state-abbrevs.csv`, and displays its first five and last five rows. Render.
+Start a new Python chunk below your finished plot. Read `data/state-areas.csv`, and show its size, any `state` names in it that `data/state-abbrevs.csv` lacks, and its first and last five rows. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -689,7 +689,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: state-areas-and-2010-population-density-1
 #| echo: false
 learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that reads data/state-areas.csv, prints its shape and any state name present in state-areas.csv but absent from data/state-abbrevs.csv, and displays its first five and last five rows. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new Python chunk below your finished plot. Read data/state-areas.csv, and show its size, any state names in it that data/state-abbrevs.csv lacks, and its first and last five rows. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -709,11 +709,11 @@ pd.concat([areas.head(5), areas.tail(5)])
 
 ###
 
-`state-areas.csv` has `52` rows (`50` states, `"District of Columbia"` at `68` sq. mi., and `"Puerto Rico"` at `3,515` sq. mi.), which is why filling `"Puerto Rico"` in Topic 1 lets its population rows link directly to an area entry!
+The area table has 52 rows: the 50 states, the District of Columbia, and Puerto Rico. Because we filled in Puerto Rico's name, its population rows can now find an area.
 
 ### Exercise 2
 
-Replace the code in this second chunk to run the full two-step join: outer-merge `pop` and `abbrevs`, fill `"Puerto Rico"` and `"United States"`, left-join `areas` on `"state"`, and print the merged shape, the unique `state` names where `area (sq. mi)` is null, and the per-column null counts. Render.
+Change the code to repeat the outer merge and the name fix from the last section, then left-join the areas on `state`. Show the result's size, the states with no area, and the missing values in each column. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -721,7 +721,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: state-areas-and-2010-population-density-2
 #| echo: false
 learnr2::question(
-  "Replace the code in this second chunk to run the full two-step join: outer-merge pop and abbrevs, fill \"Puerto Rico\" and \"United States\", left-join areas on \"state\", and print the merged shape, the unique state names where area (sq. mi) is null, and the per-column null counts. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to repeat the outer merge and the name fix from the last section, then left-join the areas on state. Show the result's size, the states with no area, and the missing values in each column. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -750,11 +750,11 @@ final.isna().sum().rename("null_count").to_frame()
 
 ###
 
-Only `"United States"` (`48` rows) lacks an entry in `state-areas.csv`, while `"Puerto Rico"` matched its `3,515` sq. mi. row cleanly.
+We see that our ``areas`` ``DataFrame`` does not contain the area of the United States as a whole. Its 48 rows are the only ones with no area.
 
 ### Exercise 3
 
-Drop rows with missing values and extract the `2010` total-population slice in that working chunk: print a three-row summary DataFrame showing the row counts before `dropna()`, after `dropna()`, and after filtering to `year == 2010` and `ages == "total"`. Render.
+Change the code to drop every row with a missing value, then keep the 2010 rows for the total population. Show the number of rows before dropping, after dropping, and after filtering. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -762,7 +762,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: state-areas-and-2010-population-density-3
 #| echo: false
 learnr2::question(
-  "Drop rows with missing values and extract the 2010 total-population slice in that working chunk: print a three-row summary DataFrame showing the row counts before dropna(), after dropna(), and after filtering to year == 2010 and ages == \"total\". Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to drop every row with a missing value, then keep the 2010 rows for the total population. Show the number of rows before dropping, after dropping, and after filtering. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -795,11 +795,11 @@ pd.DataFrame({
 
 ###
 
-`dropna()` removes exactly `68` disjoint rows (`48` national `"United States"` rows missing area plus `20` pre-`2000` `"Puerto Rico"` rows missing population), leaving `2,476` complete rows and all `52` individual jurisdictions in `2010`.
+Dropping incomplete rows removes the 48 national rows with no area and the 20 Puerto Rico rows with no population. The 2010 totals keep one row for each of the 52 jurisdictions.
 
 ### Exercise 4
 
-When two tables share column names as well as index keys, **pandas** disambiguates overlapping columns with suffixes. Replace the code in the working chunk to index both the `2010` `"total"` slice and the `2010` `"under18"` slice by `"state"`, merge them on their indices using suffixes `("_total", "_under18")`, compute youth percentage (`population_under18 / population_total * 100`) rounded to `2` decimal places, and display the `3` highest and `3` lowest youth-share jurisdictions. Render.
+Change the code to join the 2010 total and under-18 populations on a `state` index, with suffixes that say which is which. Show the share under 18 for the 3 jurisdictions with the highest share and the 3 with the lowest. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -807,7 +807,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: state-areas-and-2010-population-density-4
 #| echo: false
 learnr2::question(
-  "When two tables share column names as well as index keys, pandas disambiguates overlapping columns with suffixes. Replace the code in the working chunk to index both the 2010 \"total\" slice and the 2010 \"under18\" slice by \"state\", merge them on their indices using suffixes (\"_total\", \"_under18\"), compute youth percentage (population_under18 / population_total * 100) rounded to 2 decimal places, and display the 3 highest and 3 lowest youth-share jurisdictions. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to join the 2010 total and under-18 populations on a state index, with suffixes that say which is which. Show the share under 18 for the 3 jurisdictions with the highest share and the 3 with the lowest. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -841,11 +841,11 @@ pd.concat([age_join.head(3), age_join.tail(3)])
 
 ###
 
-Custom suffixes (`population_total` and `population_under18`) replace default `_x` and `_y` names clearly, showing `Utah` has nearly twice the youth share (`31.47%`) of `"District of Columbia"` (`16.74%`).
+Because the output would have two conflicting column names, the `merge` function automatically appends the suffixes ``_x`` and ``_y`` to make the output columns unique. Utah has the highest share under 18, 31.47%, nearly twice that of the District of Columbia.
 
 ### Exercise 5
 
-Now compute `2010` total population density across all `52` jurisdictions. Replace the code in the working chunk to index the `2010` `"total"` slice by `"state"`, compute `density` (`population / area (sq. mi)`) rounded to `2` decimal places, sort from highest to lowest density, and display the top `5` jurisdictions with their `population`, `area (sq. mi)`, and `density`. Render.
+Change the code to compute how many people each jurisdiction had per square mile in 2010. Show the 5 densest, with their population, area, and density. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -853,7 +853,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: state-areas-and-2010-population-density-5
 #| echo: false
 learnr2::question(
-  "Now compute 2010 total population density across all 52 jurisdictions. Replace the code in the working chunk to index the 2010 \"total\" slice by \"state\", compute density (population / area (sq. mi)) rounded to 2 decimal places, sort from highest to lowest density, and display the top 5 jurisdictions with their population, area (sq. mi), and density. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to compute how many people each jurisdiction had per square mile in 2010. Show the 5 densest, with their population, area, and density. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -886,11 +886,11 @@ ranked2010.head(5)
 
 ###
 
-The result is a ranking of US states, plus Washington, DC, and Puerto Rico, in order of their 2010 population density, in residents per square mile. `"District of Columbia"` reaches `8,898.90` residents per sq. mi. (`605,125` residents across `68` sq. mi.), more than eight times `"Puerto Rico"` (`1,058.67`) and top-ranked state `"New Jersey"` (`1,009.25`).
+The result is a ranking of US states, plus Washington, DC, and Puerto Rico, in order of their 2010 population density, in residents per square mile. The District of Columbia, at 8,898.90, is more than eight times as dense as New Jersey, the densest state.
 
 ### Exercise 6
 
-Extend that ranking in the working chunk to display a single `10`-row DataFrame combining the `5` highest-density jurisdictions and the `5` lowest-density states (`population`, `area (sq. mi)`, and `density` rounded to `2` decimal places). Render.
+Change the code to show the 5 densest jurisdictions and the 5 least dense states in one table. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -898,7 +898,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: state-areas-and-2010-population-density-6
 #| echo: false
 learnr2::question(
-  "Extend that ranking in the working chunk to display a single 10-row DataFrame combining the 5 highest-density jurisdictions and the 5 lowest-density states (population, area (sq. mi), and density rounded to 2 decimal places). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to show the 5 densest jurisdictions and the 5 least dense states in one table. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -931,44 +931,19 @@ pd.concat([ranked2010.head(5), ranked2010.tail(5)])
 
 ###
 
-We see that the least dense state, by far, is Alaska, averaging slightly over one resident per square mile. Across `656,425` sq. mi., `Alaska` (`1.09` residents per sq. mi.) is roughly `926` times sparser than `New Jersey` (`1,009.25`) and `8,164` times sparser than `"District of Columbia"` (`8,898.90`).
+We see that the least dense state, by far, is Alaska, averaging slightly over one resident per square mile. The District of Columbia is about 8,164 times as dense, so a plot of these values needs a log scale.
 
 ### Exercise 7
 
-Look at the ten-row table of highest- and lowest-density US jurisdictions on your rendered page. Describe what this table shows.
+Change the code to draw a rough horizontal bar chart of these 10 densities, sorted from lowest to highest, on a logarithmic axis. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
 #| label: state-areas-and-2010-population-density-7
 #| echo: false
 learnr2::question(
-  "Look at the ten-row table of highest- and lowest-density US jurisdictions on your rendered page. Describe what this table shows.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-This table displays the five highest-density US jurisdictions and five lowest-density US states in `2010` along with their total population, area in square miles, and residents per square mile. `"District of Columbia"` (`8,898.90`), `"Puerto Rico"` (`1,058.67`), and `"New Jersey"` (`1,009.25`) top the list, while large western and northern states sit at the bottom down to `"Alaska"` at `1.09` residents per square mile.
-
-###
-
-Because `"District of Columbia"` (`8,898.90`) and `"Alaska"` (`1.09`) differ by nearly four orders of magnitude, a linear horizontal axis would crush all five sparse states into hairline slivers near zero.
-
-### Exercise 8
-
-Replace the code in the working chunk to draw a rough horizontal bar chart of those `10` highest- and lowest-density jurisdictions sorted from lowest to highest on a logarithmic horizontal axis. Render.
-
-Take a screenshot of the plot in your rendered page and paste it below.
-
-```{r}
-#| label: state-areas-and-2010-population-density-8
-#| echo: false
-learnr2::question(
-  "Replace the code in the working chunk to draw a rough horizontal bar chart of those 10 highest- and lowest-density jurisdictions sorted from lowest to highest on a logarithmic horizontal axis. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Change the code to draw a rough horizontal bar chart of these 10 densities, sorted from lowest to highest, on a logarithmic axis. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -979,7 +954,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: state-areas-and-2010-population-density-8-answer
+#| label: state-areas-and-2010-population-density-7-answer
 #| echo: true
 #| fig-alt: "Horizontal bar chart on a logarithmic x-axis showing 2010 population density in residents per square mile for the five least dense US states and five densest US jurisdictions, rising from Alaska around 1.1 up to District of Columbia near 8,899."
 pop = pd.read_csv("data/state-population.csv")
@@ -1006,19 +981,19 @@ plt.show()
 
 ###
 
-Using a logarithmic horizontal scale makes every bar from `"Alaska"` (`1.09`) through `"South Dakota"` (`10.58`) clearly legible alongside `"District of Columbia"` (`8,898.90`).
+On a log scale, each step along the axis multiplies the density by 10. That lets Alaska, at 1.09, and the District of Columbia, at 8,898.90, share one readable plot.
 
-### Exercise 9
+### Exercise 8
 
-Polish that horizontal bar chart in the working chunk into a finished graphic: color-code the `5` highest-density jurisdictions versus the `5` lowest-density states with a legend, annotate each bar with its exact density to `2` decimal places, format x-axis ticks (`1`, `10`, `100`, `1,000`, `10,000`), add a Title-Case title, a takeaway subtitle, human-readable axis labels, a `Source:` caption noting all `52` jurisdictions, light vertical grid lines, and hidden top and right spines. Render.
+Finish the plot. Color the five densest and the five least dense differently, with a legend, and label each bar with its density. Add a title, a takeaway subtitle, axis labels, a caption, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: state-areas-and-2010-population-density-9
+#| label: state-areas-and-2010-population-density-8
 #| echo: false
 learnr2::question(
-  "Polish that horizontal bar chart in the working chunk into a finished graphic: color-code the 5 highest-density jurisdictions versus the 5 lowest-density states with a legend, annotate each bar with its exact density to 2 decimal places, format x-axis ticks (1, 10, 100, 1,000, 10,000), add a Title-Case title, a takeaway subtitle, human-readable axis labels, a Source: caption noting all 52 jurisdictions, light vertical grid lines, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the plot. Color the five densest and the five least dense differently, with a legend, and label each bar with its density. Add a title, a takeaway subtitle, axis labels, a caption, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1029,7 +1004,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: state-areas-and-2010-population-density-9-answer
+#| label: state-areas-and-2010-population-density-8-answer
 #| echo: true
 #| fig-alt: "Polished horizontal bar chart on a logarithmic scale showing 2010 population density in residents per square mile for the 5 highest-density US jurisdictions (District of Columbia at 8,898.90 down to Connecticut at 645.60) and 5 lowest-density US states (South Dakota at 10.58 down to Alaska at 1.09)."
 pop = pd.read_csv("data/state-population.csv")
@@ -1076,17 +1051,17 @@ plt.show()
 
 ###
 
-Pairing a logarithmic horizontal scale with exact bar-end labels preserves accurate value reading (`1.09` to `8,898.90` residents per sq. mi.) while showing the structural gap between compact eastern jurisdictions and expansive western states.
+Bar labels give the exact values that a log axis makes hard to read. The densest and least dense jurisdictions differ by nearly four orders of magnitude.
 
-### Exercise 10
+### Exercise 9
 
-Look at your finished `2010` US population density graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
-#| label: state-areas-and-2010-population-density-10
+#| label: state-areas-and-2010-population-density-9
 #| echo: false
 learnr2::question(
-  "Look at your finished 2010 US population density graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -1097,17 +1072,17 @@ learnr2::question(
 
 ###
 
-This horizontal bar chart plots residents per square mile in `2010` on a logarithmic horizontal axis for the five densest US jurisdictions and the five sparsest US states. `"District of Columbia"` leads at `8,898.90` residents per square mile ahead of `"Puerto Rico"` (`1,058.67`) and `"New Jersey"` (`1,009.25`), while `"Alaska"` sits lowest at `1.09` residents per square mile below `"Wyoming"` (`5.77`) and `"Montana"` (`6.74`).
+The graphic shows 2010 population density, on a log scale, for the five densest jurisdictions and the five least dense states. The District of Columbia leads at 8,898.90 residents per square mile, and Alaska is last at 1.09.
 
 ###
 
-Every step in this figure relied on relational hygiene: an outer join surfaced `"PR"` before `"Puerto Rico"` (`1,058.67` residents per sq. mi., second overall!) could be dropped, and a left join caught the missing `"United States"` area row before division.
+Puerto Rico ranks second, at 1,058.67 residents per square mile. An inner join with the abbreviations table would have dropped it before the ranking began.
 
 ## Summary
 
-This tutorial covered [Combining Datasets: Merge and Join](https://jakevdp.github.io/PythonDataScienceHandbook/03.07-merge-and-join.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **pandas** links relational tables across unique and repeated keys, how inner, outer, and left joins handle unmatched labels, and how **NumPy** and **Matplotlib** help clean and visualize US Census density across three separate CSV files.
+This tutorial covered [Combining Datasets: Merge and Join](https://jakevdp.github.io/PythonDataScienceHandbook/03.07-merge-and-join.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You used **pandas** to join tables whose keys repeat on neither side, on one side, or on both, to find the keys that did not match, and to rank US states by their 2010 population density.
 
-For further reading, consult the [pandas Merge, Join, Concatenate, and Compare User Guide](https://pandas.pydata.org/docs/user_guide/merging.html) for multi-key, index, and time-series `merge_asof()` joins, and the [`pandas.merge()` API Reference](https://pandas.pydata.org/docs/reference/api/pandas.merge.html) for `validate` and `indicator` parameters that audit join cardinality automatically.
+For more, see the [pandas Merge, Join, Concatenate, and Compare User Guide](https://pandas.pydata.org/docs/user_guide/merging.html) and the [`pandas.merge()` API Reference](https://pandas.pydata.org/docs/reference/api/pandas.merge.html).
 
 Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
 
@@ -1135,7 +1110,7 @@ https://github.com/your-username/merge-and-join/blob/main/work.qmd
 
 ###
 
-Sharing `work.qmd` on GitHub documents the complete join and data-cleaning pipeline behind every number and graphic.
+This type of data merging is a common task when trying to answer questions using real-world data sources.
 
 ### Exercise 2
 
@@ -1165,7 +1140,7 @@ https://your-username.github.io/merge-and-join/work.html
 
 ###
 
-Publishing `work.qmd` to GitHub Pages creates a standalone HTML report of your US Census merge diagnostics and `2010` population density rankings.
+The strength of the relational algebra approach is that it proposes several fundamental operations, which become the building blocks of more complicated operations on any dataset.
 
 ## Your Answers
 

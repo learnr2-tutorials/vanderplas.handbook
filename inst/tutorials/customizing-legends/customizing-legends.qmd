@@ -39,7 +39,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [Customizing Plot Legends](https://jakevdp.github.io/PythonDataScienceHandbook/04.06-customizing-legends.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[Matplotlib](https://matplotlib.org/stable/)** controls legend placement, frame geometry, multi-column layout, selective curve handles, secondary `Legend` artists, and bubble-size keys alongside **[NumPy](https://numpy.org/doc/stable/)** and **[pandas](https://pandas.pydata.org/docs/)**. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+This tutorial covers [Customizing Plot Legends](https://jakevdp.github.io/PythonDataScienceHandbook/04.06-customizing-legends.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn to place, style, and choose the entries of legends in **[Matplotlib](https://matplotlib.org/stable/)**, with **[NumPy](https://numpy.org/doc/stable/)** and **[pandas](https://pandas.pydata.org/docs/)** for the data. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -77,7 +77,7 @@ work_files
 
 ###
 
-Plot legends give meaning to a visualization, assigning meaning to the various plot elements. Keeping `work_files` out of version control prevents Quarto's rendered support assets from cluttering your commit history.
+Plot legends give meaning to a visualization, assigning meaning to the various plot elements.
 
 ### Exercise 2
 
@@ -137,11 +137,11 @@ Storing downloaded CSV files inside `data/` keeps raw external tables separate f
 
 ## Legend placement, handles, and multiple artists
 
-Standard axis legends automatically collect labeled curves, yet crowded multi-wave figures often require explicit placement, multi-column frames, filtered handle subsets, or two separate legend boxes on one coordinate system. This section inspects a family of four quarter-cycle harmonic waves, tests how **Matplotlib** registers curve handles and overwrites repeated legend calls, and builds a dual-legend harmonic graphic.
+**Matplotlib** builds a legend from the labeled curves on a plot. This section moves that legend, chooses which curves it lists, and puts two legends on one plot of four sine waves.
 
 ### Exercise 1
 
-Add a new Python code chunk to `work.qmd` that creates `1,000` evenly spaced angles `x` from `0` to `10` radians, computes a `1,000` by `4` matrix `waves` for the four quarter-cycle phase-shifted sine curves `sin(x - k * pi / 2)` (`k = 0, 1, 2, 3`), and displays a four-row DataFrame showing each wave's name, starting amplitude at `0` radians, ending amplitude at `10` radians, and sample mean across `[0, 10]` rounded to `4` decimal places. Render.
+Start a Python chunk that makes 1,000 evenly spaced angles `x` from 0 to 10 radians and a matrix `waves` of four sine curves, each a quarter cycle behind the last. Show each wave's first value, last value, and mean. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -149,7 +149,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: legend-placement-handles-and-multiple-artists-1
 #| echo: false
 learnr2::question(
-  "Add a new Python code chunk to work.qmd that creates 1,000 evenly spaced angles x from 0 to 10 radians, computes a 1,000 by 4 matrix waves for the four quarter-cycle phase-shifted sine curves sin(x - k * pi / 2) (k = 0, 1, 2, 3), and displays a four-row DataFrame showing each wave's name, starting amplitude at 0 radians, ending amplitude at 10 radians, and sample mean across [0, 10] rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a Python chunk that makes 1,000 evenly spaced angles x from 0 to 10 radians and a matrix waves of four sine curves, each a quarter cycle behind the last. Show each wave's first value, last value, and mean. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -172,11 +172,11 @@ pd.DataFrame({
 
 ###
 
-Because `10` radians covers `1.59` full `2*pi` cycles rather than an integer number of periods, the sample means are nonzero (`0.1834` vs. `-0.1834` and `0.0543` vs. `-0.0543`), while shifting phase by `pi` radians flips every value's sign so opposite pairs (`k = 0` with `k = 2`, and `k = 1` with `k = 3`) sum to `0.0` everywhere.
+Shifting a sine wave by half a cycle flips its sign, so the first and third waves have opposite means, as do the second and fourth. The means are not zero because 10 radians is not a whole number of cycles.
 
 ### Exercise 2
 
-Replace the code in that working chunk to plot `sin(x)` as a solid blue curve labeled `"Sine"` and `cos(x)` as a dashed red curve labeled `"Cosine"` over `0` to `10` radians with equal axis scaling and an unframed legend placed in the upper-left corner. Render.
+Replace the code with a plot of a sine curve and a cosine curve from 0 to 10 radians, with equal scaling on both axes. Add a legend with no frame in the upper-left corner. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -184,7 +184,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: legend-placement-handles-and-multiple-artists-2
 #| echo: false
 learnr2::question(
-  "Replace the code in that working chunk to plot sin(x) as a solid blue curve labeled \"Sine\" and cos(x) as a dashed red curve labeled \"Cosine\" over 0 to 10 radians with equal axis scaling and an unframed legend placed in the upper-left corner. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code with a plot of a sine curve and a cosine curve from 0 to 10 radians, with equal scaling on both axes. Add a legend with no frame in the upper-left corner. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -209,11 +209,11 @@ plt.show()
 
 ###
 
-Removing the bounding box and anchoring the legend in the upper-left margin keeps the white space above the `[-1, 1]` wave band clean without covering any peak or zero crossing.
+Without a frame, the legend sits lightly in the empty upper-left corner and covers none of the curves.
 
 ### Exercise 3
 
-Modify the plot in the working chunk so the legend sits centered along the bottom in two side-by-side columns inside an opaque rounded box with a drop shadow and generous internal text padding (`1` font-size unit). Render.
+Move the legend to the bottom center and spread its two entries across two columns. Put it in a rounded, opaque box with a shadow and extra padding. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -221,7 +221,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: legend-placement-handles-and-multiple-artists-3
 #| echo: false
 learnr2::question(
-  "Modify the plot in the working chunk so the legend sits centered along the bottom in two side-by-side columns inside an opaque rounded box with a drop shadow and generous internal text padding (1 font-size unit). Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Move the legend to the bottom center and spread its two entries across two columns. Put it in a rounded, opaque box with a shadow and extra padding. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -249,11 +249,11 @@ plt.show()
 
 ###
 
-Spreading `2` entries across `2` columns flattens a stacked vertical list into a compact horizontal bar, while full frame opacity (`1`) masks any grid line or curve passing behind the rounded box.
+Two columns turn a stacked list into a single row, which suits a legend placed along the bottom. An opaque frame hides any curve that passes behind the box.
 
 ### Exercise 4
 
-When a single plot call draws all `4` columns of `waves` at once, you can choose a subset of returned curve handles for the legend. Replace the code in the working chunk to plot the `4`-column `waves` matrix in one call, build a legend from only the first `2` returned line objects labeled `"Lag 0: sin(x)"` and `"Lag pi/2: -cos(x)"`, close the figure so no image prints, and display a four-row DataFrame showing each line's automatic artist label and its assigned legend text (or `"(omitted)"`). Render.
+Draw all four columns of `waves` in one plot call, and build a legend from only the first two curves. Close the figure without showing it, and show a table of each curve's automatic label and legend entry. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -261,7 +261,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: legend-placement-handles-and-multiple-artists-4
 #| echo: false
 learnr2::question(
-  "When a single plot call draws all 4 columns of waves at once, you can choose a subset of returned curve handles for the legend. Replace the code in the working chunk to plot the 4-column waves matrix in one call, build a legend from only the first 2 returned line objects labeled \"Lag 0: sin(x)\" and \"Lag pi/2: -cos(x)\", close the figure so no image prints, and display a four-row DataFrame showing each line's automatic artist label and its assigned legend text (or \"(omitted)\"). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Draw all four columns of waves in one plot call, and build a legend from only the first two curves. Close the figure without showing it, and show a table of each curve's automatic label and legend entry. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -289,11 +289,11 @@ pd.DataFrame({
 
 ###
 
-`plt.plot` is able to create multiple lines at once, and returns a list of created line instances. Slicing `lines[:2]` binds custom names to the first two `Line2D` handles even though all four curves received default internal labels `_child0` through `_child3`.
+`plt.plot` is able to create multiple lines at once, and returns a list of created line instances. The legend lists only the two lines passed to it, while all four keep automatic labels such as `_child0`.
 
 ### Exercise 5
 
-Compare handle slicing against selective labeling at plot time. Replace the code in the working chunk to plot column `0` with label `"Lag 0: sin(x)"`, plot column `1` with label `"Lag pi/2: -cos(x)"`, plot columns `2` and `3` without labels, call the default legend method, close the figure, and display a four-row DataFrame listing each curve's artist label and a boolean indicating whether that label appears in the legend. Render.
+This time, label only the first two waves as you plot them, and make the default legend. Close the figure, and show a table of each curve's label and whether the legend includes it. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -301,7 +301,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: legend-placement-handles-and-multiple-artists-5
 #| echo: false
 learnr2::question(
-  "Compare handle slicing against selective labeling at plot time. Replace the code in the working chunk to plot column 0 with label \"Lag 0: sin(x)\", plot column 1 with label \"Lag pi/2: -cos(x)\", plot columns 2 and 3 without labels, call the default legend method, close the figure, and display a four-row DataFrame listing each curve's artist label and a boolean indicating whether that label appears in the legend. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "This time, label only the first two waves as you plot them, and make the default legend. Close the figure, and show a table of each curve's label and whether the legend includes it. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -332,11 +332,11 @@ pd.DataFrame({
 
 ###
 
-Notice that the legend ignores all elements without a `label` attribute set. Internally, **Matplotlib** skips every artist whose label starts with a leading underscore such as `_child2` and `_child3`, so leaving background curves unlabeled keeps them out of the legend automatically.
+Notice that the legend ignores all elements without a `label` attribute set. Unlabeled curves get automatic labels that start with an underscore, such as `_child2`, and **Matplotlib** leaves those out.
 
 ### Exercise 6
 
-Test what happens when you call the standard axis legend method twice to create two separate legend boxes on the same axes. Replace the code in the working chunk to plot all `4` columns of `waves`, call the axis legend method once for the first two curves (`"Lag 0"`, `"Lag pi/2"`) in the upper right and a second time for the last two curves (`"Lag pi"`, `"Lag 3pi/2"`) in the lower right, close the figure, and print a one-row DataFrame showing the surviving legend labels and the count of extra artists in `ax.artists`. Render.
+Plot all four columns of `waves`. Make a legend for the first two curves in the upper right, then another for the last two in the lower right. Close the figure, and show which legend labels survive. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -344,7 +344,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: legend-placement-handles-and-multiple-artists-6
 #| echo: false
 learnr2::question(
-  "Test what happens when you call the standard axis legend method twice to create two separate legend boxes on the same axes. Replace the code in the working chunk to plot all 4 columns of waves, call the axis legend method once for the first two curves (\"Lag 0\", \"Lag pi/2\") in the upper right and a second time for the last two curves (\"Lag pi\", \"Lag 3pi/2\") in the lower right, close the figure, and print a one-row DataFrame showing the surviving legend labels and the count of extra artists in ax.artists. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Plot all four columns of waves. Make a legend for the first two curves in the upper right, then another for the last two in the lower right. Close the figure, and show which legend labels survive. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -373,11 +373,11 @@ pd.DataFrame({
 
 ###
 
-If you try to create a second legend using `plt.legend` or `ax.legend`, it will simply override the first one. Only `"Lag pi, Lag 3pi/2"` survives in the active legend slot, and `ax.artists` holds `0` extra containers.
+If you try to create a second legend using `plt.legend` or `ax.legend`, it will simply override the first one. Only the second legend's labels survive, and the axes hold no extra legend.
 
 ### Exercise 7
 
-Preserve both legends by constructing a `Legend` artist directly for the second pair of curves (`"Lag pi"`, `"Lag 3pi/2"`, lower right) and attaching it to the axes after creating the primary upper-right legend. Close the figure and display a two-row DataFrame summarizing both legend containers (`ax.get_legend()` and `ax.artists[0]`), their handle counts, and their text labels. Render.
+Keep both legends this time. Make the upper-right legend as before, then build a separate legend object for the last two curves and add it to the axes. Close the figure, and show both legends' labels. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -385,7 +385,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: legend-placement-handles-and-multiple-artists-7
 #| echo: false
 learnr2::question(
-  "Preserve both legends by constructing a Legend artist directly for the second pair of curves (\"Lag pi\", \"Lag 3pi/2\", lower right) and attaching it to the axes after creating the primary upper-right legend. Close the figure and display a two-row DataFrame summarizing both legend containers (ax.get_legend() and ax.artists[0]), their handle counts, and their text labels. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Keep both legends this time. Make the upper-right legend as before, then build a separate legend object for the last two curves and add it to the axes. Close the figure, and show both legends' labels. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -418,17 +418,17 @@ summary
 
 ###
 
-This is a peek into the low-level artist objects that comprise any Matplotlib plot. Because the axes stores only one primary `legend_` slot, appending a second `Legend` instance into `ax.artists` keeps all `4` wave labels split cleanly across `2` two-entry boxes.
+This is a peek into the low-level artist objects that comprise any Matplotlib plot. The axes keep one main legend, and the second one lives in their list of extra artists, so both stay on the plot.
 
 ### Exercise 8
 
-In your own words, explain what happens if you call the standard legend method twice on the same axes, and how **Matplotlib** lets you keep two legends on one plot.
+In your own words, how can one plot keep two legends?
 
 ```{r}
 #| label: legend-placement-handles-and-multiple-artists-8
 #| echo: false
 learnr2::question(
-  "In your own words, explain what happens if you call the standard legend method twice on the same axes, and how Matplotlib lets you keep two legends on one plot.",
+  "In your own words, how can one plot keep two legends?",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -439,7 +439,7 @@ learnr2::question(
 
 ###
 
-Calling `ax.legend()` a second time overwrites the existing legend because an axes holds only one primary legend slot. To keep two legends visible at once, you instantiate a second `Legend` artist and attach it manually to the axes with `ax.add_artist()`.
+Calling the legend method a second time replaces the first legend. To keep both, you build a second legend object and add it to the axes by hand.
 
 ###
 
@@ -447,7 +447,7 @@ Higher-level declarative libraries such as **[Seaborn](https://seaborn.pydata.or
 
 ### Exercise 9
 
-Replace the code in the working chunk to draw a rough dual-legend plot of all `4` quarter-cycle waves over `0` to `10` radians using four distinct black line styles (`solid`, `dashed`, `dash-dot`, `dotted`), equal axis scaling, an upper-right legend for the first two waves, and a manually attached lower-right `Legend` artist for the last two waves. Render.
+Plot all four waves in black, each with its own line style, and equal scaling on both axes. Put a legend for the first two waves in the upper right and a second legend for the last two in the lower right. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -455,7 +455,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: legend-placement-handles-and-multiple-artists-9
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough dual-legend plot of all 4 quarter-cycle waves over 0 to 10 radians using four distinct black line styles (solid, dashed, dash-dot, dotted), equal axis scaling, an upper-right legend for the first two waves, and a manually attached lower-right Legend artist for the last two waves. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Plot all four waves in black, each with its own line style, and equal scaling on both axes. Put a legend for the first two waves in the upper right and a second legend for the last two in the lower right. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -485,11 +485,11 @@ plt.show()
 
 ###
 
-Splitting `4` curves across upper-right and lower-right boxes avoids a tall four-row legend, yet equal axis scaling leaves tight vertical margins so the boxes still brush against the `+1` and `-1` wave crests.
+Two small legends replace one tall legend with four rows. With equal axis scaling, though, the boxes still touch the tops and bottoms of the waves.
 
 ### Exercise 10
 
-Polish the dual-legend graphic in the working chunk for publication: color the forward quadrature pair (`sin(x)` solid, `-cos(x)` dashed) in steel blue and the `pi`-shifted inverted pair (`-sin(x)` dash-dot, `cos(x)` dotted) in vermilion, widen the vertical axis to `[-1.75, 1.75]` with a subtle zero line so two-column titled legends (`"Forward Quadrature"` in the upper right and `"Inverted Pair (Shifted by π)"` in the lower right) sit completely clear of the curves, and supply a Title-Case title, a takeaway subtitle explaining how a `pi`-radian shift flips wave sign so opposite pairs cancel to zero, human-readable axis labels with units, a `Source:` caption, subtle grid lines, and hidden top and right spines. Render.
+Finish the plot. Color each pair of waves differently and make room for two titled legends that clear the curves. Add a title, a takeaway subtitle, axis labels, a caption, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -497,7 +497,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: legend-placement-handles-and-multiple-artists-10
 #| echo: false
 learnr2::question(
-  "Polish the dual-legend graphic in the working chunk for publication: color the forward quadrature pair (sin(x) solid, -cos(x) dashed) in steel blue and the pi-shifted inverted pair (-sin(x) dash-dot, cos(x) dotted) in vermilion, widen the vertical axis to [-1.75, 1.75] with a subtle zero line so two-column titled legends (\"Forward Quadrature\" in the upper right and \"Inverted Pair (Shifted by pi)\" in the lower right) sit completely clear of the curves, and supply a Title-Case title, a takeaway subtitle explaining how a pi-radian shift flips wave sign so opposite pairs cancel to zero, human-readable axis labels with units, a Source: caption, subtle grid lines, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the plot. Color each pair of waves differently and make room for two titled legends that clear the curves. Add a title, a takeaway subtitle, axis labels, a caption, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -553,17 +553,17 @@ plt.show()
 
 ###
 
-Redundant encoding with both color (`steel blue` vs. `vermilion`) and four distinct dash patterns keeps every curve distinguishable in grayscale print, while vertical headroom on `[-1.75, 1.75]` gives both two-column legends clean separation from the `+1.0` and `-1.0` extrema.
+Each curve differs from the others in both color and line style, so the plot still reads in grayscale. The extra room above and below the waves keeps both legends off the curves.
 
 ### Exercise 11
 
-Look at your finished dual-legend harmonic graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
 #| label: legend-placement-handles-and-multiple-artists-11
 #| echo: false
 learnr2::question(
-  "Look at your finished dual-legend harmonic graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -574,7 +574,7 @@ learnr2::question(
 
 ###
 
-This line chart plots wave amplitude between `-1` and `1` on the vertical axis against phase angle from `0` to `10` radians on the horizontal axis for four quarter-cycle sine waves. Two titled legends separate the blue forward quadrature curves (`sin(x)` and `-cos(x)`) in the upper right from their vermilion `pi`-shifted negatives (`-sin(x)` and `cos(x)`) in the lower right, showing how opposite-phase curves mirror each other across zero at every angle.
+The plot shows four sine waves from 0 to 10 radians, each a quarter cycle behind the last. One legend lists the blue pair and a second lists the vermilion pair, whose curves are the blue ones flipped across zero.
 
 ###
 
@@ -612,11 +612,11 @@ c81f4a2 Add dual-legend harmonic wave graphic
 
 ###
 
-Recording a clean commit after finishing Topic 1 preserves your dual-legend wave chart before you add California municipal data in a second chunk.
+A title on a legend names what its entries have in common, as "Forward Quadrature" does in the finished plot.
 
 ## Size-reference legends for California cities
 
-Sometimes the legend defaults are not sufficient for the given visualization. When a scatter plot encodes a continuous variable in marker area, **Matplotlib** creates no size key automatically, so we inspect `california_cities.csv` for missing values and outliers, choose representative area benchmarks, and construct a bubble-size legend from empty reference scatters.
+Sometimes the legend defaults are not sufficient for the given visualization. This section sizes the points on a map of California cities by area and builds a legend that explains those sizes.
 
 ### Exercise 1
 
@@ -647,7 +647,7 @@ california_cities.csv
 
 ### Exercise 2
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 dual-legend wave graphic chunk intact above it) that reads `data/california_cities.csv` with **pandas**, prints its `(rows, columns)` shape, and displays the first five rows for `city`, `latd`, `longd`, `population_total`, and `area_total_km2`. Render.
+Start a new Python chunk at the bottom of `work.qmd` that reads `data/california_cities.csv` into `cities`. Show its number of rows and columns, and the first five rows of `city`, `latd`, `longd`, `population_total`, and `area_total_km2`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -655,7 +655,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: size-reference-legends-for-california-cities-2
 #| echo: false
 learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 dual-legend wave graphic chunk intact above it) that reads data/california_cities.csv with pandas, prints its (rows, columns) shape, and displays the first five rows for city, latd, longd, population_total, and area_total_km2. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new Python chunk at the bottom of work.qmd that reads data/california_cities.csv into cities. Show its number of rows and columns, and the first five rows of city, latd, longd, population_total, and area_total_km2. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -673,11 +673,11 @@ cities[["city", "latd", "longd", "population_total", "area_total_km2"]].head(5)
 
 ###
 
-Across `482` cities and `14` columns, municipal footprints vary widely even within the first five alphabetical entries, from compact `Albany` (`14.155` km²) up to High Desert `Adelanto` (`145.107` km²).
+City areas vary widely even among the first five rows, from 14.155 square kilometers for Albany to 145.107 for Adelanto.
 
 ### Exercise 3
 
-Check for missing values before mapping marker area. Replace the code in this second chunk to print missing-value counts for `latd`, `longd`, `population_total`, `area_total_sq_mi`, and `area_total_km2`, and display the rows where `area_total_km2` is missing (`city`, `population_total`, `area_total_sq_mi`, `area_total_km2`). Render.
+Count the missing values in `latd`, `longd`, `population_total`, `area_total_sq_mi`, and `area_total_km2`, and show the rows where `area_total_km2` is missing. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -685,7 +685,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: size-reference-legends-for-california-cities-3
 #| echo: false
 learnr2::question(
-  "Check for missing values before mapping marker area. Replace the code in this second chunk to print missing-value counts for latd, longd, population_total, area_total_sq_mi, and area_total_km2, and display the rows where area_total_km2 is missing (city, population_total, area_total_sq_mi, area_total_km2). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Count the missing values in latd, longd, population_total, area_total_sq_mi, and area_total_km2, and show the rows where area_total_km2 is missing. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -704,11 +704,11 @@ cities.loc[cities["area_total_km2"].isna(), ["city", "population_total", "area_t
 
 ###
 
-Five cities lack `area_total_km2`, including `SanFrancisco` (`837,442` residents, California's fourth-largest city, whose `231.89` sq mi city-and-county boundary was left unconverted to square kilometers!). Because **Matplotlib** drops scatter points whose size `s` is `NaN`, sizing bubbles by `area_total_km2` silently plots `477` of the `482` cities.
+Five cities, San Francisco among them, have no `area_total_km2`. A point with a missing size is not drawn, so a map sized by area will quietly show 477 of the 482 cities.
 
 ### Exercise 4
 
-Check the extremes of `population_total` and its base-`10` logarithm before setting colorbar limits. Replace the code in the working chunk to compute `log10_pop` (rounded to `2` decimal places) and display the `3` smallest and `3` largest cities by `population_total` (`city`, `population_total`, `log10_pop`, `area_total_km2`). Render.
+Show the three smallest and three largest cities by `population_total`, along with the base-10 logarithm of each population and each city's `area_total_km2`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -716,7 +716,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: size-reference-legends-for-california-cities-4
 #| echo: false
 learnr2::question(
-  "Check the extremes of population_total and its base-10 logarithm before setting colorbar limits. Replace the code in the working chunk to compute log10_pop (rounded to 2 decimal places) and display the 3 smallest and 3 largest cities by population_total (city, population_total, log10_pop, area_total_km2). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Show the three smallest and three largest cities by population_total, along with the base-10 logarithm of each population and each city's area_total_km2. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -734,11 +734,11 @@ pd.concat([ranked.head(3), ranked.tail(3)])[["city", "population_total", "log10_
 
 ###
 
-Look at row `327`: `Pomona`—an actual Los Angeles County city of roughly `150,000` residents—is recorded with `population_total` equal to `1` (`log10_pop = 0.00`), an infobox parsing error in the source table! Clamping color limits to `[3, 7]` (`1,000` to `10,000,000` residents) keeps that single `0.00` glitch from compressing `99%` of California cities into the upper half of the colormap.
+Pomona, a Los Angeles County city, is recorded with a population of 1, an error in the source table. Limiting the color scale to the range of real city sizes keeps that one error from squeezing every other city into the top of the colormap.
 
 ### Exercise 5
 
-Choose informative bubble-legend sizes by summarizing how `area_total_km2` is distributed across the `477` cities with valid metric area. Replace the code in the working chunk to group those `477` cities into four brackets (`< 100 km2`, `100 to < 300 km2`, `300 to < 500 km2`, and `>= 500 km2`) and display a four-row DataFrame with city count, median population, maximum area (rounded to `1` decimal place), and largest-area city name per bracket. Render.
+Group the 477 cities that have an `area_total_km2` into four brackets: under 100, 100 to 300, 300 to 500, and 500 or more square kilometers. Show each bracket's number of cities, median population, largest area, and largest city. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -746,7 +746,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: size-reference-legends-for-california-cities-5
 #| echo: false
 learnr2::question(
-  "Choose informative bubble-legend sizes by summarizing how area_total_km2 is distributed across the 477 cities with valid metric area. Replace the code in the working chunk to group those 477 cities into four brackets (< 100 km2, 100 to < 300 km2, 300 to < 500 km2, and >= 500 km2) and display a four-row DataFrame with city count, median population, maximum area (rounded to 1 decimal place), and largest-area city name per bracket. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Group the 477 cities that have an area_total_km2 into four brackets: under 100, 100 to 300, 300 to 500, and 500 or more square kilometers. Show each bracket's number of cities, median population, largest area, and largest city. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -781,44 +781,19 @@ cities = pd.read_csv("data/california_cities.csv")
 
 ###
 
-Nearly nine in ten cities (`427` of `477`, or `89.5%`) cover less than `100` km², `45` span `100` to `300` km², and only `5` exceed `300` km², making `100`, `300`, and `500` km² clean reference steps across the upper tail.
+Nearly nine in ten cities cover less than 100 square kilometers, and only 5 cover more than 300. Those cut points make good sizes for the legend's reference circles.
 
 ### Exercise 6
 
-Look at the four-row city area summary table on your rendered page. Describe what this table shows.
+Show the 6 largest cities by `area_total_km2`, with each one's `population_total`, area, and population density in people per square kilometer. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
 #| label: size-reference-legends-for-california-cities-6
 #| echo: false
 learnr2::question(
-  "Look at the four-row city area summary table on your rendered page. Describe what this table shows.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-This table groups `477` California cities into four total-area brackets from under `100` square kilometers up to `500` square kilometers and above. Most cities (`427` of `477`) have footprints under `100` square kilometers with a median population of `25,320`, while only `5` cities exceed `300` square kilometers, led by `LosAngeles` at `1,302.0` square kilometers.
-
-###
-
-Because **Matplotlib** scatter marker size `s` is specified in square points (`pt^2`), passing `area_total_km2` directly to `s` scales perceived circle area—not radius—linearly with land-plus-water area.
-
-### Exercise 7
-
-Inspect the `6` largest-area cities in `california_cities.csv` to see whether huge municipal footprints always correspond to huge populations. Replace the code in the working chunk to filter out missing `area_total_km2`, pick the `6` largest cities by `area_total_km2`, and display `city`, `population_total`, `area_total_km2` (rounded to `1` decimal place), and population density in residents per square kilometer (rounded to `1` decimal place). Render.
-
-In the R Terminal, run `show_file("work.qmd")`. CP/CR.
-
-```{r}
-#| label: size-reference-legends-for-california-cities-7
-#| echo: false
-learnr2::question(
-  "Inspect the 6 largest-area cities in california_cities.csv to see whether huge municipal footprints always correspond to huge populations. Replace the code in the working chunk to filter out missing area_total_km2, pick the 6 largest cities by area_total_km2, and display city, population_total, area_total_km2 (rounded to 1 decimal place), and population density in residents per square kilometer (rounded to 1 decimal place). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Show the 6 largest cities by area_total_km2, with each one's population_total, area, and population density in people per square kilometer. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -827,7 +802,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: size-reference-legends-for-california-cities-7-answer
+#| label: size-reference-legends-for-california-cities-6-answer
 #| echo: true
 cities = pd.read_csv("data/california_cities.csv")
 (
@@ -843,19 +818,19 @@ cities = pd.read_csv("data/california_cities.csv")
 
 ###
 
-`CaliforniaCity` ranks third in municipal area across the entire state (`527.4` km², larger than `SanJose` at `466.1` km²!), yet holds only `14,120` Mojave Desert residents (`26.8` people per km² versus `2,983.3` per km² in `LosAngeles`). Encoding population in color and area in bubble size reveals that contrast immediately on a map.
+California City, in the Mojave Desert, has the third-largest area in the state but only 14,120 residents. Coloring points by population and sizing them by area shows that contrast on a map.
 
-### Exercise 8
+### Exercise 7
 
-Verify how empty-array dummy scatters build a custom bubble-size legend without adding visible points on the map. Replace the code in the working chunk to plot the city scatter with `label=None`, loop over `[100, 300, 500]` adding empty-coordinate gray scatters (`([], [])`) sized `s=area_ref` with labels `"100 km²"`, `"300 km²"`, and `"500 km²"`, build an unframed legend titled `"City Area"`, close the figure, and print a three-row DataFrame showing each legend handle's text label and marker area in square points. Render.
+Draw the city scatter without a label. Add three empty scatters, with no points, sized for 100, 300, and 500 square kilometers, and make a legend from them. Close the figure, and show each legend entry's label and marker size. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: size-reference-legends-for-california-cities-8
+#| label: size-reference-legends-for-california-cities-7
 #| echo: false
 learnr2::question(
-  "Verify how empty-array dummy scatters build a custom bubble-size legend without adding visible points on the map. Replace the code in the working chunk to plot the city scatter with label=None, loop over [100, 300, 500] adding empty-coordinate gray scatters (([], [])) sized s=area_ref with labels \"100 km²\", \"300 km²\", and \"500 km²\", build an unframed legend titled \"City Area\", close the figure, and print a three-row DataFrame showing each legend handle's text label and marker area in square points. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Draw the city scatter without a label. Add three empty scatters, with no points, sized for 100, 300, and 500 square kilometers, and make a legend from them. Close the figure, and show each legend entry's label and marker size. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -864,7 +839,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: size-reference-legends-for-california-cities-8-answer
+#| label: size-reference-legends-for-california-cities-7-answer
 #| echo: true
 cities = pd.read_csv("data/california_cities.csv")
 fig, ax = plt.subplots()
@@ -887,19 +862,19 @@ handle_df
 
 ###
 
-The legend will always reference some object that is on the plot, so if we'd like to display a particular shape we need to plot it. Passing empty coordinate lists `([], [])` draws zero visible dots on the axes while registering three legend handles at `100.0`, `300.0`, and `500.0` square points.
+The legend will always reference some object that is on the plot, so if we'd like to display a particular shape we need to plot it. Scatters with no points draw nothing, but they still give the legend three circles to show.
 
-### Exercise 9
+### Exercise 8
 
-Replace the code in the working chunk to render the rough California cities bubble map: plot longitude (`longd`) on the x-axis and latitude (`latd`) on the y-axis with equal aspect scaling, color by `log10(population_total)` using `"viridis"` clamped to `[3, 7]` with a colorbar, size bubbles by `area_total_km2` (`alpha=0.5`, no marker outlines), and display the unframed `"City Area"` dummy-scatter legend for `100`, `300`, and `500` km². Render.
+Make a rough map of the cities, longitude across and latitude up, with equal scaling. Color points by the base-10 logarithm of `population_total`, limited to 3 to 7, with a colorbar, and size them by `area_total_km2`. Keep the area legend. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: size-reference-legends-for-california-cities-9
+#| label: size-reference-legends-for-california-cities-8
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to render the rough California cities bubble map: plot longitude (longd) on the x-axis and latitude (latd) on the y-axis with equal aspect scaling, color by log10(population_total) using \"viridis\" clamped to [3, 7] with a colorbar, size bubbles by area_total_km2 (alpha=0.5, no marker outlines), and display the unframed \"City Area\" dummy-scatter legend for 100, 300, and 500 km². Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Make a rough map of the cities, longitude across and latitude up, with equal scaling. Color points by the base-10 logarithm of population_total, limited to 3 to 7, with a colorbar, and size them by area_total_km2. Keep the area legend. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -910,7 +885,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: size-reference-legends-for-california-cities-9-answer
+#| label: size-reference-legends-for-california-cities-8-answer
 #| echo: true
 #| fig-alt: "Scatter map of 477 California cities by longitude and latitude colored by log10 population on a viridis scale from 3 to 7 and sized by municipal area in square kilometers, with an unframed City Area legend showing 100, 300, and 500 square kilometer gray reference circles."
 cities = pd.read_csv("data/california_cities.csv")
@@ -934,19 +909,19 @@ plt.show()
 
 ###
 
-Even without state border lines, the `477` city coordinates trace California's Pacific coastline, Bay Area ring, Central Valley corridor, and Southern California basin, while the empty upper-right Nevada corner holds the `100`, `300`, and `500` km² reference circles without hiding a single city.
+Even with no border drawn, the 477 cities trace California's coast, the Bay Area, and the Central Valley. The legend sits in the empty corner where Nevada would be, so it hides no city.
 
-### Exercise 10
+### Exercise 9
 
-Polish the California cities scatter map in the working chunk into a finished publication graphic: format the colorbar ticks with human-readable population milestones (`1k` to `10M`), give the `"City Area"` bubble legend clean vertical spacing (`1.35`) in the upper right, annotate `Los Angeles (3.88M, 1,302.0 km²)` and Mojave outlier `California City (14.1k, 527.4 km²)` with thin arrows, and supply all four labeled slots (Title-Case title, takeaway subtitle contrasting dense coastal hubs against sprawling inland `California City`, axis labels in degrees, and a `Source:` caption noting `n = 477` plotted of `482` cities with `5` missing metric areas), subtle grid lines, and hidden top and right spines. Render.
+Finish the map. Label the colorbar in readable populations, and point to Los Angeles and California City with arrows. Add a title, a takeaway subtitle, axis labels, a caption that gives the number of cities plotted, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: size-reference-legends-for-california-cities-10
+#| label: size-reference-legends-for-california-cities-9
 #| echo: false
 learnr2::question(
-  "Polish the California cities scatter map in the working chunk into a finished publication graphic: format the colorbar ticks with human-readable population milestones (1k to 10M), give the \"City Area\" bubble legend clean vertical spacing (1.35) in the upper right, annotate Los Angeles (3.88M, 1,302.0 km²) and Mojave outlier California City (14.1k, 527.4 km²) with thin arrows, and supply all four labeled slots (Title-Case title, takeaway subtitle contrasting dense coastal hubs against sprawling inland California City, axis labels in degrees, and a Source: caption noting n = 477 plotted of 482 cities with 5 missing metric areas), subtle grid lines, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the map. Label the colorbar in readable populations, and point to Los Angeles and California City with arrows. Add a title, a takeaway subtitle, axis labels, a caption that gives the number of cities plotted, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -957,7 +932,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: size-reference-legends-for-california-cities-10-answer
+#| label: size-reference-legends-for-california-cities-9-answer
 #| echo: true
 #| fig-alt: "Finished map-style scatter plot of 477 California cities by longitude and latitude, colored by log10 population from 1k to 10M on a viridis colorbar and sized by municipal area with 100, 300, and 500 square kilometer legend circles, highlighting dense coastal Los Angeles (3.88M, 1,302.0 square kilometers) versus sparsely populated inland California City (14.1k, 527.4 square kilometers)."
 cities = pd.read_csv("data/california_cities.csv")
@@ -1010,17 +985,17 @@ plt.show()
 
 ###
 
-Pairing a continuous logarithmic colorbar (`1k` to `10M`) with discrete empty-scatter area handles (`100`, `300`, and `500` km²) lets a single coordinate plane communicate four variables simultaneously while exposing the `100`-fold density contrast between coastal `Los Angeles` and Mojave `California City`.
+One plot now shows four variables: longitude, latitude, population in color, and area in size. The colorbar explains the color, and the three legend circles explain the size.
 
-### Exercise 11
+### Exercise 10
 
-Look at your finished California cities map in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
-#| label: size-reference-legends-for-california-cities-11
+#| label: size-reference-legends-for-california-cities-10
 #| echo: false
 learnr2::question(
-  "Look at your finished California cities map in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -1031,7 +1006,7 @@ learnr2::question(
 
 ###
 
-This scatter map plots `477` California cities by longitude on the horizontal axis and latitude on the vertical axis, encoding total population in color from `1,000` to `10,000,000` and municipal area in circle size calibrated by `100`, `300`, and `500` square kilometer legend bubbles. High-population yellow-green hubs cluster tightly along the San Francisco Bay and Southern California coast, whereas inland `California City` covers `527.4` square kilometers with only `14,120` residents.
+The map shows 477 California cities by longitude and latitude, colored by population and sized by area. The most populous cities cluster around San Francisco Bay and the Southern California coast, while inland California City covers 527.4 square kilometers with only 14,120 people.
 
 ###
 
@@ -1039,9 +1014,9 @@ When a spatial visualization requires true map projections or county boundaries 
 
 ## Summary
 
-This tutorial covered [Customizing Plot Legends](https://jakevdp.github.io/PythonDataScienceHandbook/04.06-customizing-legends.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **Matplotlib** controls legend placement, frame geometry, multi-column layout, selective curve handles, secondary `Legend` artists, and bubble-size keys alongside **NumPy** and **pandas**.
+This tutorial covered [Customizing Plot Legends](https://jakevdp.github.io/PythonDataScienceHandbook/04.06-customizing-legends.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned to place and style a **Matplotlib** legend, choose which curves it lists, keep two legends on one plot, and build a legend for point sizes.
 
-For further reading, consult the [Matplotlib Legend Guide](https://matplotlib.org/stable/users/explain/axes/legend_guide.html) for proxy artists, custom legend handlers, and bounding-box coordinates, and the [`matplotlib.axes.Axes.legend` API Reference](https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.legend.html) for the complete parameter catalog.
+For more, see the [Matplotlib Legend Guide](https://matplotlib.org/stable/users/explain/axes/legend_guide.html) and the [`matplotlib.axes.Axes.legend` API Reference](https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.legend.html).
 
 Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
 

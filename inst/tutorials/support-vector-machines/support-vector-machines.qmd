@@ -52,7 +52,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [In-Depth: Support Vector Machines](https://jakevdp.github.io/PythonDataScienceHandbook/05.07-support-vector-machines.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[Scikit-Learn](https://scikit-learn.org/stable/)** fits maximum-margin linear and radial-basis-kernel support vector classifiers on **[NumPy](https://numpy.org/doc/stable/)** arrays and **[pandas](https://pandas.pydata.org/docs/)** tables, how the penalty parameter softens margins on overlapping classes, and how principal-component pipelines with **[Matplotlib](https://matplotlib.org/stable/)** and **[Seaborn](https://seaborn.pydata.org/)** evaluate multiclass handwritten-digit recognition. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+This tutorial covers [In-Depth: Support Vector Machines](https://jakevdp.github.io/PythonDataScienceHandbook/05.07-support-vector-machines.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will fit support vector classifiers with **[Scikit-Learn](https://scikit-learn.org/stable/)**, see how margins and kernels shape their boundaries, and use one to recognize handwritten digits, working with **[NumPy](https://numpy.org/doc/stable/)**, **[pandas](https://pandas.pydata.org/docs/)**, **[Matplotlib](https://matplotlib.org/stable/)**, and **[Seaborn](https://seaborn.pydata.org/)**. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -92,11 +92,11 @@ work_files
 
 ###
 
-Support vector machines (SVMs) are a particularly powerful and flexible class of supervised algorithms for both classification and regression. Listing `work_files` in `.gitignore` keeps Quarto's rendered HTML asset folder out of Git while you iterate on `work.qmd`.
+Support vector machines (SVMs) are a particularly powerful and flexible class of supervised algorithms for both classification and regression. They work by finding the boundary that sits as far as possible from both classes.
 
 ### Exercise 2
 
-Add a Python code chunk to `work.qmd` that imports `numpy as np`, `pandas as pd`, `matplotlib.pyplot as plt`, `seaborn as sns`, and **Scikit-Learn**'s blob, circle, and handwritten-digits dataset loaders, support vector classifier, principal component analysis transformer, pipeline helper, train-test split, cross-validation and grid-search utilities, and classification report and confusion-matrix metrics. Add `execute: echo: false` to the YAML header so code stays hidden in `work.html`. Render.
+Add a Python code chunk to `work.qmd` that imports `numpy as np`, `pandas as pd`, `matplotlib.pyplot as plt`, `seaborn as sns`, and the **Scikit-Learn** tools for datasets, support vector classifiers, PCA, pipelines, model selection, and metrics. Add `execute: echo: false` to the YAML header. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -106,7 +106,7 @@ CP/CR.
 #| label: introduction-2
 #| echo: false
 learnr2::question(
-  "Add a Python code chunk to work.qmd that imports numpy as np, pandas as pd, matplotlib.pyplot as plt, seaborn as sns, and Scikit-Learn's blob, circle, and handwritten-digits dataset loaders, support vector classifier, principal component analysis transformer, pipeline helper, train-test split, cross-validation and grid-search utilities, and classification report and confusion-matrix metrics. Add execute: echo: false to the YAML header so code stays hidden in work.html. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a Python code chunk to work.qmd that imports numpy as np, pandas as pd, matplotlib.pyplot as plt, seaborn as sns, and the Scikit-Learn tools for datasets, support vector classifiers, PCA, pipelines, model selection, and metrics. Add execute: echo: false to the YAML header. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -129,15 +129,15 @@ from sklearn.metrics import classification_report, confusion_matrix
 
 ###
 
-Grouping **NumPy**, **pandas**, **Matplotlib**, **Seaborn**, and **Scikit-Learn** imports in one setup chunk makes every dataset generator, modeling tool, and plotting helper available to later chunks in `work.qmd`.
+**Scikit-Learn** gives every model the same steps: create it, fit it to data, then predict. Its support vector classifier is called `SVC`.
 
 ## Maximum-margin boundaries and radial basis kernels
 
-Discriminative classifiers divide classes directly with a geometric boundary rather than estimating an internal probability density for each class. This section shows why maximizing boundary clearance resolves ambiguous linear separators, inspects support vectors and soft-margin tuning, and lifts concentric rings with a radial basis kernel.
+A support vector machine separates two classes with the boundary that leaves the widest margin between them. This section fits straight and curved boundaries to simulated points.
 
 ### Exercise 1
 
-Add a new Python code chunk to `work.qmd` that generates `50` two-dimensional points across `2` Gaussian clusters (`random_state=0`, cluster standard deviation `0.60`) and evaluates three straight candidate lines `(m, b)` in `[(1.0, 0.65), (0.5, 1.6), (-0.2, 2.9)]`. Print a three-row DataFrame showing each line's slope, intercept, training accuracy across all `50` points (assigning points below `m * x1 + b` to Class `1` and points above to Class `0`), predicted label for a probe point at `(0.6, 2.1)`, and perpendicular Euclidean clearance to the closest training point rounded to `4` decimal places. Render.
+Add a new chunk that makes 50 points in 2 clusters (`random_state=0`, cluster standard deviation 0.60). Compare the lines with slope and intercept (1.0, 0.65), (0.5, 1.6), and (-0.2, 2.9): their accuracy, their prediction for the point (0.6, 2.1), and their distance to the nearest point. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -147,7 +147,7 @@ CP/CR.
 #| label: maximum-margin-boundaries-and-radial-basis-kernels-1
 #| echo: false
 learnr2::question(
-  "Add a new Python code chunk to work.qmd that generates 50 two-dimensional points across 2 Gaussian clusters (random_state=0, cluster standard deviation 0.60) and evaluates three straight candidate lines (m, b) in [(1.0, 0.65), (0.5, 1.6), (-0.2, 2.9)]. Print a three-row DataFrame showing each line's slope, intercept, training accuracy across all 50 points (assigning points below m * x1 + b to Class 1 and points above to Class 0), predicted label for a probe point at (0.6, 2.1), and perpendicular Euclidean clearance to the closest training point rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a new chunk that makes 50 points in 2 clusters (random_state=0, cluster standard deviation 0.60). Compare the lines with slope and intercept (1.0, 0.65), (0.5, 1.6), and (-0.2, 2.9): their accuracy, their prediction for the point (0.6, 2.1), and their distance to the nearest point. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -176,11 +176,11 @@ pd.DataFrame(line_rows)
 
 ###
 
-The line that maximizes this margin is the one we will choose as the optimal model. Even though all three lines score `1.0` (`50` of `50`) on the training blobs, `(0.5, 1.6)` achieves more than twice the perpendicular clearance (`0.5918`) of `(-0.2, 2.9)` (`0.2698`) and flips the predicted class at `(0.6, 2.1)` from `1` to `0`.
+All three lines classify all 50 points correctly, but they disagree about the point (0.6, 2.1), and the line (0.5, 1.6) leaves the widest margin to its nearest point. The line that maximizes this margin is the one we will choose as the optimal model.
 
 ### Exercise 2
 
-Replace the code in that working chunk to fit **Scikit-Learn**'s linear support vector classifier with a large hard-margin penalty (`C = 1e10`) on those `50` blob points. Print the learned half-margin width `1 / ||w||` and the probe point `(0.6, 2.1)`'s predicted class and signed decision value, then display the learned support vectors as a DataFrame with row index, coordinates, true class, and decision-function value rounded to `4` decimal places. Render.
+Replace the code in that chunk so that it fits a linear support vector classifier with a very large `C` (1e10) to the 50 points. Show the margin width, the prediction for (0.6, 2.1), and the support vectors. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -190,7 +190,7 @@ CP/CR.
 #| label: maximum-margin-boundaries-and-radial-basis-kernels-2
 #| echo: false
 learnr2::question(
-  "Replace the code in that working chunk to fit Scikit-Learn's linear support vector classifier with a large hard-margin penalty (C = 1e10) on those 50 blob points. Print the learned half-margin width 1 / ||w|| and the probe point (0.6, 2.1)'s predicted class and signed decision value, then display the learned support vectors as a DataFrame with row index, coordinates, true class, and decision-function value rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it fits a linear support vector classifier with a very large C (1e10) to the 50 points. Show the margin width, the prediction for (0.6, 2.1), and the support vectors. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -222,11 +222,11 @@ pd.DataFrame({
 
 ###
 
-Quadratic optimization widens the half-margin to `0.6983` (a `1.3967` full street width) and anchors the boundary on exactly `3` pivotal training points (`2` in Class `0` at `-1.000` and `1` in Class `1` at `+1.000`). Those `3` boundary-touching points are the *support vectors*, and they place `(0.6, 2.1)` inside the positive side of the margin (`+0.4712`, Class `1`).
+The fitted boundary rests on exactly 3 training points, which are called the *support vectors*. Its half-margin of 0.6983 is wider than that of any of the three lines we tried by hand.
 
 ### Exercise 3
 
-Test whether adding interior observations far from the boundary alters the learned separator. Replace the code in the working chunk to draw `200` points from the same two-cluster distribution (`random_state=0`, cluster standard deviation `0.60`), fit hard-margin linear SVMs (`C = 1e10`) on the first `60` points and on the first `120` points, and display a two-row DataFrame comparing training count, support-vector count, learned weights `w1` and `w2`, intercept, and half-margin width rounded to `4` decimal places. Render.
+Replace the code in that chunk so that it draws 200 points from the same clusters and fits the same classifier to the first 60 points, then to the first 120. Compare the support vectors, weights, intercept, and margin of the two fits. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -236,7 +236,7 @@ CP/CR.
 #| label: maximum-margin-boundaries-and-radial-basis-kernels-3
 #| echo: false
 learnr2::question(
-  "Test whether adding interior observations far from the boundary alters the learned separator. Replace the code in the working chunk to draw 200 points from the same two-cluster distribution (random_state=0, cluster standard deviation 0.60), fit hard-margin linear SVMs (C = 1e10) on the first 60 points and on the first 120 points, and display a two-row DataFrame comparing training count, support-vector count, learned weights w1 and w2, intercept, and half-margin width rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it draws 200 points from the same clusters and fits the same classifier to the first 60 points, then to the first 120. Compare the support vectors, weights, intercept, and margin of the two fits. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -265,11 +265,11 @@ pd.DataFrame(n_rows)
 
 ###
 
-This insensitivity to the exact behavior of distant points is one of the strengths of the SVM model. Doubling the training set from `60` to `120` points leaves all `3` support vectors, both weights (`0.5923`, `-1.8047`), the intercept (`4.3597`), and the `0.5265` half-margin completely unchanged because none of the `60` new points cross the margin.
+Doubling the data from 60 to 120 points changes nothing, because none of the new points falls inside the margin. This insensitivity to the exact behavior of distant points is one of the strengths of the SVM model.
 
 ### Exercise 4
 
-Real clusters often touch or overlap so no wide empty street exists. Replace the code in the working chunk to simulate `100` two-cluster points (`random_state=0`) at cluster standard deviations `0.8` and `1.2`, fit linear SVMs with soft (`C = 0.1`) and hard (`C = 10.0`) penalties on each dataset, and print a four-row DataFrame with cluster spread, `C`, training accuracy, total support vectors, count of points strictly inside the margin (`|decision_function| < 1`), and half-margin width rounded to `4` decimal places. Render.
+Replace the code in that chunk so that it makes 100 points (`random_state=0`) at cluster standard deviations 0.8 and 1.2. Fit linear classifiers with `C` of 0.1 and 10.0 to each, and compare accuracy, support vectors, and margin width. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -279,7 +279,7 @@ CP/CR.
 #| label: maximum-margin-boundaries-and-radial-basis-kernels-4
 #| echo: false
 learnr2::question(
-  "Real clusters often touch or overlap so no wide empty street exists. Replace the code in the working chunk to simulate 100 two-cluster points (random_state=0) at cluster standard deviations 0.8 and 1.2, fit linear SVMs with soft (C = 0.1) and hard (C = 10.0) penalties on each dataset, and print a four-row DataFrame with cluster spread, C, training accuracy, total support vectors, count of points strictly inside the margin (|decision_function| < 1), and half-margin width rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it makes 100 points (random_state=0) at cluster standard deviations 0.8 and 1.2. Fit linear classifiers with C of 0.1 and 10.0 to each, and compare accuracy, support vectors, and margin width. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -310,17 +310,17 @@ pd.DataFrame(c_rows)
 
 ###
 
-The hardness of the margin is controlled by a tuning parameter, most often known as `C`. At spread `0.8`, lowering `C` from `10.0` to `0.1` widens the half-margin over fourfold (`0.2351` to `1.0190`) by letting `18` points sit inside the street (`20` support vectors versus `4`), while at spread `1.2` genuine class overlap caps linear accuracy near `0.89`.
+The hardness of the margin is controlled by a tuning parameter, most often known as `C`. At a spread of 0.8, the soft margin is more than four times wider and has 20 support vectors instead of 4.
 
 ### Exercise 5
 
-In your own words, explain what support vectors are and how lowering the penalty parameter `C` from `10` to `0.1` changes the margin.
+In your own words, what are support vectors?
 
 ```{r}
 #| label: maximum-margin-boundaries-and-radial-basis-kernels-5
 #| echo: false
 learnr2::question(
-  "In your own words, explain what support vectors are and how lowering the penalty parameter C from 10 to 0.1 changes the margin.",
+  "In your own words, what are support vectors?",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -331,15 +331,15 @@ learnr2::question(
 
 ###
 
-Support vectors are the pivotal training points on or inside the margin that determine the SVM decision boundary, while distant points on the correct side have zero effect on the fit. Lowering `C` from `10` to `0.1` softens the penalty for margin violations, widening the margin street and allowing more points inside it.
+Support vectors are the training points that lie on or inside the margin. They alone fix the boundary, and points far from it have no effect.
 
 ###
 
-Choosing `C` trades off boundary sensitivity to individual noisy edge points against overall margin width, which is why analysts select `C` by cross-validation.
+A small `C` lets more points sit inside the margin and makes it wider. Analysts usually choose `C` by cross-validation.
 
 ### Exercise 6
 
-Some geometric patterns cannot be separated by any straight line in two dimensions. Replace the code in the working chunk to generate `100` points arranged in two concentric circles (`factor=0.1`, `noise=0.1`, `random_state=42`), compute a radial Gaussian lift $r = \exp(-(x_1^2 + x_2^2))$, and print a two-row DataFrame summarizing each ring class's point count, mean `x1` and `x2` coordinates, and minimum and maximum `r` values rounded to `4` decimal places. Render.
+Replace the code in that chunk so that it makes `Xc` and `yc`, 100 points in two rings (`factor=0.1`, `noise=0.1`, `random_state=42`). Add the feature `r = exp(-(x1**2 + x2**2))` and summarize each ring. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -349,7 +349,7 @@ CP/CR.
 #| label: maximum-margin-boundaries-and-radial-basis-kernels-6
 #| echo: false
 learnr2::question(
-  "Some geometric patterns cannot be separated by any straight line in two dimensions. Replace the code in the working chunk to generate 100 points arranged in two concentric circles (factor=0.1, noise=0.1, random_state=42), compute a radial Gaussian lift r = exp(-(x1^2 + x2^2)), and print a two-row DataFrame summarizing each ring class's point count, mean x1 and x2 coordinates, and minimum and maximum r values rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it makes Xc and yc, 100 points in two rings (factor=0.1, noise=0.1, random_state=42). Add the feature r = exp(-(x12 + x22)) and summarize each ring. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -377,11 +377,11 @@ r = np.exp(-(Xc ** 2).sum(axis=1))
 
 ###
 
-Both classes are centered right at the origin (`(-0.0025, -0.0085)` and `(0.0121, 0.0006)`), defeating every flat line in `(x1, x2)`. Lifting into the radial coordinate `r` opens a clean `0.3329` vertical gap between the outer ring (`max_r = 0.5081`) and the inner core (`min_r = 0.8410`) so a horizontal plane near $r = 0.7$ separates all `100` points.
+Both rings are centered at the origin, so no straight line can split them. In `r`, though, the outer ring stays below 0.5081 and the inner core above 0.8410, so a flat cut near 0.7 separates them.
 
 ### Exercise 7
 
-Instead of hand-picking a single radial center, an RBF kernel evaluates pairwise Gaussian similarity across every training point implicitly via the kernel trick. Replace the code in the working chunk to fit three classifiers on `(Xc, yc)` — a linear SVM (`C = 1.0`), an RBF SVM (`C = 1.0`), and a tighter RBF SVM (`C = 10.0`) — and display a three-row DataFrame with model name, training accuracy, support-vector count, and smallest absolute decision value rounded to `4` decimal places. Render.
+Replace the code in that chunk so that it fits three classifiers to `Xc` and `yc`: a linear one with `C` of 1.0, and radial basis function (RBF) ones with `C` of 1.0 and 10.0. Compare their accuracy and number of support vectors. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -391,7 +391,7 @@ CP/CR.
 #| label: maximum-margin-boundaries-and-radial-basis-kernels-7
 #| echo: false
 learnr2::question(
-  "Instead of hand-picking a single radial center, an RBF kernel evaluates pairwise Gaussian similarity across every training point implicitly via the kernel trick. Replace the code in the working chunk to fit three classifiers on (Xc, yc) -- a linear SVM (C = 1.0), an RBF SVM (C = 1.0), and a tighter RBF SVM (C = 10.0) -- and display a three-row DataFrame with model name, training accuracy, support-vector count, and smallest absolute decision value rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it fits three classifiers to Xc and yc: a linear one with C of 1.0, and radial basis function (RBF) ones with C of 1.0 and 10.0. Compare their accuracy and number of support vectors. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -421,11 +421,11 @@ pd.DataFrame(k_rows)
 
 ###
 
-This type of basis function transformation is known as a *kernel transformation*, as it is based on a similarity relationship (or kernel) between each pair of points. While the linear SVM stalls at `0.68` accuracy and turns all `100` observations into support vectors, the RBF SVM (`C = 10`) separates `100%` of the rings using just `13` support vectors.
+This type of basis function transformation is known as a *kernel transformation*, as it is based on a similarity relationship (or kernel) between each pair of points. The linear classifier reaches only 0.68 accuracy, while the RBF one with `C` of 10.0 separates every point.
 
 ### Exercise 8
 
-Check what happens when the RBF kernel width parameter `gamma` grows too narrow on noisy rings. Replace the code in the working chunk to generate `150` noisier concentric circle points (`factor=0.5`, `noise=0.18`, `random_state=42`) and evaluate RBF SVMs (`C = 10.0`) across `gamma` values `[0.1, 1.0, 10.0, 100.0]`, printing a four-row DataFrame with `gamma`, training accuracy, `5`-fold cross-validation accuracy, and support-vector count rounded to `4` decimal places. Render.
+Replace the code in that chunk so that it makes 150 noisier ring points (`factor=0.5`, `noise=0.18`, `random_state=42`). Fit RBF classifiers with `C` of 10.0 and `gamma` of 0.1, 1.0, 10.0, and 100.0, and compare training and 5-fold cross-validation accuracy. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -435,7 +435,7 @@ CP/CR.
 #| label: maximum-margin-boundaries-and-radial-basis-kernels-8
 #| echo: false
 learnr2::question(
-  "Check what happens when the RBF kernel width parameter gamma grows too narrow on noisy rings. Replace the code in the working chunk to generate 150 noisier concentric circle points (factor=0.5, noise=0.18, random_state=42) and evaluate RBF SVMs (C = 10.0) across gamma values [0.1, 1.0, 10.0, 100.0], printing a four-row DataFrame with gamma, training accuracy, 5-fold cross-validation accuracy, and support-vector count rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it makes 150 noisier ring points (factor=0.5, noise=0.18, random_state=42). Fit RBF classifiers with C of 10.0 and gamma of 0.1, 1.0, 10.0, and 100.0, and compare training and 5-fold cross-validation accuracy. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -464,11 +464,11 @@ pd.DataFrame(g_rows)
 
 ###
 
-At `gamma = 1.0`, `5`-fold validation accuracy peaks at `0.9200` with a compact set of `38` support vectors (`25.3%` of `150` points). Cranking `gamma` up to `100.0` shrinks each Gaussian bell into a narrow spike around individual points, memorizing `1.0000` of the training data by recruiting `135` of `150` points as support vectors while dropping validation accuracy to `0.8600`.
+Cross-validation accuracy peaks at 0.92 when `gamma` is 1.0. A `gamma` of 100.0 fits the training data perfectly, but its cross-validation accuracy falls to 0.86.
 
 ### Exercise 9
 
-Replace the code in the working chunk to draw a rough `1` by `3` side-by-side comparison plot: show the soft-margin linear SVM (`C = 0.1`) and hard-margin linear SVM (`C = 10.0`) on the `100`-point `cluster_std = 0.8` blobs (`random_state=0`) in the first two panels, and the RBF SVM (`C = 10.0`) on the `100`-point concentric circles (`factor=0.1, noise=0.1, random_state=42`) in the third panel, plotting the solid `0` decision boundary, dashed `±1` margins, and hollow circles around support vectors in all three panels. Render.
+Replace the code in that chunk so that it draws three panels side by side: the soft and hard linear classifiers on the 100 blob points with spread 0.8, and the RBF classifier with `C` of 10.0 on the ring points. Show each boundary, its margins, and its support vectors. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -476,7 +476,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: maximum-margin-boundaries-and-radial-basis-kernels-9
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough 1 by 3 side-by-side comparison plot: show the soft-margin linear SVM (C = 0.1) and hard-margin linear SVM (C = 10.0) on the 100-point cluster_std = 0.8 blobs (random_state=0) in the first two panels, and the RBF SVM (C = 10.0) on the 100-point concentric circles (factor=0.1, noise=0.1, random_state=42) in the third panel, plotting the solid 0 decision boundary, dashed +-1 margins, and hollow circles around support vectors in all three panels. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code in that chunk so that it draws three panels side by side: the soft and hard linear classifiers on the 100 blob points with spread 0.8, and the RBF classifier with C of 10.0 on the ring points. Show each boundary, its margins, and its support vectors. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -519,11 +519,11 @@ plt.show()
 
 ###
 
-Placing the three fits side by side shows both mechanisms of SVM flexibility at once: `C` controls the width of the dashed `±1` corridor on linear boundaries, while switching to an RBF kernel bends that corridor into closed rings around the inner cluster.
+`C` sets the width of the dashed margins on the straight boundaries. The RBF kernel bends the boundary into a closed ring around the inner cluster.
 
 ### Exercise 10
 
-Polish that three-panel SVM comparison in the working chunk for publication: color Class `0` and Class `1` distinctly with white point borders, add crisp panel badges stating each panel's kernel, `C`, and support-vector count (`20`, `4`, and `13`), add a Title-Case main title (`fig.suptitle()`), a centered takeaway subtitle (`axes[1].set_title()`) contrasting the fourfold linear street change (`20` versus `4` SVs) and closed `13`-SV RBF boundary, human-readable coordinate axis labels with units, a `Source:` caption (`fig.text()`), subtle grids, and hidden top and right spines on every panel. Render.
+Finish the plot, coloring the two classes distinctly and labeling each panel with its kernel, `C`, and number of support vectors. Add a title, a subtitle with the takeaway, axis labels, and a caption. Hide the top and right spines and add a light grid. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -531,7 +531,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: maximum-margin-boundaries-and-radial-basis-kernels-10
 #| echo: false
 learnr2::question(
-  "Polish that three-panel SVM comparison in the working chunk for publication: color Class 0 and Class 1 distinctly with white point borders, add crisp panel badges stating each panel's kernel, C, and support-vector count (20, 4, and 13), add a Title-Case main title (fig.suptitle()), a centered takeaway subtitle (axes[1].set_title()) contrasting the fourfold linear street change (20 versus 4 SVs) and closed 13-SV RBF boundary, human-readable coordinate axis labels with units, a Source: caption (fig.text()), subtle grids, and hidden top and right spines on every panel. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the plot, coloring the two classes distinctly and labeling each panel with its kernel, C, and number of support vectors. Add a title, a subtitle with the takeaway, axis labels, and a caption. Hide the top and right spines and add a light grid. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -610,17 +610,17 @@ plt.show()
 
 ###
 
-Every decision boundary in the figure is stored using only its circled support vectors (`20`, `4`, and `13` points out of `100`), keeping prediction memory compact regardless of how curved the kernelized separator appears in feature space.
+Each boundary depends only on its circled support vectors: 20, 4, and 13 of the 100 points. Once the model is fit, every other training point could be dropped.
 
 ### Exercise 11
 
-Look at your finished three-panel SVM boundary graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
 #| label: maximum-margin-boundaries-and-radial-basis-kernels-11
 #| echo: false
 learnr2::question(
-  "Look at your finished three-panel SVM boundary graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -631,11 +631,11 @@ learnr2::question(
 
 ###
 
-This three-panel scatter and contour chart compares soft-margin (`C = 0.1`) and hard-margin (`C = 10`) linear SVMs on `100` Gaussian blob points alongside a radial-basis-kernel SVM (`C = 10`) on `100` concentric circle points. Lowering `C` from `10` to `0.1` widens the dashed linear margin street fourfold and raises circled support vectors from `4` to `20`, while the RBF kernel wraps closed rings around the inner cluster using `13` support vectors.
+The three panels show a soft-margin and a hard-margin linear classifier on blob data and an RBF classifier on ring data. Lowering `C` widens the linear margin and raises the support vectors from 4 to 20, while the RBF boundary wraps around the inner ring with 13.
 
 ###
 
-Combining soft-margin regularization (`C`) with nonlinear kernel width (`gamma`) prepares SVMs for high-dimensional recognition tasks where classes bend across dozens of correlated features.
+`C` and `gamma` are the two settings that matter most for an RBF classifier. Both are usually tuned together by cross-validation.
 
 ### Exercise 12
 
@@ -669,15 +669,15 @@ c91f4a2 Add SVM margin and RBF kernel boundary comparison
 
 ###
 
-Saving a clean commit after finishing Topic 1 locks in your margin and kernel comparison graphic before you build the multiclass image-classification pipeline.
+Small values of `C` and `gamma` give smoother boundaries. Large values fit the training data more closely and risk overfitting.
 
 ## Multiclass digit recognition with a PCA-SVM pipeline
 
-Image grids pack correlated neighboring pixels alongside uninformative border cells, so extracting whitened principal components before fitting a radial-basis SVM accelerates cross-validation and sharpens class boundaries. This section explores **Scikit-Learn**'s offline handwritten-digits dataset, uncovers zero-variance edge pixels, tunes a `PCA` + `SVC` pipeline via `3` by `3` grid search, and builds a polished `10` by `10` confusion-matrix graphic.
+This section classifies **Scikit-Learn**'s 8 by 8 images of handwritten digits. It first reduces the pixels to principal components, then tunes a support vector classifier on them.
 
 ### Exercise 1
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that loads **Scikit-Learn**'s bundled `8` by `8` handwritten-digits dataset and prints a one-row DataFrame reporting total images, flattened pixel count per image, minimum and maximum pixel grayscale intensity, and smallest and largest class sample sizes across digits `0` through `9`. Render.
+Start a new chunk that loads **Scikit-Learn**'s handwritten digits as `digits`. Show the number of images, the pixels per image, the range of pixel values, and the smallest and largest class sizes. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -687,7 +687,7 @@ CP/CR.
 #| label: multiclass-digit-recognition-with-a-pca-svm-pipeline-1
 #| echo: false
 learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that loads Scikit-Learn's bundled 8 by 8 handwritten-digits dataset and prints a one-row DataFrame reporting total images, flattened pixel count per image, minimum and maximum pixel grayscale intensity, and smallest and largest class sample sizes across digits 0 through 9. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new chunk that loads Scikit-Learn's handwritten digits as digits. Show the number of images, the pixels per image, the range of pixel values, and the smallest and largest class sizes. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -712,11 +712,11 @@ pd.DataFrame({
 
 ###
 
-`load_digits()` bundles `1,797` pre-cropped `8` by `8` grayscale digit scans (`64` integer features ranging from `0.0` to `16.0`), with near-uniform class balance between `174` images (digit `8`) and `183` images (digit `3`).
+The dataset holds 1,797 images, each with 64 pixel values from 0 to 16. Every digit has between 174 and 183 images, so the classes are nearly balanced.
 
 ### Exercise 2
 
-Split `(digits.data, digits.target)` into training and test sets (`random_state=42`) in that second working chunk, print both array shapes, and display a DataFrame of every pixel column whose training standard deviation equals `0.0`, showing the flat column index, `(grid_row, grid_col)` position on the `8` by `8` image grid, training standard deviation, and maximum value across all `1,797` images. Render.
+Replace the code in that chunk so that it splits the data into `Xtrain`, `Xtest`, `ytrain`, and `ytest` (`random_state=42`). Show both shapes and any pixel that never varies in the training set. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -726,7 +726,7 @@ CP/CR.
 #| label: multiclass-digit-recognition-with-a-pca-svm-pipeline-2
 #| echo: false
 learnr2::question(
-  "Split (digits.data, digits.target) into training and test sets (random_state=42) in that second working chunk, print both array shapes, and display a DataFrame of every pixel column whose training standard deviation equals 0.0, showing the flat column index, (grid_row, grid_col) position on the 8 by 8 image grid, training standard deviation, and maximum value across all 1,797 images. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it splits the data into Xtrain, Xtest, ytrain, and ytest (random_state=42). Show both shapes and any pixel that never varies in the training set. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -754,11 +754,11 @@ pd.DataFrame({
 
 ###
 
-Three border cells — `(0, 0)` at the top-left corner plus `(4, 0)` and `(4, 7)` on the left and right edges — equal `0.0` across every single one of the `1,797` scans! Projecting images onto leading principal components drops dead border pixels automatically without risking divide-by-zero scaling errors.
+Three border pixels are 0 in all 1,797 images, so they carry no information. Principal component analysis sets them aside on its own, since they add no variance.
 
 ### Exercise 3
 
-Evaluate how much variance whitened principal component analysis preserves on the `1,347` training images before fitting an SVM. Replace the code in the working chunk to fit `PCA` (`whiten=True`, `random_state=42`) at component counts `8`, `16`, `32`, and `48` on `Xtrain`, printing a four-row DataFrame with component count, fraction of original `64` features, cumulative explained variance share, and mean sample standard deviation (`ddof=1`) across transformed columns rounded to `4` decimal places. Render.
+Replace the code in that chunk so that it fits whitened PCA (`random_state=42`) to `Xtrain` with 8, 16, 32, and 48 components. Show the share of variance each one keeps. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -768,7 +768,7 @@ CP/CR.
 #| label: multiclass-digit-recognition-with-a-pca-svm-pipeline-3
 #| echo: false
 learnr2::question(
-  "Evaluate how much variance whitened principal component analysis preserves on the 1,347 training images before fitting an SVM. Replace the code in the working chunk to fit PCA (whiten=True, random_state=42) at component counts 8, 16, 32, and 48 on Xtrain, printing a four-row DataFrame with component count, fraction of original 64 features, cumulative explained variance share, and mean sample standard deviation (ddof=1) across transformed columns rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it fits whitened PCA (random_state=42) to Xtrain with 8, 16, 32, and 48 components. Show the share of variance each one keeps. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -798,11 +798,11 @@ pd.DataFrame(pca_rows)
 
 ###
 
-Retaining `32` components cuts the feature count in half (`0.5000`) while preserving `0.9667` (`96.67%`) of total pixel variance, and `whiten=True` rescales every component to unit standard deviation (`1.0000`) so an isotropic RBF kernel weights all `32` orthogonal directions equally.
+Keeping 32 components halves the number of features but keeps 96.67% of the variance. Whitening rescales every component to a standard deviation of 1, so the RBF kernel weighs them all equally.
 
 ### Exercise 4
 
-Replace the code in the working chunk to assemble a two-step pipeline combining `32`-component whitened `PCA` (`random_state=42`) with a balanced radial-basis `SVC` (`class_weight='balanced'`), tune it on `(Xtrain, ytrain)` via `3`-fold cross-validated grid search across `svc__C` in `[1, 5, 10]` and `svc__gamma` in `[0.005, 0.01, 0.05]`, print `grid.best_params_`, and display all `9` parameter combinations sorted by cross-validation rank (`C`, `gamma`, `mean_cv_acc`, `sd_cv_acc`, and `rank`) rounded to `4` decimal places. Render.
+Replace the code in that chunk so that it builds a pipeline of 32-component whitened PCA and a balanced RBF classifier. Tune it with 3-fold grid search over `C` of 1, 5, and 10 and `gamma` of 0.005, 0.01, and 0.05. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -812,7 +812,7 @@ CP/CR.
 #| label: multiclass-digit-recognition-with-a-pca-svm-pipeline-4
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to assemble a two-step pipeline combining 32-component whitened PCA (random_state=42) with a balanced radial-basis SVC (class_weight='balanced'), tune it on (Xtrain, ytrain) via 3-fold cross-validated grid search across svc__C in [1, 5, 10] and svc__gamma in [0.005, 0.01, 0.05], print grid.best_params_, and display all 9 parameter combinations sorted by cross-validation rank (C, gamma, mean_cv_acc, sd_cv_acc, and rank) rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it builds a pipeline of 32-component whitened PCA and a balanced RBF classifier. Tune it with 3-fold grid search over C of 1, 5, and 10 and gamma of 0.005, 0.01, and 0.05. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -852,11 +852,11 @@ print("Best params:", grid.best_params_)
 
 ###
 
-Finally, we can use grid search cross-validation to explore combinations of parameters. The winning setting `C = 5` and `gamma = 0.01` lands right in the interior of the `3` by `3` grid at `0.9822` mean validation accuracy (`0.0018` SD across folds), outperforming the underfit corner `C = 1, gamma = 0.005` (`0.9607`).
+Finally, we can use grid search cross-validation to explore combinations of parameters. The best setting, `C` of 5 and `gamma` of 0.01, sits inside the grid rather than at an edge, with 0.9822 mean accuracy.
 
 ### Exercise 5
 
-Verify quantitatively why whitening the `32` principal components inside the pipeline matters so strongly at `C = 5` and `gamma = 0.01`. Replace the code in the working chunk to fit that exact pipeline with `whiten=True` versus `whiten=False` on `(Xtrain, ytrain)`, displaying a two-row DataFrame with `whiten`, held-out test accuracy on `Xtest` (`450` images), misclassified test digit count, and total support vectors out of `1,347` training images. Render.
+Replace the code in that chunk so that it fits the tuned pipeline twice, with and without whitening. Compare test accuracy, test errors, and number of support vectors. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -866,7 +866,7 @@ CP/CR.
 #| label: multiclass-digit-recognition-with-a-pca-svm-pipeline-5
 #| echo: false
 learnr2::question(
-  "Verify quantitatively why whitening the 32 principal components inside the pipeline matters so strongly at C = 5 and gamma = 0.01. Replace the code in the working chunk to fit that exact pipeline with whiten=True versus whiten=False on (Xtrain, ytrain), displaying a two-row DataFrame with whiten, held-out test accuracy on Xtest (450 images), misclassified test digit count, and total support vectors out of 1,347 training images. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it fits the tuned pipeline twice, with and without whitening. Compare test accuracy, test errors, and number of support vectors. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -899,11 +899,11 @@ pd.DataFrame(w_rows)
 
 ###
 
-Turning off `whiten` causes held-out test errors to jump more than twelvefold from `6` (`0.9867` accuracy) to `76` (`0.8311` accuracy) while inflating support vectors from `717` to `1,327` (`98.5%` of the training set)! Without whitening, raw component scores span dozens of grayscale units, making `exp(-0.01 * ||z_i - z_j||^2)` decay near zero between almost every pair of digits.
+Without whitening, test errors jump from 6 to 76, and almost every training image becomes a support vector. The unscaled components are so large that the RBF kernel treats every pair of images as completely different.
 
 ### Exercise 6
 
-Inspect which digit classes crowd closest to decision boundaries inside the training set before looking at per-digit test scores. Replace the code in the working chunk to inspect the tuned whitened pipeline's per-class support-vector counts (`n_support_`), displaying a `10`-row DataFrame sorted from highest to lowest `support_share` (`digit`, `train_n`, `n_support`, and `support_share` rounded to `3` decimal places). Render.
+Replace the code in that chunk so that it shows, for each digit, how many of its training images are support vectors, as a count and as a share, sorted from highest share to lowest. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -913,7 +913,7 @@ CP/CR.
 #| label: multiclass-digit-recognition-with-a-pca-svm-pipeline-6
 #| echo: false
 learnr2::question(
-  "Inspect which digit classes crowd closest to decision boundaries inside the training set before looking at per-digit test scores. Replace the code in the working chunk to inspect the tuned whitened pipeline's per-class support-vector counts (n_support_), displaying a 10-row DataFrame sorted from highest to lowest support_share (digit, train_n, n_support, and support_share rounded to 3 decimal places). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it shows, for each digit, how many of its training images are support vectors, as a count and as a share, sorted from highest share to lowest. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -948,11 +948,11 @@ train_counts = np.bincount(ytrain)
 
 ###
 
-Digits `8` (`93` of `136`, or `0.684`) and `9` (`87` of `132`, or `0.659`) recruit over two-thirds of their training scans as boundary-defining support vectors, whereas crisp closed-loop `0`s (`0.422`) and `2`s (`0.453`) sit much further inside their class interiors.
+About two-thirds of the training images of 8 and 9 are support vectors, so those digits crowd the boundaries. Only 0.422 of the 0s are support vectors, so most 0s sit far from any boundary.
 
 ### Exercise 7
 
-Evaluate label-by-label test performance for the tuned whitened pipeline (`C = 5`, `gamma = 0.01`) across all `450` held-out digit images. Replace the code in the working chunk to print overall test accuracy rounded to `4` decimal places and display a `10`-row per-digit classification report DataFrame (`digit`, `precision`, `recall`, `f1_score`, and integer `support`) rounded to `3` decimal places. Render.
+Replace the code in that chunk so that it reports the tuned pipeline's overall test accuracy and its precision, recall, and F1 score for each digit. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -962,7 +962,7 @@ CP/CR.
 #| label: multiclass-digit-recognition-with-a-pca-svm-pipeline-7
 #| echo: false
 learnr2::question(
-  "Evaluate label-by-label test performance for the tuned whitened pipeline (C = 5, gamma = 0.01) across all 450 held-out digit images. Replace the code in the working chunk to print overall test accuracy rounded to 4 decimal places and display a 10-row per-digit classification report DataFrame (digit, precision, recall, f1_score, and integer support) rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it reports the tuned pipeline's overall test accuracy and its precision, recall, and F1 score for each digit. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -998,46 +998,21 @@ pd.DataFrame([
 
 ###
 
-Digits `0`, `1`, and `2` achieve perfect `1.000` precision, recall, and F1-score across all `118` of their combined test scans. Lowest precision occurs on digit `8` (`0.950` on `38` true scans), matching its top `0.684` training support-vector share, while lowest recall occurs on digit `3` (`0.957`, or `44` of `46` scans recovered).
+Digits 0, 1, and 2 score a perfect 1.000 on every measure. Digit 8 has the lowest precision, 0.950, and digit 3 the lowest recall, 0.957.
 
 ### Exercise 8
 
-Look at the ten-digit classification report table on your rendered page. Describe what this table shows.
-
-```{r}
-#| label: multiclass-digit-recognition-with-a-pca-svm-pipeline-8
-#| echo: false
-learnr2::question(
-  "Look at the ten-digit classification report table on your rendered page. Describe what this table shows.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-This table reports precision, recall, F1-score, and test support for digits `0` through `9` across `450` held-out images at `0.9867` overall accuracy. Digits `0`, `1`, and `2` reach `1.000` on every metric, while digit `8` has the lowest precision (`0.950`) and digit `3` has the lowest recall (`0.957`).
-
-###
-
-Inspecting class-level precision and recall exposes asymmetric confusions that a single `98.67%` overall accuracy number conceals.
-
-### Exercise 9
-
-List the exact held-out test scans that the tuned pipeline misclassified before plotting the full confusion matrix. Replace the code in the working chunk to filter to test indices where `yfit != ytest` and display a DataFrame with `test_index`, `true_digit`, `pred_digit`, active pixel count (`> 0`), and mean pixel intensity rounded to `2` decimal places. Render.
+Replace the code in that chunk so that it lists every test image the pipeline got wrong, with its true digit and its predicted digit. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
 CP/CR.
 
 ```{r}
-#| label: multiclass-digit-recognition-with-a-pca-svm-pipeline-9
+#| label: multiclass-digit-recognition-with-a-pca-svm-pipeline-8
 #| echo: false
 learnr2::question(
-  "List the exact held-out test scans that the tuned pipeline misclassified before plotting the full confusion matrix. Replace the code in the working chunk to filter to test indices where yfit != ytest and display a DataFrame with test_index, true_digit, pred_digit, active pixel count (> 0), and mean pixel intensity rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it lists every test image the pipeline got wrong, with its true digit and its predicted digit. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -1046,7 +1021,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: multiclass-digit-recognition-with-a-pca-svm-pipeline-9-answer
+#| label: multiclass-digit-recognition-with-a-pca-svm-pipeline-8-answer
 #| echo: true
 digits = load_digits()
 Xtrain, Xtest, ytrain, ytest = train_test_split(
@@ -1069,19 +1044,19 @@ pd.DataFrame({
 
 ###
 
-All `6` errors out of `450` test images involve visually similar curved strokes on coarse `8` by `8` grids: two `3`s (`3 -> 5` and `3 -> 8`) explain digit `3`'s `0.957` recall, while two false `8` predictions (`9 -> 8` and `3 -> 8`) explain digit `8`'s `0.950` precision alongside single `7 -> 9`, `6 -> 4`, and `5 -> 6` swaps.
+All 6 errors involve curved digits that look alike on a coarse 8 by 8 grid. Two 3s were missed, which explains digit 3's lower recall.
 
-### Exercise 10
+### Exercise 9
 
-Replace the code in the working chunk to draw a rough annotated `10` by `10` **Seaborn** confusion-matrix heatmap comparing `ytest` (vertical axis) against `yfit` (horizontal axis) across digits `0` through `9`. Render.
+Replace the code in that chunk so that it draws a heatmap of the confusion matrix, with true digits on the vertical axis and predicted digits on the horizontal axis. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: multiclass-digit-recognition-with-a-pca-svm-pipeline-10
+#| label: multiclass-digit-recognition-with-a-pca-svm-pipeline-9
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough annotated 10 by 10 Seaborn confusion-matrix heatmap comparing ytest (vertical axis) against yfit (horizontal axis) across digits 0 through 9. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code in that chunk so that it draws a heatmap of the confusion matrix, with true digits on the vertical axis and predicted digits on the horizontal axis. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1092,7 +1067,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: multiclass-digit-recognition-with-a-pca-svm-pipeline-10-answer
+#| label: multiclass-digit-recognition-with-a-pca-svm-pipeline-9-answer
 #| echo: true
 #| fig-alt: "Rough 10 by 10 annotated blue confusion-matrix heatmap of PCA-SVM digit predictions across 450 test scans, showing dark diagonal counts from 37 to 58 and six isolated off-diagonal ones."
 digits = load_digits()
@@ -1115,19 +1090,19 @@ plt.show()
 
 ###
 
-This helps us get a sense of which labels are likely to be confused by the estimator. Across all `90` off-diagonal cells, `84` contain exact zeros and `6` contain a single misclassified scan (`444` of `450` on the main diagonal).
+This helps us get a sense of which labels are likely to be confused by the estimator. All but 6 of the 450 test images fall on the diagonal, where the prediction is correct.
 
-### Exercise 11
+### Exercise 10
 
-Polish that `10` by `10` confusion-matrix heatmap in the working chunk for publication: add crisp white cell gridlines, horizontal y-axis digit labels (`rotation=0`), a Title-Case title (`fig.suptitle()`), a takeaway subtitle (`ax.set_title()`) stating the `98.7%` (`444` of `450`) held-out accuracy and noting the `6` curved-digit swaps (`3`, `5`, `6`, `7`, `8`, `9`), human-readable axis labels with sample context, a `Source:` caption (`fig.text()`) naming **Scikit-Learn** `load_digits()` and the tuned `PCA-32` + `RBF SVC` pipeline (`C = 5`, `gamma = 0.01`), a subtle background grid, and hidden top and right spines. Render.
+Finish the plot, with white lines between cells and level digit labels. Add a title, a subtitle with the takeaway, axis labels, and a caption. Hide the top and right spines and add a light grid. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: multiclass-digit-recognition-with-a-pca-svm-pipeline-11
+#| label: multiclass-digit-recognition-with-a-pca-svm-pipeline-10
 #| echo: false
 learnr2::question(
-  "Polish that 10 by 10 confusion-matrix heatmap in the working chunk for publication: add crisp white cell gridlines, horizontal y-axis digit labels (rotation=0), a Title-Case title (fig.suptitle()), a takeaway subtitle (ax.set_title()) stating the 98.7% (444 of 450) held-out accuracy and noting the 6 curved-digit swaps (3, 5, 6, 7, 8, 9), human-readable axis labels with sample context, a Source: caption (fig.text()) naming Scikit-Learn load_digits() and the tuned PCA-32 + RBF SVC pipeline (C = 5, gamma = 0.01), a subtle background grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the plot, with white lines between cells and level digit labels. Add a title, a subtitle with the takeaway, axis labels, and a caption. Hide the top and right spines and add a light grid. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1138,7 +1113,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: multiclass-digit-recognition-with-a-pca-svm-pipeline-11-answer
+#| label: multiclass-digit-recognition-with-a-pca-svm-pipeline-10-answer
 #| echo: true
 #| fig-alt: "Finished 10 by 10 confusion-matrix heatmap of whitened PCA-32 plus RBF SVM predictions across 450 held-out 8 by 8 handwritten digit images, achieving 98.7% accuracy (444 of 450 on the diagonal) with zero errors on digits 0, 1, 2, 4, and 8 and six single-scan off-diagonal confusions among curved digits."
 digits = load_digits()
@@ -1190,17 +1165,17 @@ plt.show()
 
 ###
 
-Compressing `64` pixel intensities into `32` whitened components before fitting `45` pairwise one-vs-one RBF classifiers yields `98.7%` test accuracy in well under a second, matching far heavier models on compact image grids.
+For 10 digits, `SVC` fits 45 two-class models, one for each pair of digits, and lets them vote. Together they reach 98.7% test accuracy.
 
-### Exercise 12
+### Exercise 11
 
-Look at your finished digit confusion-matrix heatmap in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
-#| label: multiclass-digit-recognition-with-a-pca-svm-pipeline-12
+#| label: multiclass-digit-recognition-with-a-pca-svm-pipeline-11
 #| echo: false
 learnr2::question(
-  "Look at your finished digit confusion-matrix heatmap in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -1211,23 +1186,23 @@ learnr2::question(
 
 ###
 
-This `10` by `10` confusion-matrix heatmap compares predicted digit labels on the horizontal axis against true digit labels on the vertical axis across `450` held-out handwritten digit images. The whitened `PCA` plus RBF SVM pipeline classifies `444` of `450` images (`98.7%`) on the main diagonal, with zero false negatives on digits `0`, `1`, `2`, `4`, and `8` and just `6` isolated single-image mistakes among curved digits.
+The heatmap compares true digits with predicted digits for 450 test images. The pipeline gets 444 of them right, 98.7%, and its 6 mistakes are single images among curved digits.
 
 ###
 
-Because **Scikit-Learn**'s `SVC` scales between quadratically and cubically in training sample size, pairing dimensionality reduction with compact grid search is essential before moving to tens of thousands of observations.
+Training time for `SVC` grows between quadratically and cubically with the number of training points. Reducing dimensions first, as here, keeps larger problems manageable.
 
 ## Summary
 
-This tutorial covered [In-Depth: Support Vector Machines](https://jakevdp.github.io/PythonDataScienceHandbook/05.07-support-vector-machines.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **Scikit-Learn** fits maximum-margin linear and radial-basis-kernel support vector classifiers on **NumPy** arrays and **pandas** tables, how the penalty parameter softens margins on overlapping classes, and how principal-component pipelines with **Matplotlib** and **Seaborn** evaluate multiclass handwritten-digit recognition.
+This tutorial covered [In-Depth: Support Vector Machines](https://jakevdp.github.io/PythonDataScienceHandbook/05.07-support-vector-machines.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You fit support vector classifiers with **Scikit-Learn**, saw how margins and kernels shape their boundaries, and used one to recognize handwritten digits, working with **NumPy**, **pandas**, **Matplotlib**, and **Seaborn**.
 
-For further reading, consult the [Scikit-Learn Support Vector Machines User Guide](https://scikit-learn.org/stable/modules/svm.html) for mathematical formulations, kernel options, and complexity scaling, and the [Scikit-Learn Pipelines and Composite Estimators Guide](https://scikit-learn.org/stable/modules/compose.html) for chaining preprocessors with cross-validated grid search without data leakage.
+For more, see the [Scikit-Learn Support Vector Machines User Guide](https://scikit-learn.org/stable/modules/svm.html) and the [Scikit-Learn Pipelines and Composite Estimators Guide](https://scikit-learn.org/stable/modules/compose.html).
 
 Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
 
 ### Exercise 1
 
-Render `work.qmd` one last time and inspect `work.html` in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub.
+Render one last time and check that both finished graphics look right. Commit and push.
 
 Open your `support-vector-machines` repo on GitHub, click `work.qmd`, and paste the URL of that page below.
 
@@ -1235,7 +1210,7 @@ Open your `support-vector-machines` repo on GitHub, click `work.qmd`, and paste 
 #| label: summary-1
 #| echo: false
 learnr2::question(
-  "Render work.qmd one last time and inspect work.html in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub. Open your support-vector-machines repo on GitHub, click work.qmd, and paste the URL of that page below.",
+  "Render one last time and check that both finished graphics look right. Commit and push. Open your support-vector-machines repo on GitHub, click work.qmd, and paste the URL of that page below.",
   type = "reflection_editable",
   show_text = FALSE
 )
@@ -1249,7 +1224,7 @@ https://github.com/your-username/support-vector-machines/blob/main/work.qmd
 
 ###
 
-Linking directly to `work.qmd` on GitHub preserves the reproducible Python code behind both SVM graphics.
+The soft margin, set by `C`, lets an SVM handle overlapping classes, and a kernel lets it draw curved boundaries.
 
 ### Exercise 2
 
@@ -1279,7 +1254,7 @@ https://your-username.github.io/support-vector-machines/work.html
 
 ###
 
-Publishing `work.qmd` shares your finished margin-and-kernel boundary comparison and handwritten-digit confusion matrix as a standalone web page.
+Whitening the principal components cut the test errors on the digits from 76 to 6.
 
 ## Your Answers
 

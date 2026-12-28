@@ -44,7 +44,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [Operating on Data in Pandas](https://jakevdp.github.io/PythonDataScienceHandbook/03.03-operations-in-pandas.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[pandas](https://pandas.pydata.org/docs/)** preserves index and column labels under **[NumPy](https://numpy.org/doc/stable/)** universal functions, aligns mismatched keys during binary arithmetic with optional fill values, and broadcasts `Series` baselines across multi-year US state tables for visualization in **[Matplotlib](https://matplotlib.org/stable/)**. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+This tutorial covers [Operating on Data in Pandas](https://jakevdp.github.io/PythonDataScienceHandbook/03.03-operations-in-pandas.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will see how **[pandas](https://pandas.pydata.org/docs/)** keeps and lines up labels when it does arithmetic with **[NumPy](https://numpy.org/doc/stable/)** functions, using US state population data and **[Matplotlib](https://matplotlib.org/stable/)** plots. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -82,11 +82,11 @@ work_files
 
 ###
 
-One of the strengths of NumPy is that it allows us to perform quick element-wise operations, both with basic arithmetic (addition, subtraction, multiplication, etc.) and with more complicated operations (trigonometric functions, exponential and logarithmic functions, etc.). Keeping `work_files` in `.gitignore` prevents Quarto's generated HTML support folder from cluttering your commits.
+One of the strengths of NumPy is that it allows us to perform quick element-wise operations, both with basic arithmetic (addition, subtraction, multiplication, etc.) and with more complicated operations (trigonometric functions, exponential and logarithmic functions, etc.).
 
 ### Exercise 2
 
-Add a Python code chunk to `work.qmd` that imports `numpy as np`, `pandas as pd`, and `matplotlib.pyplot as plt`. Add `execute: echo: false` to the YAML header so code stays hidden in `work.html`. Render.
+Add a Python code chunk to `work.qmd` that imports `numpy as np`, `pandas as pd`, and `matplotlib.pyplot as plt`. Add `execute: echo: false` to the YAML header. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -94,7 +94,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: introduction-2
 #| echo: false
 learnr2::question(
-  "Add a Python code chunk to work.qmd that imports numpy as np, pandas as pd, and matplotlib.pyplot as plt. Add execute: echo: false to the YAML header so code stays hidden in work.html. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a Python code chunk to work.qmd that imports numpy as np, pandas as pd, and matplotlib.pyplot as plt. Add execute: echo: false to the YAML header. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -110,7 +110,7 @@ import matplotlib.pyplot as plt
 
 ###
 
-Because Pandas is designed to work with NumPy, any NumPy ufunc will work on Pandas `Series` and `DataFrame` objects. Loading **NumPy**, **pandas**, and **Matplotlib** together lets every later chunk combine compiled array math with labeled tables and plots.
+Because Pandas is designed to work with NumPy, any NumPy ufunc will work on Pandas `Series` and `DataFrame` objects. A ufunc, or universal function, applies one operation to every element of an array.
 
 ### Exercise 3
 
@@ -137,11 +137,11 @@ data  work.html  work.qmd  work_files
 
 ###
 
-Placing external CSV tables inside `data/` keeps raw inputs separate from `work.qmd` so relative file paths run identically across machines.
+The `data/` directory will hold three US Census files about the states: their abbreviations, their areas, and their populations.
 
 ## Index preservation and alignment
 
-Unary **NumPy** transformations keep **pandas** row and column labels intact, while binary arithmetic matches labels across inputs before computing element by element. This section downloads three US state Census files, uncovers mismatched jurisdiction keys across them, and compares aligned `NaN` propagation against zero-filled totals.
+A **NumPy** function applied to one **pandas** object keeps its labels. Arithmetic on two objects first matches up their labels.
 
 ### Exercise 1
 
@@ -174,11 +174,11 @@ state-abbrevs.csv  state-areas.csv  state-population.csv
 
 ###
 
-These three public-domain US Census tables link postal abbreviations, surface areas in square miles, and annual population estimates by age group from `1990` through `2013`.
+These three public-domain US Census tables link postal abbreviations, surface areas in square miles, and annual population estimates by age group from 1990 through 2013.
 
 ### Exercise 2
 
-Add a new Python code chunk to `work.qmd` that reads all three CSV files from `data/` and displays a three-row summary `DataFrame` with each file's name, row count, column names, and number of distinct state or region identifiers. Render.
+Add a new Python code chunk that reads all three files and shows, for each one, its number of rows, its column names, and its number of distinct states or regions. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -186,7 +186,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: index-preservation-and-alignment-2
 #| echo: false
 learnr2::question(
-  "Add a new Python code chunk to work.qmd that reads all three CSV files from data/ and displays a three-row summary DataFrame with each file's name, row count, column names, and number of distinct state or region identifiers. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a new Python code chunk that reads all three files and shows, for each one, its number of rows, its column names, and its number of distinct states or regions. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -215,11 +215,11 @@ pd.DataFrame({
 
 ###
 
-Notice an immediate discrepancy across the three files: `state-abbrevs.csv` lists `51` jurisdictions, `state-areas.csv` lists `52`, and `state-population.csv` lists `53` across its `2,544` rows. Combining raw arrays by row position when identifier counts differ would silently scramble states.
+The three files disagree: they list 51, 52, and 53 states or regions. Combining them by row position would mix up the states, so they must be matched by label.
 
 ### Exercise 3
 
-Replace the code in the working chunk to print which jurisdiction names or codes appear in `state-areas.csv` and `state-population.csv` beyond the `51` entries in `state-abbrevs.csv`. Then turn `area (sq. mi)` into a `Series` indexed by `state`, apply a base-10 logarithm universal function from **NumPy**, and display a six-row `DataFrame` showing raw square miles and `log10` area (rounded to `2` decimal places) for the `3` smallest and `3` largest jurisdictions. Render.
+Replace the code so that it prints the names in the areas and population files that are missing from the abbreviations file. Then take the base-10 log of each state's area, and show it for the 3 smallest and 3 largest. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -227,7 +227,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: index-preservation-and-alignment-3
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to print which jurisdiction names or codes appear in state-areas.csv and state-population.csv beyond the 51 entries in state-abbrevs.csv. Then turn area (sq. mi) into a Series indexed by state, apply a base-10 logarithm universal function from NumPy, and display a six-row DataFrame showing raw square miles and log10 area (rounded to 2 decimal places) for the 3 smallest and 3 largest jurisdictions. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it prints the names in the areas and population files that are missing from the abbreviations file. Then take the base-10 log of each state's area, and show it for the 3 smallest and 3 largest. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -256,11 +256,11 @@ pd.DataFrame({
 
 ###
 
-`state-areas.csv` includes `Puerto Rico`, while `state-population.csv` includes both `PR` and a national `USA` roll-up that have no row in `state-abbrevs.csv`. Applying `np.log10()` compresses nearly four orders of magnitude from `District of Columbia` (`68` sq. mi, `1.83`) to `Alaska` (`656,425` sq. mi, `5.82`) while keeping every `state` index label attached.
+The areas file adds Puerto Rico, and the population file adds `PR` and a national `USA` total. Taking the log kept every state's label attached to its value.
 
 ### Exercise 4
 
-For binary operations on two `Series` or `DataFrame` objects, Pandas will align indices in the process of performing the operation. Replace the code in the working chunk to map `2012` `total` populations onto full state names via `state-abbrevs.csv` (producing a `51`-entry `Series`), divide that `Series` by the `52`-entry `area_sq_mi` `Series` to compute `2012` population density, and display a seven-row table combining the `3` densest jurisdictions, the `3` least dense, and any `NaN` row (`2` decimal places). Render.
+Replace the code so that it divides each state's 2012 total population, labeled by full state name, by its area. Show the 3 densest states, the 3 least dense, and any state with a missing result. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -268,7 +268,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: index-preservation-and-alignment-4
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to map 2012 total populations onto full state names via state-abbrevs.csv (producing a 51-entry Series), divide that Series by the 52-entry area_sq_mi Series to compute 2012 population density, and display a seven-row table combining the 3 densest jurisdictions, the 3 least dense, and any NaN row (2 decimal places). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it divides each state's 2012 total population, labeled by full state name, by its area. Show the 3 densest states, the 3 least dense, and any state with a missing result. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -302,17 +302,17 @@ pd.concat([
 
 ###
 
-Dividing `51` mapped populations by `52` state areas yields the `52`-label index union, ranging from `9,315.10` people per square mile in `District of Columbia` (`1,016.71` in `New Jersey`) down to `1.11` in `Alaska`. Because `state-abbrevs.csv` omits `PR`, `Puerto Rico` has an area (`3,515` sq. mi) without a mapped population and automatically receives `NaN`.
+For binary operations on two `Series` or `DataFrame` objects, Pandas will align indices in the process of performing the operation. The result has all 52 labels, and Puerto Rico, with an area but no matching population, gets `NaN`.
 
 ### Exercise 5
 
-In your own words, explain what happens to index labels when you apply a unary **NumPy** function to a `Series` versus when you divide two `Series` whose indices do not completely match.
+In your own words, what happens to the labels when you divide two `Series` whose labels do not all match?
 
 ```{r}
 #| label: index-preservation-and-alignment-5
 #| echo: false
 learnr2::question(
-  "In your own words, explain what happens to index labels when you apply a unary NumPy function to a Series versus when you divide two Series whose indices do not completely match.",
+  "In your own words, what happens to the labels when you divide two Series whose labels do not all match?",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -323,15 +323,15 @@ learnr2::question(
 
 ###
 
-Applying a unary **NumPy** function returns a new `Series` with the exact same index labels preserved. Dividing two `Series` aligns matching labels and returns the union of both indices, marking any label missing from either side as `NaN`.
+**pandas** lines up the two `Series` by label, and the result has every label from either one. A label missing from one side gets `NaN`.
 
 ###
 
-Automatic `NaN` propagation acts as a safety check whenever an upstream lookup table silently drops a territory or region code.
+That `NaN` is a warning. Here it flagged Puerto Rico, which the abbreviations file leaves out.
 
 ### Exercise 6
 
-If using `NaN` values is not the desired behavior, the fill value can be modified using appropriate object methods in place of the operators. Replace the code in the working chunk to build `2012` state-named `under18` and `adult` (`total` minus `under18`) population `Series` in millions, select the top `15` states in each age group (`u15` and `a15`), and display a `17`-row `DataFrame` comparing `under18_M`, `adult_M`, `u15 + a15`, zero-filled addition via `add()`, and each state's true `2012` total in millions (`2` decimal places). Render.
+Replace the code so that it takes the 15 states with the most children under 18 in 2012 and the 15 with the most adults, in millions. Add the two with `+` and with a fill value of 0, and compare both sums with the true totals. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -339,7 +339,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: index-preservation-and-alignment-6
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to build 2012 state-named under18 and adult (total minus under18) population Series in millions, select the top 15 states in each age group (u15 and a15), and display a 17-row DataFrame comparing under18_M, adult_M, u15 + a15, zero-filled addition via add(), and each state's true 2012 total in millions (2 decimal places). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it takes the 15 states with the most children under 18 in 2012 and the 15 with the most adults, in millions. Add the two with + and with a fill value of 0, and compare both sums with the true totals. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -382,44 +382,19 @@ pd.DataFrame({
 
 ###
 
-Thirteen states appear in both top-`15` lists and match their true `2012` totals (`38.00`M in `California`, `26.06`M in `Texas`), while four states sit in only one top-`15` list: younger `Arizona` (`1.62`M youth) and `Indiana` (`1.59`M youth), plus older `Massachusetts` (`5.25`M adults) and `Tennessee` (`4.96`M adults). Calling `add()` with `fill_value=0` replaces their `NaN` sums with partial numbers that understate `Arizona` (`1.62`M vs `6.55`M) and `Indiana` (`1.59`M vs `6.54`M) by over `75%`!
+If using `NaN` values is not the desired behavior, the fill value can be modified using appropriate object methods in place of the operators. Filling with 0 avoids `NaN` for the four states on only one list, but it gives Arizona 1.62 million people instead of its true 6.55 million.
 
 ### Exercise 7
 
-Look at the `17`-row state comparison table on your rendered page. Describe what this table shows.
+Replace the code so that it builds two small tables in millions: children under 18 in Texas and Georgia for 2012 and 2000, in that order, and adults in Michigan and Texas for 1990, 2000, and 2012. Add them with `+` and with a fill value of 0. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
 #| label: index-preservation-and-alignment-7
 #| echo: false
 learnr2::question(
-  "Look at the 17-row state comparison table on your rendered page. Describe what this table shows.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-This table compares `2012` youth and adult populations in millions across the `17` states that rank in the top `15` on either measure. For `13` overlapping states, both `+` and zero-filled `add()` equal the true state total, whereas on the `4` non-overlapping states (`Arizona`, `Indiana`, `Massachusetts`, and `Tennessee`), `+` produces `NaN` while `fill_value=0` returns only the single available age group.
-
-###
-
-Filling missing keys with `0` is appropriate when an absent key genuinely represents zero events, such as zero recorded storms in a county, rather than an unmeasured or truncated subgroup.
-
-### Exercise 8
-
-Check how two-dimensional alignment works across both rows and columns at once. Replace the code in the working chunk to build an under-`18` `DataFrame` (in millions) for `["Texas", "Georgia"]` with columns ordered `[2012, 2000]` and an adult `DataFrame` (in millions) for `["Michigan", "Texas"]` with columns `[1990, 2000, 2012]`, printing both `+` and zero-filled `add()` rounded to `2` decimal places. Render.
-
-In the R Terminal, run `show_file("work.qmd")`. CP/CR.
-
-```{r}
-#| label: index-preservation-and-alignment-8
-#| echo: false
-learnr2::question(
-  "Check how two-dimensional alignment works across both rows and columns at once. Replace the code in the working chunk to build an under-18 DataFrame (in millions) for [\"Texas\", \"Georgia\"] with columns ordered [2012, 2000] and an adult DataFrame (in millions) for [\"Michigan\", \"Texas\"] with columns [1990, 2000, 2012], printing both + and zero-filled add() rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it builds two small tables in millions: children under 18 in Texas and Georgia for 2012 and 2000, in that order, and adults in Michigan and Texas for 1990, 2000, and 2012. Add them with + and with a fill value of 0. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -428,7 +403,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: index-preservation-and-alignment-8-answer
+#| label: index-preservation-and-alignment-7-answer
 #| echo: true
 abbrevs = pd.read_csv("data/state-abbrevs.csv")
 pops = pd.read_csv("data/state-population.csv")
@@ -458,19 +433,19 @@ df_u18.add(df_adult, fill_value=0).round(2)
 
 ###
 
-Notice that indices are aligned correctly irrespective of their order in the two objects, and indices in the result are sorted. Even with `fill_value=0`, cell `("Georgia", 1990)` stays `NaN` because `Georgia` is absent from `df_adult` and `1990` is absent from `df_u18`, leaving that cell missing in both inputs!
+Notice that indices are aligned correctly irrespective of their order in the two objects, and indices in the result are sorted. Even with a fill value, Georgia in 1990 stays `NaN`, because neither table has that cell.
 
-### Exercise 9
+### Exercise 8
 
-Return to the `17`-state `2012` comparison from Exercise 6 and replace the code in the working chunk to draw a rough horizontal bar chart comparing aligned `u15 + a15` against zero-filled `add()` across all `17` states, sorted by true `2012` population. Render.
+Replace the code so that it draws a horizontal bar chart of the 17 states from Exercise 6, comparing the `+` sum with the filled sum for each, sorted by true 2012 population. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: index-preservation-and-alignment-9
+#| label: index-preservation-and-alignment-8
 #| echo: false
 learnr2::question(
-  "Return to the 17-state 2012 comparison from Exercise 6 and replace the code in the working chunk to draw a rough horizontal bar chart comparing aligned u15 + a15 against zero-filled add() across all 17 states, sorted by true 2012 population. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code so that it draws a horizontal bar chart of the 17 states from Exercise 6, comparing the + sum with the filled sum for each, sorted by true 2012 population. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -481,7 +456,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: index-preservation-and-alignment-9-answer
+#| label: index-preservation-and-alignment-8-answer
 #| echo: true
 #| fig-alt: "Horizontal paired bar chart comparing aligned operator addition and fill_value=0 addition across 17 US states in 2012, showing identical bars on the top 13 overlapping states and single fill-adjusted bars on Massachusetts, Arizona, Indiana, and Tennessee."
 abbrevs = pd.read_csv("data/state-abbrevs.csv")
@@ -521,19 +496,19 @@ plt.show()
 
 ###
 
-At the bottom four rows (`Massachusetts`, `Arizona`, `Indiana`, `Tennessee`), the blue aligned bars vanish because `NaN` flags incomplete coverage, while the orange zero-filled bars appear deceptively complete without a true-total benchmark.
+For Massachusetts, Arizona, Indiana, and Tennessee, the `+` bar is missing because its sum is `NaN`. The filled bar looks complete, though it is not.
 
-### Exercise 10
+### Exercise 9
 
-Polish the graphic in that working chunk for publication: overlay diamond markers for each state's true `2012` total population so the undercount on the `4` non-overlapping states is immediately visible, and add a clear Title-Case title, a subtitle stating the `21%` to `76%` undercount takeaway, human-readable axis labels with units, a `Source:` caption (`n = 17` states), subtle vertical grid lines, and hidden top and right spines. Render.
+Improve the plot. Add a marker for each state's true 2012 total, a title, a subtitle stating the takeaway, axis labels, a caption naming the source, light vertical grid lines, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: index-preservation-and-alignment-10
+#| label: index-preservation-and-alignment-9
 #| echo: false
 learnr2::question(
-  "Polish the graphic in that working chunk for publication: overlay diamond markers for each state's true 2012 total population so the undercount on the 4 non-overlapping states is immediately visible, and add a clear Title-Case title, a subtitle stating the 21% to 76% undercount takeaway, human-readable axis labels with units, a Source: caption (n = 17 states), subtle vertical grid lines, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Improve the plot. Add a marker for each state's true 2012 total, a title, a subtitle stating the takeaway, axis labels, a caption naming the source, light vertical grid lines, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -544,7 +519,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: index-preservation-and-alignment-10-answer
+#| label: index-preservation-and-alignment-9-answer
 #| echo: true
 #| fig-alt: "Polished horizontal bar and diamond-marker chart of 2012 population in millions across 17 US states, showing aligned addition and fill_value=0 matching true totals on 13 overlapping states while fill_value=0 undercounts Massachusetts, Tennessee, Arizona, and Indiana by 21% to 76% relative to their diamond markers."
 abbrevs = pd.read_csv("data/state-abbrevs.csv")
@@ -594,17 +569,17 @@ plt.show()
 
 ###
 
-Placing black diamond markers at the true `2012` totals (`6.65`M for `Massachusetts`, `6.55`M for `Arizona`, `6.54`M for `Indiana`, `6.45`M for `Tennessee`) shows visually why `NaN` from `+` is safer than `fill_value=0` whenever missing keys come from ranked cutoffs rather than true zeros.
+Filling with 0 is right when a missing key truly means zero, such as a county with no storms. Here the missing values come from a top-15 cutoff, so the filled sums are wrong.
 
-### Exercise 11
+### Exercise 10
 
-Look at your finished state-alignment graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
-#| label: index-preservation-and-alignment-11
+#| label: index-preservation-and-alignment-10
 #| echo: false
 learnr2::question(
-  "Look at your finished state-alignment graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -615,13 +590,13 @@ learnr2::question(
 
 ###
 
-This horizontal bar chart compares `2012` populations in millions across `17` US states using aligned `+` addition, zero-filled `add()`, and diamond markers for each state's true `2012` total. Both sums match the true totals from `California` (`38.00` million) down to `Washington` (`6.90` million), whereas on `Massachusetts`, `Arizona`, `Indiana`, and `Tennessee`, aligned `+` leaves the sum missing while `fill_value=0` undercounts the true totals by `21%` to `76%`.
+The chart compares two sums of 2012 youth and adult populations with each state's true total, for 17 states. For 13 states both sums match the total, but for Massachusetts, Arizona, Indiana, and Tennessee the `+` sum is missing and the filled sum falls 21% to 76% short.
 
 ###
 
-Every arithmetic operator in **pandas** (`+`, `-`, `*`, `/`, `//`, `%`, `**`) pairs with an object method (`add()`, `sub()`, `mul()`, `div()`, `floordiv()`, `mod()`, `pow()`) that accepts `fill_value`.
+Each arithmetic operator in **pandas** has a matching method, such as `add()` for `+` and `div()` for `/`. Only the method form accepts a fill value.
 
-### Exercise 12
+### Exercise 11
 
 Stage `work.qmd`, commit with the message below, and push to GitHub:
 
@@ -634,7 +609,7 @@ In the bash Terminal, run `git log --oneline -3`.
 CP/CR.
 
 ```{r}
-#| label: index-preservation-and-alignment-12
+#| label: index-preservation-and-alignment-11
 #| echo: false
 learnr2::question(
   "Stage work.qmd, commit with the message \"Add pandas index alignment comparison\", and push to GitHub. In the bash Terminal, run git log --oneline -3. CP/CR.",
@@ -653,15 +628,15 @@ operations-in-pandas $ git log --oneline -3
 
 ###
 
-Saving a commit checkpoint after Topic 1 locks in your alignment graphic before you add a second working chunk for multi-year broadcasting.
+The population file stores one row for each state, year, and age group. That long shape is easy to filter, but comparing years side by side needs one column for each year.
 
 ## Broadcasting between DataFrames and Series
 
-When performing operations between a `DataFrame` and a `Series`, the index and column alignment is similarly maintained, and the result is similar to operations between a two-dimensional and one-dimensional NumPy array. By default, **pandas** aligns a `Series` with `DataFrame` columns and broadcasts row-wise, whereas `sub()` and `div()` with `axis=0` align along the row index to normalize every year column against a `1990` baseline.
+When performing operations between a `DataFrame` and a `Series`, the index and column alignment is similarly maintained, and the result is similar to operations between a two-dimensional and one-dimensional NumPy array. By default, **pandas** matches a `Series` to the columns of a `DataFrame`.
 
 ### Exercise 1
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that filters `data/state-population.csv` to `ages == "total"` for `1990` through `2012`, maps `state/region` onto full state names via `state-abbrevs.csv` (dropping unmapped rows), pivots into a `state` (`51` rows) by `year` (`23` columns) `DataFrame`, and prints its shape alongside `[1990, 2000, 2010, 2012]` in millions (`2` decimal places) for `California`, `Texas`, `New York`, `Florida`, and `Nevada`. Render.
+Start a new Python code chunk at the bottom of `work.qmd`. Build `state_year`, the total population of each state, with one column for each year from 1990 to 2012. Print its shape and a few of its rows, in millions. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -669,7 +644,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: broadcasting-between-dataframes-and-series-1
 #| echo: false
 learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that filters data/state-population.csv to ages == \"total\" for 1990 through 2012, maps state/region onto full state names via state-abbrevs.csv (dropping unmapped rows), pivots into a state (51 rows) by year (23 columns) DataFrame, and prints its shape alongside [1990, 2000, 2010, 2012] in millions (2 decimal places) for California, Texas, New York, Florida, and Nevada. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new Python code chunk at the bottom of work.qmd. Build state_year, the total population of each state, with one column for each year from 1990 to 2012. Print its shape and a few of its rows, in millions. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -696,11 +671,11 @@ print("Shape:", state_year.shape)
 
 ###
 
-Between `1990` and `2012`, `Texas` (`17.06`M to `26.06`M) overtook `New York` (`18.02`M to `19.58`M) as the second most populous state, while `Nevada` more than doubled from `1.22`M to `2.75`M.
+Between 1990 and 2012, Texas passed New York to become the second most populous state. Nevada more than doubled, from 1.22 million to 2.75 million.
 
 ### Exercise 2
 
-Before computing national shares, check what the two unmapped codes (`PR` and `USA`) contain across `1990` through `2012`. Replace the code in this second chunk to print the sorted list of years where `PR`'s `total` population is `NaN` and the maximum absolute difference between the `USA` row and the column-wise sum of your `51` mapped jurisdictions. Render.
+Replace the code so that it prints the years in which the `PR` total population is missing, and the largest difference between the `USA` row and the sum of the 51 states in `state_year`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -708,7 +683,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: broadcasting-between-dataframes-and-series-2
 #| echo: false
 learnr2::question(
-  "Before computing national shares, check what the two unmapped codes (PR and USA) contain across 1990 through 2012. Replace the code in this second chunk to print the sorted list of years where PR's total population is NaN and the maximum absolute difference between the USA row and the column-wise sum of your 51 mapped jurisdictions. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it prints the years in which the PR total population is missing, and the largest difference between the USA row and the sum of the 51 states in state_year. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -738,11 +713,11 @@ print("Max diff USA vs 51-state sum:", float((usa_tot - state_year.sum(axis=0)).
 
 ###
 
-`PR` is `NaN` for all `10` years from `1990` through `1999` (so any `1990`-indexed series for `Puerto Rico` would be entirely `NaN`), and `USA` equals the exact sum (`0.0` difference) of the `50` states plus `District of Columbia`.
+`PR` is missing for all 10 years from 1990 through 1999. The `USA` row is exactly the sum of the 50 states and the District of Columbia.
 
 ### Exercise 3
 
-Test default **row-wise** broadcasting between `state_year` (`51` states by `23` years) and an annual national-total `Series` (`23` years). Replace the code in the working chunk to sum `state_year` down rows into a `23`-year `Series`, divide `state_year` by that `Series` and multiply by `100` to get each state's percentage share of the US population, and display `[1990, 2000, 2010, 2012]` (`2` decimal places) for `California`, `Texas`, `New York`, and `Florida`. Render.
+Replace the code so that it divides `state_year` by the national total for each year, giving each state's percentage of the US population. Show California, Texas, New York, and Florida for 1990, 2000, 2010, and 2012. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -750,7 +725,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: broadcasting-between-dataframes-and-series-3
 #| echo: false
 learnr2::question(
-  "Test default row-wise broadcasting between state_year (51 states by 23 years) and an annual national-total Series (23 years). Replace the code in the working chunk to sum state_year down rows into a 23-year Series, divide state_year by that Series and multiply by 100 to get each state's percentage share of the US population, and display [1990, 2000, 2010, 2012] (2 decimal places) for California, Texas, New York, and Florida. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it divides state_year by the national total for each year, giving each state's percentage of the US population. Show California, Texas, New York, and Florida for 1990, 2000, 2010, and 2012. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -778,11 +753,11 @@ pct_share.loc[["California", "Texas", "New York", "Florida"], [1990, 2000, 2010,
 
 ###
 
-Because `nat_totals` is indexed by year (`1990` to `2012`), `state_year / nat_totals * 100` matches `state_year.columns` and broadcasts across every state row. `Texas` expanded from `6.83%` to `8.30%` of the US total and `Florida` rose from `5.22%` to `6.16%`, while `New York` fell from `7.22%` to `6.24%`.
+The national totals form a `Series` labeled by year, so each total was matched to its year's column and applied to every state. Texas grew to 8.30% of the US total by 2012, while New York fell to 6.24%.
 
 ### Exercise 4
 
-Verify that `DataFrame`-`Series` operations align labels even when the `Series` covers only a subset of columns. Replace the code in the working chunk to slice `nat_totals` to just the three decennial Census years `[1990, 2000, 2010]`, divide `state_year` by that three-year `Series` (times `100`), and print which columns contain valid numbers and how many columns become all-`NaN`. Render.
+Replace the code so that it divides `state_year` by the national totals for only 1990, 2000, and 2010. Print which columns have numbers, and how many are all `NaN`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -790,7 +765,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: broadcasting-between-dataframes-and-series-4
 #| echo: false
 learnr2::question(
-  "Verify that DataFrame-Series operations align labels even when the Series covers only a subset of columns. Replace the code in the working chunk to slice nat_totals to just the three decennial Census years [1990, 2000, 2010], divide state_year by that three-year Series (times 100), and print which columns contain valid numbers and how many columns become all-NaN. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it divides state_year by the national totals for only 1990, 2000, and 2010. Print which columns have numbers, and how many are all NaN. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -820,11 +795,11 @@ print("All-NaN intercensal columns:", int(decennial_share.isna().all().sum()))
 
 ###
 
-Rather than raising a shape-mismatch error like raw **NumPy** (`(51, 23)` vs `(3,)`), **pandas** aligns `[1990, 2000, 2010]` with the matching columns and fills the `20` intercensal columns with `NaN`.
+Raw **NumPy** would raise an error for shapes this different. **pandas** matches the three years to their columns and fills the other 20 with `NaN`.
 
 ### Exercise 5
 
-Now see what happens when you subtract a **column** `Series` (`state_year[1990]`, indexed by `51` state names) using the row-wise `-` operator versus column-wise subtraction along the row index (`axis=0`). Replace the code in the working chunk to print the shape and non-null cell count of `state_year - state_year[1990]`, compare it against column-wise subtraction along `axis=0` (in millions), and display the top `5` states by cumulative `1990`-to-`2012` population gain in millions (`2` decimal places). Render.
+Replace the code so that it subtracts each state's 1990 population from every year, once with `-` and once by matching on the row labels. Compare the shapes and valid cells, and show the 5 states with the largest gain, in millions. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -832,7 +807,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: broadcasting-between-dataframes-and-series-5
 #| echo: false
 learnr2::question(
-  "Now see what happens when you subtract a column Series (state_year[1990], indexed by 51 state names) using the row-wise - operator versus column-wise subtraction along the row index (axis=0). Replace the code in the working chunk to print the shape and non-null cell count of state_year - state_year[1990], compare it against column-wise subtraction along axis=0 (in millions), and display the top 5 states by cumulative 1990-to-2012 population gain in millions (2 decimal places). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it subtracts each state's 1990 population from every year, once with - and once by matching on the row labels. Compare the shapes and valid cells, and show the 5 states with the largest gain, in millions. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -863,11 +838,11 @@ abs_gain_M[2012].nlargest(5).round(2).to_frame(name="gain_1990_2012_M")
 
 ###
 
-Writing `state_year - state_year[1990]` aligns `51` state names against `23` integer year columns, creating a `(51, 74)` table with `0` valid numbers! Passing `axis=0` to `sub()` matches `state_year[1990]` along the `51` state rows instead, revealing that `Texas` (`+9.00`M), `California` (`+8.04`M), and `Florida` (`+6.29`M) added the most residents between `1990` and `2012`.
+The `-` operator matched state names against year columns, and the result has no valid numbers. Matching on the rows instead shows that Texas gained the most people, 9.00 million.
 
 ### Exercise 6
 
-Raw headcount gains favor already-giant states, whereas normalizing every state's `1990` baseline to `100` measures relative growth. Replace the code in the working chunk to divide `state_year` column-wise along `axis=0` by `state_year[1990]` and multiply by `100`, printing the `5` fastest-growing states in `2012` (`1990` population in millions, `2012` population in millions, net gain in millions, and `2012` index rounded to `2` decimal places) alongside `California`'s `2012` index and rank. Render.
+Replace the code so that it divides each state's populations by its 1990 population and multiplies by 100. Show the 5 fastest-growing states by 2012, and print California's index and rank. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -875,7 +850,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: broadcasting-between-dataframes-and-series-6
 #| echo: false
 learnr2::question(
-  "Raw headcount gains favor already-giant states, whereas normalizing every state's 1990 baseline to 100 measures relative growth. Replace the code in the working chunk to divide state_year column-wise along axis=0 by state_year[1990] and multiply by 100, printing the 5 fastest-growing states in 2012 (1990 population in millions, 2012 population in millions, net gain in millions, and 2012 index rounded to 2 decimal places) alongside California's 2012 index and rank. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it divides each state's populations by its 1990 population and multiplies by 100. Show the 5 fastest-growing states by 2012, and print California's index and rank. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -911,11 +886,11 @@ pd.DataFrame({
 
 ###
 
-Normalizing with `div()` along `axis=0` shifts the leaderboard completely to Mountain West states: `Nevada` (`225.64`, `+125.64%`), `Arizona` (`177.82`), `Utah` (`164.90`), `Idaho` (`157.61`), and `Colorado` (`156.89`), while `California` drops from second in raw gain (`+8.04`M) to `19`th in relative growth (`126.84`, barely above the `51`-jurisdiction national index of `125.74`).
+Measured by growth rate, the leaders are all Mountain West states, led by Nevada at 225.64. California, second in raw gain, falls to 19th.
 
 ### Exercise 7
 
-Endpoint comparisons (`1990` vs `2012`) show every single jurisdiction above `100` in `2012`, hiding sharp mid-period contractions! Replace the code in the working chunk to find any jurisdiction whose `1990`-indexed trajectory ever fell below `99.0` and any jurisdiction with a single-year index drop worse than `-2.0` points, then print `[1990, 1998, 2005, 2006, 2012]` (`2` decimal places) for `Nevada`, `Arizona`, `Utah`, `Louisiana`, `District of Columbia`, and `West Virginia`. Render.
+Replace the code so that it finds any state whose index ever fell below 99, and any state that lost more than 2 points in a single year. Show the index for some of these states in a few key years. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -923,7 +898,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: broadcasting-between-dataframes-and-series-7
 #| echo: false
 learnr2::question(
-  "Endpoint comparisons (1990 vs 2012) show every single jurisdiction above 100 in 2012, hiding sharp mid-period contractions! Replace the code in the working chunk to find any jurisdiction whose 1990-indexed trajectory ever fell below 99.0 and any jurisdiction with a single-year index drop worse than -2.0 points, then print [1990, 1998, 2005, 2006, 2012] (2 decimal places) for Nevada, Arizona, Utah, Louisiana, District of Columbia, and West Virginia. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it finds any state whose index ever fell below 99, and any state that lost more than 2 points in a single year. Show the index for some of these states in a few key years. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -956,11 +931,11 @@ idx_growth.loc[focus, [1990, 1998, 2005, 2006, 2012]].round(2)
 
 ###
 
-Although `District of Columbia` finished `2012` at `104.64` (ahead of `West Virginia` at `103.58`), it spent `20` consecutive years (`1991` through `2010`) below its `1990` population, bottoming out at `93.38` in `1998`! Meanwhile, `Louisiana` dropped `-6.49` index points in a single year from `108.41` in `2005` to `101.92` in `2006` after Hurricane Katrina displaced hundreds of thousands of residents.
+The District of Columbia stayed below its 1990 population for 20 years. Louisiana lost 6.49 points between 2005 and 2006, after Hurricane Katrina.
 
 ### Exercise 8
 
-Before plotting total trajectories, apply the exact same `axis=0` baseline normalization to `ages == "under18"` (`1990` through `2012`) in the working chunk to count how many of the `51` jurisdictions ended `2012` with fewer children than in `1990` (`index < 100`), displaying the `6` steepest youth declines alongside each state's `2012` total-population index (`2` decimal places). Render.
+Replace the code so that it applies the same 1990 index to the population under 18. Count the states with fewer children in 2012 than in 1990, and show the 6 steepest declines next to each state's total index. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -968,7 +943,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: broadcasting-between-dataframes-and-series-8
 #| echo: false
 learnr2::question(
-  "Before plotting total trajectories, apply the exact same axis=0 baseline normalization to ages == \"under18\" (1990 through 2012) in the working chunk to count how many of the 51 jurisdictions ended 2012 with fewer children than in 1990 (index < 100), displaying the 6 steepest youth declines alongside each state's 2012 total-population index (2 decimal places). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it applies the same 1990 index to the population under 18. Count the states with fewer children in 2012 than in 1990, and show the 6 steepest declines next to each state's total index. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -1000,11 +975,11 @@ pd.DataFrame({
 
 ###
 
-Even though all `51` jurisdictions grew in total population by `2012`, `13` jurisdictions shrank in under-`18` population (`< 100`), led by aging `Maine` (`85.97` youth vs `107.86` total), `Vermont` (`86.92` vs `110.83`), and `West Virginia` (`87.92` vs `103.58`).
+Every state grew in total, yet 13 had fewer children in 2012 than in 1990. Maine had the steepest decline, to 85.97.
 
 ### Exercise 9
 
-Replace the code in the working chunk to draw a rough multi-line chart of `1990`–`2012` total population index trajectories (`1990 = 100`) for the `3` fastest-growing states (`Nevada`, `Arizona`, `Utah`), the `51`-jurisdiction US total, `Louisiana`, `District of Columbia`, and `West Virginia`. Render.
+Replace the code so that it draws a line chart of the total population index from 1990 to 2012 for Nevada, Arizona, Utah, Louisiana, the District of Columbia, and West Virginia, with the US total for comparison. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -1012,7 +987,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: broadcasting-between-dataframes-and-series-9
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough multi-line chart of 1990-2012 total population index trajectories (1990 = 100) for the 3 fastest-growing states (Nevada, Arizona, Utah), the 51-jurisdiction US total, Louisiana, District of Columbia, and West Virginia. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code so that it draws a line chart of the total population index from 1990 to 2012 for Nevada, Arizona, Utah, Louisiana, the District of Columbia, and West Virginia, with the US total for comparison. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1049,11 +1024,11 @@ plt.show()
 
 ###
 
-Plotting all `23` annual columns together exposes both `Nevada`'s sustained surge past `200` before the `2008` housing bust and the sharp `2006` kink in `Louisiana` alongside `District of Columbia`'s two-decade U-shaped recovery.
+Nevada's line climbs past 200 before the 2008 housing bust, and Louisiana's line kinks in 2006. The District of Columbia's line dips and then recovers over two decades.
 
 ### Exercise 10
 
-Polish the trajectory graphic in that working chunk for publication: include each series' `2012` index value in its legend label, add a horizontal dotted reference line at `100`, annotate `Louisiana`'s `2006` Katrina drop (`-6.5` points), set clean vertical bounds (`82` to `238`) so labels have breathing room, and supply a Title-Case title, a takeaway subtitle, human-readable axis labels, a `Source:` caption, a subtle grid, and hidden top and right spines. Render.
+Improve the plot. Show each line's 2012 index in the legend, add a dotted line at 100, and label Louisiana's 2006 drop. Add a title, a subtitle stating the takeaway, axis labels, a caption naming the source, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -1061,7 +1036,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: broadcasting-between-dataframes-and-series-10
 #| echo: false
 learnr2::question(
-  "Polish the trajectory graphic in that working chunk for publication: include each series' 2012 index value in its legend label, add a horizontal dotted reference line at 100, annotate Louisiana's 2006 Katrina drop (-6.5 points), set clean vertical bounds (82 to 238) so labels have breathing room, and supply a Title-Case title, a takeaway subtitle, human-readable axis labels, a Source: caption, a subtle grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Improve the plot. Show each line's 2012 index in the legend, add a dotted line at 100, and label Louisiana's 2006 drop. Add a title, a subtitle stating the takeaway, axis labels, a caption naming the source, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1126,17 +1101,17 @@ plt.show()
 
 ###
 
-Indexing `51` disparate state populations to `1990 = 100` in a single `div(..., axis=0)` call puts `Nevada` (`1.22`M in `1990`) and the entire US (`249.62`M in `1990`) on one directly comparable vertical scale.
+Setting 1990 to 100 puts Nevada, with 1.22 million people in 1990, on the same scale as the whole country, with 249.62 million.
 
 ### Exercise 11
 
-Look at your finished indexed population trajectories graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
 #| label: broadcasting-between-dataframes-and-series-11
 #| echo: false
 learnr2::question(
-  "Look at your finished indexed population trajectories graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -1147,7 +1122,7 @@ learnr2::question(
 
 ###
 
-This line chart tracks US state population indices from `1990` to `2012` with `1990` set to `100`, comparing top-growing `Nevada` (`225.6`), `Arizona` (`177.8`), and `Utah` (`164.9`) against the `51`-jurisdiction US total (`125.7`), `Louisiana` (`109.0`), `District of Columbia` (`104.6`), and `West Virginia` (`103.6`). While Mountain West states surged far above the national curve, `District of Columbia` stayed below `100` for `20` straight years before rebounding and Hurricane Katrina cut `Louisiana` by `6.5` index points in `2006`.
+The chart tracks state populations from 1990 to 2012, with 1990 set to 100. Nevada more than doubles, to 225.6, far above the US total of 125.7, while the District of Columbia stays below 100 for 20 years and Louisiana drops in 2006.
 
 ###
 
@@ -1155,15 +1130,15 @@ This preservation and alignment of indices and columns means that operations on 
 
 ## Summary
 
-This tutorial covered [Operating on Data in Pandas](https://jakevdp.github.io/PythonDataScienceHandbook/03.03-operations-in-pandas.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **pandas** preserves index and column labels under **NumPy** universal functions, aligns mismatched keys during binary arithmetic with optional fill values, and broadcasts `Series` baselines across multi-year US state tables for visualization in **Matplotlib**.
+This tutorial covered [Operating on Data in Pandas](https://jakevdp.github.io/PythonDataScienceHandbook/03.03-operations-in-pandas.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You saw how **pandas** keeps and lines up labels when it does arithmetic with **NumPy** functions, and you plotted US state populations with **Matplotlib**.
 
-For further reading, consult the [pandas Essential Basic Functionality Guide on Matching and Broadcasting](https://pandas.pydata.org/docs/user_guide/basics.html#matching-broadcasting-behavior) for operator methods and `axis` rules, and the [pandas Working with Missing Data Guide](https://pandas.pydata.org/docs/user_guide/missing_data.html) for how `NaN` and `NA` values propagate across arithmetic and reductions.
+For more, see the [pandas Essential Basic Functionality Guide on Matching and Broadcasting](https://pandas.pydata.org/docs/user_guide/basics.html#matching-broadcasting-behavior) and the [pandas Working with Missing Data Guide](https://pandas.pydata.org/docs/user_guide/missing_data.html).
 
 Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
 
 ### Exercise 1
 
-Render `work.qmd` one last time and inspect `work.html` in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub.
+Render one last time and check that both finished graphics look clean. Commit and push.
 
 Open your `operations-in-pandas` repo on GitHub, click `work.qmd`, and paste the URL of that page below.
 
@@ -1171,7 +1146,7 @@ Open your `operations-in-pandas` repo on GitHub, click `work.qmd`, and paste the
 #| label: summary-1
 #| echo: false
 learnr2::question(
-  "Render work.qmd one last time and inspect work.html in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub. Open your operations-in-pandas repo on GitHub, click work.qmd, and paste the URL of that page below.",
+  "Render one last time and check that both finished graphics look clean. Commit and push. Open your operations-in-pandas repo on GitHub, click work.qmd, and paste the URL of that page below.",
   type = "reflection_editable",
   show_text = FALSE
 )
@@ -1185,7 +1160,7 @@ https://github.com/your-username/operations-in-pandas/blob/main/work.qmd
 
 ###
 
-Linking directly to `work.qmd` on GitHub preserves the reproducible Python code behind both state-population graphics.
+Matching by label is why combining tables from different sources is safer in **pandas** than with raw **NumPy** arrays.
 
 ### Exercise 2
 
@@ -1215,7 +1190,7 @@ https://your-username.github.io/operations-in-pandas/work.html
 
 ###
 
-Publishing `work.qmd` turns your **pandas** alignment audit and multi-year state trajectory analysis into a standalone web page anyone can read without a Python setup.
+Your published page shows two results: how a fill value can undercount, and how state populations grew from 1990 to 2012.
 
 ## Your Answers
 

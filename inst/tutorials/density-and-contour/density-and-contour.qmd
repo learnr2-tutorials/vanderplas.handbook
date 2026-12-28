@@ -41,7 +41,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [Density and Contour Plots](https://jakevdp.github.io/PythonDataScienceHandbook/04.04-density-and-contour-plots.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[NumPy](https://numpy.org/doc/stable/)** constructs two-dimensional coordinate matrices, how **[Matplotlib](https://matplotlib.org/stable/)** renders three-dimensional surfaces as contour lines, filled contour bands, and raster images, and how **[SciPy](https://docs.scipy.org/doc/scipy/)** fits two-dimensional Gaussian kernel density surfaces to biological measurements in **[pandas](https://pandas.pydata.org/docs/)**. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+This tutorial covers [Density and Contour Plots](https://jakevdp.github.io/PythonDataScienceHandbook/04.04-density-and-contour-plots.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn to draw a surface as contour lines, filled contours, and an image in **[Matplotlib](https://matplotlib.org/stable/)**, on grids built with **[NumPy](https://numpy.org/doc/stable/)**, and to draw density contours for penguin measurements read with **[pandas](https://pandas.pydata.org/docs/)** and smoothed with **[SciPy](https://docs.scipy.org/doc/scipy/)**. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -79,7 +79,7 @@ work_files
 
 ###
 
-Sometimes it is useful to display three-dimensional data in two dimensions using contours or color-coded regions. Ignoring `work_files` keeps Quarto's generated HTML asset folder out of Git history while you build those plots in `work.qmd`.
+Sometimes it is useful to display three-dimensional data in two dimensions using contours or color-coded regions.
 
 ### Exercise 2
 
@@ -108,7 +108,7 @@ from scipy.stats import gaussian_kde
 
 ###
 
-Loading **NumPy**, **pandas**, **Matplotlib**, and **SciPy** together in the setup chunk makes grid generation, tabular summaries, contour rendering, and smooth density estimation available throughout `work.qmd`.
+**SciPy** supplies the kernel density estimator that turns the penguin measurements in the second section into a smooth surface for **Matplotlib** to draw.
 
 ### Exercise 3
 
@@ -139,11 +139,11 @@ Storing raw CSV inputs inside `data/` keeps external files separate from your Qu
 
 ## Coordinate grids, contours, and raster images
 
-Evaluating a surface $z = f(x, y)$ across a plane begins with expanding one-dimensional coordinate vectors into matched two-dimensional matrices. This section explores the chapter's multimodal wave surface $f(x, y) = \sin(x)^{10} + \cos(10 + yx)\cos(x)$ on $[0, 5] \times [0, 5]$, checks how raster image coordinates differ from contour grids, and combines smooth image shading with labeled contour lines.
+To draw a surface $z = f(x, y)$, we first compute it at every point of a grid. This section draws the chapter's wave surface as contours, as an image, and as both at once.
 
 ### Exercise 1
 
-Add a new Python code chunk to `work.qmd` that defines $f(x, y) = \sin(x)^{10} + \cos(10 + yx)\cos(x)$, creates `50` evenly spaced `x` values from `0` to `5` and `40` evenly spaced `y` values from `0` to `5`, builds two-dimensional coordinate matrices `X` and `Y` from `x` and `y`, computes `Z = f(X, Y)`, and prints a five-row DataFrame reporting each array's name, shape, number of dimensions, and element count. Render.
+Start a Python chunk that defines the function $f(x, y) = \sin(x)^{10} + \cos(10 + yx)\cos(x)$. Make 50 values of `x` and 40 values of `y`, each from 0 to 5, turn them into grids `X` and `Y`, and compute `Z`. Show each array's shape. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -151,7 +151,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: coordinate-grids-contours-and-raster-images-1
 #| echo: false
 learnr2::question(
-  "Add a new Python code chunk to work.qmd that defines f(x, y) = sin(x)**10 + cos(10 + y * x) * cos(x), creates 50 evenly spaced x values from 0 to 5 and 40 evenly spaced y values from 0 to 5, builds two-dimensional coordinate matrices X and Y from x and y, computes Z = f(X, Y), and prints a five-row DataFrame reporting each array's name, shape, number of dimensions, and element count. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a Python chunk that defines the function f(x, y) = sin(x)**10 + cos(10 + y * x) * cos(x). Make 50 values of x and 40 values of y, each from 0 to 5, turn them into grids X and Y, and compute Z. Show each array's shape. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -180,11 +180,11 @@ pd.DataFrame({
 
 ###
 
-Notice the dimension order of `X`, `Y`, and `Z`: even though `x` has `50` elements and `y` has `40`, all three matrices have shape `(40, 50)` rather than `(50, 40)`. Cartesian grid construction places `y` variations down the `40` rows and `x` variations across the `50` columns so matrix layout matches horizontal and vertical plot axes.
+Even though `x` has 50 values and `y` has 40, all three grids have shape (40, 50). The rows follow `y` and the columns follow `x`, matching the vertical and horizontal axes of a plot.
 
 ### Exercise 2
 
-Replace the code in that working chunk to summarize the `2,000` surface values in `Z`: print a four-row DataFrame showing the minimum, mean, maximum, and percentage of negative cells in `Z`, alongside the `(x, y)` coordinates where the minimum and maximum occur (rounded to `2` decimal places for coordinates and `3` for `Z`). Render.
+Summarize the 2,000 values in `Z`: its minimum, mean, maximum, and share of negative values, with the locations of the minimum and maximum. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -192,7 +192,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: coordinate-grids-contours-and-raster-images-2
 #| echo: false
 learnr2::question(
-  "Replace the code in that working chunk to summarize the 2,000 surface values in Z: print a four-row DataFrame showing the minimum, mean, maximum, and percentage of negative cells in Z, alongside the (x, y) coordinates where the minimum and maximum occur (rounded to 2 decimal places for coordinates and 3 for Z). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Summarize the 2,000 values in Z: its minimum, mean, maximum, and share of negative values, with the locations of the minimum and maximum. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -233,11 +233,11 @@ pd.DataFrame({
 
 ###
 
-Across the `2,000` grid points, `Z` spans almost symmetrically around zero from `-0.997` at `(3.16, 2.82)` up to `1.050` at `(4.59, 3.97)`, with `662` cells (`33.1%`) below zero. Data with both positive peaks and negative basins around zero calls for a diverging color scale rather than a single-hue gradient.
+`Z` runs from about -1 to about 1, and 33.1% of its values are negative. A surface with peaks above zero and basins below it calls for a diverging color scale.
 
 ### Exercise 3
 
-See where those peaks and basins sit horizontally before plotting. Replace the code in the working chunk to partition `X` into five unit-width bands (`[0, 1)`, `[1, 2)`, `[2, 3)`, `[3, 4)`, and `[4, 5]`) and print a five-row DataFrame with each band's cell count, minimum `Z`, mean `Z`, and maximum `Z` rounded to `3` decimal places. Render.
+Split the surface into five bands of `x`, each one unit wide, and show the number of cells and the minimum, mean, and maximum of `Z` in each band. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -245,7 +245,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: coordinate-grids-contours-and-raster-images-3
 #| echo: false
 learnr2::question(
-  "See where those peaks and basins sit horizontally before plotting. Replace the code in the working chunk to partition X into five unit-width bands ([0, 1), [1, 2), [2, 3), [3, 4), and [4, 5]) and print a five-row DataFrame with each band's cell count, minimum Z, mean Z, and maximum Z rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Split the surface into five bands of x, each one unit wide, and show the number of cells and the minimum, mean, and maximum of Z in each band. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -279,44 +279,19 @@ pd.DataFrame([
 
 ###
 
-Because $\sin(x)^{10}$ reaches `1` near $x = \pi / 2 \approx 1.57$ and $x = 3\pi / 2 \approx 4.71$, bands `[1, 2)` and `[4, 5]` average `0.682` and `0.646`, whereas the middle bands `[2, 3)` and `[3, 4)` drop as low as `-0.979` and `-0.997`.
+$\sin(x)^{10}$ reaches 1 near $x = \pi/2$ and $x = 3\pi/2$, so the bands that hold those values have the highest means. The bands in between hold the deepest basins.
 
 ### Exercise 4
 
-Look at the five-band surface summary table on your rendered page. Describe what this table shows.
+Draw a contour plot of `Z` over `X` and `Y`, with all lines in black. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
 #| label: coordinate-grids-contours-and-raster-images-4
 #| echo: false
 learnr2::question(
-  "Look at the five-band surface summary table on your rendered page. Describe what this table shows.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-This table summarizes `Z` across five equal horizontal bands of `400` grid cells each from `x = 0` to `x = 5`. Mean surface values sit high in `[1, 2)` at `0.682` and `[4, 5]` at `0.646`, while `[0, 1)` and `[3, 4)` have slightly negative means and contain deep minima down to `-0.997`.
-
-###
-
-Summarizing a gridded surface along slices gives you concrete reference numbers to verify that a contour or image plot is oriented the right way.
-
-### Exercise 5
-
-Replace the code in the working chunk to draw a single-color black line contour plot of `Z` over `X` and `Y`. Render.
-
-Take a screenshot of the plot in your rendered page and paste it below.
-
-```{r}
-#| label: coordinate-grids-contours-and-raster-images-5
-#| echo: false
-learnr2::question(
-  "Replace the code in the working chunk to draw a single-color black line contour plot of Z over X and Y. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Draw a contour plot of Z over X and Y, with all lines in black. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -327,7 +302,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: coordinate-grids-contours-and-raster-images-5-answer
+#| label: coordinate-grids-contours-and-raster-images-4-answer
 #| echo: true
 #| fig-alt: "Black line contour plot of wave surface Z over X and Y from 0 to 5, showing solid positive contour loops along vertical ridges near x = 1.6 and x = 4.7 and dashed negative contour loops inside diagonal valleys between x = 2 and x = 4."
 def f(x, y):
@@ -349,17 +324,17 @@ plt.show()
 
 A contour plot can be created with the `plt.contour` function. Notice that when a single color is used, negative values are represented by dashed lines and positive values by solid lines.
 
-### Exercise 6
+### Exercise 5
 
-Unfilled lines leave wide blank gaps across the plane. Replace the code in the working chunk to draw a filled contour plot of `Z` over `X` and `Y` with `20` equally spaced intervals, the diverging `"RdGy"` colormap, and a colorbar. Render.
+Unfilled lines leave wide blank gaps across the plane. Replace the lines with a filled contour plot of `Z`, using 20 levels, a red-to-gray diverging colormap, and a colorbar. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: coordinate-grids-contours-and-raster-images-6
+#| label: coordinate-grids-contours-and-raster-images-5
 #| echo: false
 learnr2::question(
-  "Unfilled lines leave wide blank gaps across the plane. Replace the code in the working chunk to draw a filled contour plot of Z over X and Y with 20 equally spaced intervals, the diverging \"RdGy\" colormap, and a colorbar. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Unfilled lines leave wide blank gaps across the plane. Replace the lines with a filled contour plot of Z, using 20 levels, a red-to-gray diverging colormap, and a colorbar. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -370,7 +345,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: coordinate-grids-contours-and-raster-images-6-answer
+#| label: coordinate-grids-contours-and-raster-images-5-answer
 #| echo: true
 #| fig-alt: "Filled contour plot of Z over X and Y with 20 discrete Red-Gray color steps and a colorbar from roughly -1.0 to 1.0, showing dark gray positive ridges and red negative valleys."
 def f(x, y):
@@ -393,17 +368,17 @@ plt.show()
 
 We can change this by switching to a filled contour plot using the `plt.contourf` function, which uses largely the same syntax as `plt.contour`. The colorbar makes it clear that the black regions are "peaks," while the red regions are "valleys."
 
-### Exercise 7
+### Exercise 6
 
-Even `20` filled contour bands show visible stepped edges, whereas a raster image can interpolate smoothly across pixels, provided its coordinate box and vertical origin match the contour grid. Replace the code in the working chunk to build a temporary two-panel figure comparing default raster display of `Z` against coordinate-aligned raster display (`extent` `[0, 5, 0, 5]` and lower-left origin), close the figure without displaying it, and print a two-row DataFrame comparing each panel's horizontal limits and vertical limits. Render.
+Even 20 filled bands show stepped edges, while an image can shade smoothly. Make a two-panel figure that shows `Z` as an image twice: once at the defaults, and once lined up with the 0 to 5 grid, origin at the lower left. Close the figure, and show each panel's axis limits. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: coordinate-grids-contours-and-raster-images-7
+#| label: coordinate-grids-contours-and-raster-images-6
 #| echo: false
 learnr2::question(
-  "Even 20 filled contour bands show visible stepped edges, whereas a raster image can interpolate smoothly across pixels, provided its coordinate box and vertical origin match the contour grid. Replace the code in the working chunk to build a temporary two-panel figure comparing default raster display of Z against coordinate-aligned raster display (extent [0, 5, 0, 5] and lower-left origin), close the figure without displaying it, and print a two-row DataFrame comparing each panel's horizontal limits and vertical limits. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Even 20 filled bands show stepped edges, while an image can shade smoothly. Make a two-panel figure that shows Z as an image twice: once at the defaults, and once lined up with the 0 to 5 grid, origin at the lower left. Close the figure, and show each panel's axis limits. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -412,7 +387,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: coordinate-grids-contours-and-raster-images-7-answer
+#| label: coordinate-grids-contours-and-raster-images-6-answer
 #| echo: true
 def f(x, y):
     return np.sin(x) ** 10 + np.cos(10 + y * x) * np.cos(x)
@@ -438,19 +413,19 @@ pd.DataFrame({
 
 ###
 
-Default raster display labels axes by column and row indices (`-0.5 to 49.5` and `39.5 to -0.5`), placing row `0` at the top so the entire surface flips upside down relative to a Cartesian contour map! Passing explicit `extent` bounds and a lower-left origin restores `0.0 to 5.0` on both axes.
+By default an image is labeled by row and column numbers, with row 0 at the top, so the surface appears upside down. Setting its extent and putting the origin at the lower left puts both axes back at 0 to 5.
 
-### Exercise 8
+### Exercise 7
 
-Check how many grid cells sit above the three contour thresholds `-0.6`, `0.0`, and `0.6` before layering them onto the smooth raster image. Replace the code in the working chunk to print a three-row DataFrame with each threshold level, its single-color line style (`"dashed"` below zero, `"solid"` at or above zero), the count of cells in `Z` exceeding that level, and the percentage of the `2,000`-cell grid. Render.
+Count the cells of `Z` that lie above each of the levels -0.6, 0, and 0.6, with the share of the grid each count makes up. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: coordinate-grids-contours-and-raster-images-8
+#| label: coordinate-grids-contours-and-raster-images-7
 #| echo: false
 learnr2::question(
-  "Check how many grid cells sit above the three contour thresholds -0.6, 0.0, and 0.6 before layering them onto the smooth raster image. Replace the code in the working chunk to print a three-row DataFrame with each threshold level, its single-color line style (\"dashed\" below zero, \"solid\" at or above zero), the count of cells in Z exceeding that level, and the percentage of the 2,000-cell grid. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Count the cells of Z that lie above each of the levels -0.6, 0, and 0.6, with the share of the grid each count makes up. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -459,7 +434,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: coordinate-grids-contours-and-raster-images-8-answer
+#| label: coordinate-grids-contours-and-raster-images-7-answer
 #| echo: true
 def f(x, y):
     return np.sin(x) ** 10 + np.cos(10 + y * x) * np.cos(x)
@@ -480,19 +455,19 @@ pd.DataFrame({
 
 ###
 
-The *x* and *y* values represent positions on the plot, and the *z* values will be represented by the contour levels. Two-thirds of the surface (`66.9%`, `1,338` cells) rises above the `0.0` zero-crossing contour, while `33.3%` (`666` cells) climbs above `0.6` along the two main ridges.
+The *x* and *y* values represent positions on the plot, and the *z* values will be represented by the contour levels. Two-thirds of the surface lies above the zero contour, and a third lies above 0.6.
 
-### Exercise 9
+### Exercise 8
 
-Replace the code in the working chunk to draw a rough combined plot: display `Z` as a partially transparent (`alpha = 0.65`) Gaussian-interpolated `"RdGy"` raster image over `[0, 5] x [0, 5]` with a lower-left origin and colorbar, and overlay black contour lines at `-0.6`, `0.0`, and `0.6` with inline numeric labels. Render.
+Make a rough plot that shows `Z` as a smooth, partly transparent image in the same red-to-gray colors, with a colorbar. Draw black contour lines at -0.6, 0, and 0.6 on top, each labeled with its level. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: coordinate-grids-contours-and-raster-images-9
+#| label: coordinate-grids-contours-and-raster-images-8
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough combined plot: display Z as a partially transparent (alpha = 0.65) Gaussian-interpolated \"RdGy\" raster image over [0, 5] x [0, 5] with a lower-left origin and colorbar, and overlay black contour lines at -0.6, 0.0, and 0.6 with inline numeric labels. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Make a rough plot that shows Z as a smooth, partly transparent image in the same red-to-gray colors, with a colorbar. Draw black contour lines at -0.6, 0, and 0.6 on top, each labeled with its level. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -503,7 +478,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: coordinate-grids-contours-and-raster-images-9-answer
+#| label: coordinate-grids-contours-and-raster-images-8-answer
 #| echo: true
 #| fig-alt: "Combined Red-Gray Gaussian-smoothed raster image and inline-labeled black contour lines at -0.6, 0.0, and 0.6 over X and Y from 0 to 5, with a colorbar showing surface height."
 def f(x, y):
@@ -532,19 +507,19 @@ plt.show()
 
 ###
 
-Finally, it can sometimes be useful to combine contour plots and image plots. Smooth raster shading captures continuous variation between contours, while inline labels let a reader read exact `-0.6`, `0.0`, and `0.6` elevation boundaries right off the surface.
+Finally, it can sometimes be useful to combine contour plots and image plots. The image shows smooth change between the contours, and the labels give the exact level of each line.
 
-### Exercise 10
+### Exercise 9
 
-Polish the combined graphic in that working chunk for publication: add a Title-Case title, a subtitle stating the main spatial pattern of ridges and valleys, human-readable axis labels and colorbar label, a `Source:` caption naming the mathematical formula and `40 x 50` grid, a subtle `0.3`-alpha grid, and hidden top and right spines. Render.
+Finish the plot. Add a title, a takeaway subtitle about the ridges and valleys, axis and colorbar labels, a caption, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: coordinate-grids-contours-and-raster-images-10
+#| label: coordinate-grids-contours-and-raster-images-9
 #| echo: false
 learnr2::question(
-  "Polish the combined graphic in that working chunk for publication: add a Title-Case title, a subtitle stating the main spatial pattern of ridges and valleys, human-readable axis labels and colorbar label, a Source: caption naming the mathematical formula and 40 x 50 grid, a subtle 0.3-alpha grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the plot. Add a title, a takeaway subtitle about the ridges and valleys, axis and colorbar labels, a caption, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -555,7 +530,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: coordinate-grids-contours-and-raster-images-10-answer
+#| label: coordinate-grids-contours-and-raster-images-9-answer
 #| echo: true
 #| fig-alt: "Finished combined Red-Gray raster image and inline-labeled contour map of wave surface z = f(x, y) on a 40 by 50 grid from 0 to 5, showing two positive gray ridges near x = 1.6 and x = 4.7 flanking curved red negative troughs between x = 2 and x = 4."
 def f(x, y):
@@ -593,17 +568,17 @@ plt.show()
 
 ###
 
-The combination of these three functions—`plt.contour`, `plt.contourf`, and `plt.imshow`—gives nearly limitless possibilities for displaying this sort of three-dimensional data within a two-dimensional plot. Pairing an interpolated diverging raster with sparse labeled contours delivers both continuous visual gradients and exact level thresholds.
+The combination of these three functions—`plt.contour`, `plt.contourf`, and `plt.imshow`—gives nearly limitless possibilities for displaying this sort of three-dimensional data within a two-dimensional plot.
 
-### Exercise 11
+### Exercise 10
 
-Look at your finished combined image and contour graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
-#| label: coordinate-grids-contours-and-raster-images-11
+#| label: coordinate-grids-contours-and-raster-images-10
 #| echo: false
 learnr2::question(
-  "Look at your finished combined image and contour graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -614,13 +589,13 @@ learnr2::question(
 
 ###
 
-This combined raster and contour map displays the wave surface $z = f(x, y)$ across `x` and `y` from `0` to `5` using a diverging Red-Gray color scale and inline-labeled contours at `-0.6`, `0.0`, and `0.6`. Dark gray positive ridges run vertically near `x = 1.6` and `x = 4.7`, while dashed `-0.6` contours enclose curved red negative basins near `x = 0` and between `x = 2` and `x = 4`.
+The plot shows the surface $z = f(x, y)$ for `x` and `y` from 0 to 5, shaded from red for low values to dark gray for high ones, with contour lines at -0.6, 0, and 0.6. Gray ridges run up the plot near $x = 1.6$ and $x = 4.7$, and red basins lie near $x = 0$ and between $x = 2$ and $x = 4$.
 
 ###
 
 Meteorologists and oceanographers use this exact visual pairing on weather charts, shading continuous temperature or sea-surface anomalies underneath crisp labeled pressure isobars, often from multidimensional **[xarray](https://docs.xarray.dev/en/stable/)** datasets.
 
-### Exercise 12
+### Exercise 11
 
 Stage `work.qmd`, commit with the message below, and push to GitHub:
 
@@ -633,7 +608,7 @@ In the bash Terminal, run `git log --oneline -3`.
 CP/CR.
 
 ```{r}
-#| label: coordinate-grids-contours-and-raster-images-12
+#| label: coordinate-grids-contours-and-raster-images-11
 #| echo: false
 learnr2::question(
   "Stage work.qmd, commit with the message \"Add wave surface contour and image plot\", and push to GitHub. In the bash Terminal, run git log --oneline -3. CP/CR.",
@@ -652,11 +627,11 @@ density-and-contour $ git log --oneline -3
 
 ###
 
-Recording a clean commit after completing Topic 1 checkpoints your first graphic before you download external data and start a second working chunk.
+A contour line joins points of equal height, like the lines on a hiking map. Lines that bunch together mark a steep part of the surface.
 
 ## Kernel density contours on penguin morphology
 
-Contour plots also excel on empirical scatter data once a two-dimensional kernel density estimator converts point clouds into a smooth probability density surface over a coordinate grid. This section loads Palmer Archipelago penguin measurements, avoids a costly missing-data filtering mistake, uncovers why the pooled sample average sits in an empty valley between species, and overlays labeled density contours onto species scatter points.
+Contours also work on real data, once a density estimate turns a cloud of points into a smooth surface. This section draws density contours over the bill and flipper lengths of the Palmer penguins.
 
 ### Exercise 1
 
@@ -687,7 +662,7 @@ penguins.csv
 
 ### Exercise 2
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that reads `data/penguins.csv` with **pandas** and prints its `(rows, columns)` shape followed by a seven-row DataFrame listing each column name, data type, missing-value count, and complete-value count. Render.
+Start a new Python chunk at the bottom of `work.qmd` that reads `data/penguins.csv` into `penguins`. Show its number of rows and columns, then each column's type, number of missing values, and number of complete values. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -695,7 +670,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: kernel-density-contours-on-penguin-morphology-2
 #| echo: false
 learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that reads data/penguins.csv with pandas and prints its (rows, columns) shape followed by a seven-row DataFrame listing each column name, data type, missing-value count, and complete-value count. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new Python chunk at the bottom of work.qmd that reads data/penguins.csv into penguins. Show its number of rows and columns, then each column's type, number of missing values, and number of complete values. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -718,11 +693,11 @@ pd.DataFrame({
 
 ###
 
-Look closely at the `missing` column: `sex` is missing in `11` rows, whereas `bill_length_mm` and `flipper_length_mm` are missing in only `2` rows out of `344`!
+`sex` is missing in 11 rows, while `bill_length_mm` and `flipper_length_mm` are missing in only 2.
 
 ### Exercise 3
 
-Verify what happens if you drop every row with any missing value instead of filtering only on the two variables you plan to analyze. Replace the code in this second working chunk to print the row counts after full-table `NaN` removal versus subset `NaN` removal on `bill_length_mm` and `flipper_length_mm`, and display the `2` rows where bill length is missing. Render.
+Compare the number of rows left after dropping rows with any missing value against dropping only rows missing `bill_length_mm` or `flipper_length_mm`. Show the rows where bill length is missing. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -730,7 +705,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: kernel-density-contours-on-penguin-morphology-3
 #| echo: false
 learnr2::question(
-  "Verify what happens if you drop every row with any missing value instead of filtering only on the two variables you plan to analyze. Replace the code in this second working chunk to print the row counts after full-table NaN removal versus subset NaN removal on bill_length_mm and flipper_length_mm, and display the 2 rows where bill length is missing. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Compare the number of rows left after dropping rows with any missing value against dropping only rows missing bill_length_mm or flipper_length_mm. Show the rows where bill length is missing. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -749,11 +724,11 @@ penguins[penguins["bill_length_mm"].isna()][["species", "island", "bill_length_m
 
 ###
 
-Blindly dropping all incomplete rows discards `11` penguins (`n = 333`), throwing away `9` measured birds whose only missing attribute was `sex`. Filtering specifically on `bill_length_mm` and `flipper_length_mm` keeps all `342` measured penguins and drops only unmeasured rows `3` (Adelie) and `339` (Gentoo).
+Dropping every incomplete row leaves 333 penguins, throwing away birds whose only missing value was `sex`. Dropping only rows missing the two measurements keeps 342.
 
 ### Exercise 4
 
-Replace the code in the working chunk to group those `342` complete penguins by `species` and print a three-row summary DataFrame with sample size `n`, mean and standard deviation of `bill_length_mm`, and mean and standard deviation of `flipper_length_mm`, rounded to `2` decimal places. Render.
+For those 342 penguins, show the number of birds and the mean and standard deviation of `bill_length_mm` and `flipper_length_mm` for each `species`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -761,7 +736,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: kernel-density-contours-on-penguin-morphology-4
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to group those 342 complete penguins by species and print a three-row summary DataFrame with sample size n, mean and standard deviation of bill_length_mm, and mean and standard deviation of flipper_length_mm, rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "For those 342 penguins, show the number of birds and the mean and standard deviation of bill_length_mm and flipper_length_mm for each species. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -788,17 +763,17 @@ penguins = pd.read_csv("data/penguins.csv")
 
 ###
 
-Neither measurement separates all three species on its own: Chinstrap (`48.83` mm) and Gentoo (`47.50` mm) overlap heavily in bill length, while Adelie (`189.95` mm) and Chinstrap (`195.82` mm) sit close together in flipper length. Plotting both variables jointly in two dimensions separates all three groups cleanly.
+Neither measurement separates the species on its own: Chinstrap and Gentoo have similar bills, while Adelie and Chinstrap have similar flippers. Plotting both measurements together separates all three groups.
 
 ### Exercise 5
 
-Look at the three-species penguin summary table on your rendered page. Describe what this table shows.
+Describe what this table shows.
 
 ```{r}
 #| label: kernel-density-contours-on-penguin-morphology-5
 #| echo: false
 learnr2::question(
-  "Look at the three-species penguin summary table on your rendered page. Describe what this table shows.",
+  "Describe what this table shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -809,15 +784,15 @@ learnr2::question(
 
 ###
 
-This table reports the count, mean, and standard deviation of bill length and flipper length in millimeters for `342` penguins across three species. The `151` Adelie penguins have short bills (`38.79` mm) and short flippers (`189.95` mm), the `68` Chinstrap penguins combine long bills (`48.83` mm) with medium flippers (`195.82` mm), and the `123` Gentoo penguins combine long bills (`47.50` mm) with much longer flippers (`217.19` mm).
+The table gives the count, mean, and standard deviation of bill and flipper length for 342 penguins of three species. Adelie penguins have short bills and short flippers, Chinstraps have long bills and medium flippers, and Gentoos have long bills and the longest flippers.
 
 ###
 
-Unequal sample sizes also shape the joint density surface: Adelie (`151`) and Gentoo (`123`) each outnumber Chinstrap (`68`) by roughly two to one, so their density peaks stand much taller.
+Adelie and Gentoo each outnumber Chinstrap by about two to one, so their density peaks stand much taller.
 
 ### Exercise 6
 
-Fit a two-dimensional Gaussian kernel density surface across those `342` penguins in **SciPy** and evaluate it on an `80` by `80` coordinate grid spanning `28` to `64` mm in bill length and `165` to `240` mm in flipper length. Replace the code in the working chunk to compute the `80` by `80` density matrix `D` and print a one-row DataFrame reporting `D`'s shape, Scott's bandwidth factor (`4` decimals), maximum grid density (`5` decimals), and the Riemann probability integral $\sum D \cdot \Delta x \Delta y$ (`4` decimals). Render.
+Fit a two-dimensional kernel density estimate to the bill and flipper lengths of the 342 penguins. Evaluate it on an 80 by 80 grid, from 28 to 64 mm of bill length and 165 to 240 mm of flipper length, and save it as `D`. Show its shape, maximum, and total probability. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -825,7 +800,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: kernel-density-contours-on-penguin-morphology-6
 #| echo: false
 learnr2::question(
-  "Fit a two-dimensional Gaussian kernel density surface across those 342 penguins in SciPy and evaluate it on an 80 by 80 coordinate grid spanning 28 to 64 mm in bill length and 165 to 240 mm in flipper length. Replace the code in the working chunk to compute the 80 by 80 density matrix D and print a one-row DataFrame reporting D's shape, Scott's bandwidth factor (4 decimals), maximum grid density (5 decimals), and the Riemann probability integral sum(D) * dx * dy (4 decimals). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Fit a two-dimensional kernel density estimate to the bill and flipper lengths of the 342 penguins. Evaluate it on an 80 by 80 grid, from 28 to 64 mm of bill length and 165 to 240 mm of flipper length, and save it as D. Show its shape, maximum, and total probability. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -858,11 +833,11 @@ pd.DataFrame({
 
 ###
 
-Flattening `BX` and `FY` into a `2` by `6,400` coordinate matrix evaluates the smooth density at all `6,400` grid nodes in one vectorized call before reshaping back to `(80, 80)`. Multiplying the summed heights by grid-cell area (`0.4326` $\text{mm}^2$) yields `0.9985`, confirming that our bounding box captures virtually `100%` of the probability volume.
+A kernel density estimate places a small smooth bump on each penguin and adds the bumps into one surface. Summed over the grid, the surface comes to 0.9985, so the grid holds nearly all of the probability.
 
 ### Exercise 7
 
-Test what happens when an analyst summarizes a multimodal population by its single pooled mean. Replace the code in the working chunk to evaluate the fitted 2D kernel density at four coordinates—the pooled mean across all `342` penguins and each of the three species means—and print a four-row DataFrame showing each point's coordinates, evaluated `kde_density` (`5` decimals), and the count of observed penguins within $\pm 2$ mm in bill length and $\pm 4$ mm in flipper length. Render.
+Evaluate the density at the overall mean of the 342 penguins and at each species' mean. Show each point's density and the number of penguins within 2 mm of bill length and 4 mm of flipper length. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -870,7 +845,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: kernel-density-contours-on-penguin-morphology-7
 #| echo: false
 learnr2::question(
-  "Test what happens when an analyst summarizes a multimodal population by its single pooled mean. Replace the code in the working chunk to evaluate the fitted 2D kernel density at four coordinates—the pooled mean across all 342 penguins and each of the three species means—and print a four-row DataFrame showing each point's coordinates, evaluated kde_density (5 decimals), and the count of observed penguins within +-2 mm in bill length and +-4 mm in flipper length. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Evaluate the density at the overall mean of the 342 penguins and at each species' mean. Show each point's density and the number of penguins within 2 mm of bill length and 4 mm of flipper length. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -905,11 +880,11 @@ pd.DataFrame([
 
 ###
 
-The pooled mean `(43.92 mm, 200.92 mm)` lands in a sparse saddle between the three species clusters: its kernel density (`0.00116`) is less than half of the Adelie (`0.00276`) and Gentoo (`0.00248`) peaks, and only `8` penguins sit nearby compared with `37` near the Adelie mean and `33` near the Gentoo mean!
+The overall mean falls in a gap between the species, with only 8 penguins nearby. An average of a population made of distinct groups can describe almost no real member of it.
 
 ### Exercise 8
 
-Raw 2D density units ($\text{mm}^{-2}$, such as `0.00155`) are tiny and unintuitive on plot labels, whereas quantiles of density evaluated at the `342` observed penguins map directly to the share of birds enclosed inside each contour ring. Replace the code in the working chunk to evaluate the fitted 2D density estimator at all `342` observed `(bill, flipper)` pairs, compute the `10`th, `25`th, `50`th, `75`th, and `90`th percentiles of those `342` density values, and print a five-row DataFrame showing each percentile, the percentage of observed penguins enclosed (`90%` down to `10%`), and the corresponding `contour_level` (`5` decimals). Render.
+Evaluate the density at each of the 342 penguins, and find the 10th, 25th, 50th, 75th, and 90th percentiles of those values. Show each percentile, the share of penguins it encloses, and the matching contour level. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -917,7 +892,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: kernel-density-contours-on-penguin-morphology-8
 #| echo: false
 learnr2::question(
-  "Raw 2D density units (mm^-2, such as 0.00155) are tiny and unintuitive on plot labels, whereas quantiles of density evaluated at the 342 observed penguins map directly to the share of birds enclosed inside each contour ring. Replace the code in the working chunk to evaluate the fitted 2D density estimator at all 342 observed (bill, flipper) pairs, compute the 10th, 25th, 50th, 75th, and 90th percentiles of those 342 density values, and print a five-row DataFrame showing each percentile, the percentage of observed penguins enclosed (90% down to 10%), and the corresponding contour_level (5 decimals). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Evaluate the density at each of the 342 penguins, and find the 10th, 25th, 50th, 75th, and 90th percentiles of those values. Show each percentile, the share of penguins it encloses, and the matching contour level. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -947,11 +922,11 @@ pd.DataFrame({
 
 ###
 
-Exactly `90%` of the `342` observed penguins sit at density `0.00071` or higher, and `50%` sit inside the `0.00155` contour. Mapping raw density thresholds to enclosed percentages turns abstract probability densities into intuitive highest-density regions (`25%`, `50%`, `75%`, `90%`).
+A contour at the 10th percentile of the penguins' densities encloses 90% of them, and one at the 50th percentile encloses half. Labeling contours by the share they enclose is easier to read than raw density values.
 
 ### Exercise 9
 
-Replace the code in the working chunk to draw a rough scatter-and-contour plot of `bill_length_mm` (horizontal) against `flipper_length_mm` (vertical) for the `342` penguins colored by `species`, overlaying inline-labeled black 2D kernel density contours at `0.0005`, `0.0010`, `0.0015`, `0.0020`, and `0.0025` across the `80` by `80` grid. Render.
+Make a rough plot of `bill_length_mm` against `flipper_length_mm`, colored by `species`, with labeled black density contours on top. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -959,7 +934,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: kernel-density-contours-on-penguin-morphology-9
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough scatter-and-contour plot of bill_length_mm (horizontal) against flipper_length_mm (vertical) for the 342 penguins colored by species, overlaying inline-labeled black 2D kernel density contours at 0.0005, 0.0010, 0.0015, 0.0020, and 0.0025 across the 80 by 80 grid. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Make a rough plot of bill_length_mm against flipper_length_mm, colored by species, with labeled black density contours on top. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -997,11 +972,11 @@ plt.show()
 
 ###
 
-The contour rings reveal two tall peaks (`0.0025`) centered on Adelie and Gentoo alongside a lower horizontal ridge (`0.0010`) extending over the smaller Chinstrap sample (`n = 68`), while also showing why four-decimal labels like `0.0015` clutter the graphic.
+The contours show two tall peaks over Adelie and Gentoo and a lower ridge over the smaller Chinstrap group. Labels with four decimal places, such as 0.0015, clutter the plot.
 
 ### Exercise 10
 
-Improve that scatter-and-contour graphic in the working chunk into a finished publication figure: shade light blue filled density contours beneath black enclosure contours at the `10`th, `25`th, `50`th, and `75`th observed density percentiles labeled inline as `"90%"`, `"75%"`, `"50%"`, and `"25%"`, include sample sizes in the species legend, mark the pooled sample mean `(43.9, 200.9 mm)` with a prominent red `"X"`, and add a Title-Case title, a takeaway subtitle, axis labels with millimeter units, a `Source:` caption noting `n = 342` of `344`, subtle grid lines, and hidden top and right spines. Render.
+Finish the plot. Shade the density beneath the contours, draw the contours that enclose 90%, 75%, 50%, and 25% of the penguins, label each by that share, and mark the overall mean. Add a title, a takeaway subtitle, axis labels, a caption, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -1009,7 +984,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: kernel-density-contours-on-penguin-morphology-10
 #| echo: false
 learnr2::question(
-  "Improve that scatter-and-contour graphic in the working chunk into a finished publication figure: shade light blue filled density contours beneath black enclosure contours at the 10th, 25th, 50th, and 75th observed density percentiles labeled inline as \"90%\", \"75%\", \"50%\", and \"25%\", include sample sizes in the species legend, mark the pooled sample mean (43.9, 200.9 mm) with a prominent red \"X\", and add a Title-Case title, a takeaway subtitle, axis labels with millimeter units, a Source: caption noting n = 342 of 344, subtle grid lines, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the plot. Shade the density beneath the contours, draw the contours that enclose 90%, 75%, 50%, and 25% of the penguins, label each by that share, and mark the overall mean. Add a title, a takeaway subtitle, axis labels, a caption, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1082,17 +1057,17 @@ plt.show()
 
 ###
 
-Percentage-labeled highest-density contours (`25%`, `50%`, `75%`, `90%`) split into separate `25%` and `50%` islands around Adelie and Gentoo while extending a `75%` lobe across Chinstrap, making immediately visible why the pooled mean `(43.9, 200.9 mm)` represents almost no real penguin.
+The 25% and 50% contours form separate islands around Adelie and Gentoo. The overall mean, marked by the red X, sits outside them, where almost no penguin lives.
 
 ### Exercise 11
 
-Look at your finished penguin density contour graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
 #| label: kernel-density-contours-on-penguin-morphology-11
 #| echo: false
 learnr2::question(
-  "Look at your finished penguin density contour graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -1103,7 +1078,7 @@ learnr2::question(
 
 ###
 
-This scatter and contour plot displays bill length and flipper length in millimeters for `342` Adelie, Chinstrap, and Gentoo penguins overlaid with 2D kernel density contours enclosing `25%`, `50%`, `75%`, and `90%` of the birds. Separate high-density `25%` and `50%` cores center on the lower-left Adelie cluster and upper-right Gentoo cluster with a `75%` lobe reaching Chinstrap, while the red `X` for the pooled mean at `43.9` and `200.9` mm sits in the sparse gap between all three species.
+The plot shows bill length against flipper length for 342 penguins of three species, with contours that enclose 25%, 50%, 75%, and 90% of the birds. The densest areas sit over the Adelie and Gentoo clusters, and the red X for the overall mean sits in the gap between the species.
 
 ###
 
@@ -1111,9 +1086,9 @@ High-level statistical plotting libraries such as **[Seaborn](https://seaborn.py
 
 ## Summary
 
-This tutorial covered [Density and Contour Plots](https://jakevdp.github.io/PythonDataScienceHandbook/04.04-density-and-contour-plots.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **NumPy** constructs two-dimensional coordinate matrices, how **Matplotlib** renders three-dimensional surfaces as contour lines, filled contour bands, and raster images, and how **SciPy** fits two-dimensional Gaussian kernel density surfaces to biological measurements in **pandas**.
+This tutorial covered [Density and Contour Plots](https://jakevdp.github.io/PythonDataScienceHandbook/04.04-density-and-contour-plots.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned to draw a surface as contour lines, filled contours, and an image, and to draw density contours over real measurements.
 
-For further reading, consult the [Matplotlib Contour and Image Plotting Reference](https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.contour.html) for level formatting, colormaps, and raster extent options, and the [SciPy `gaussian_kde()` Documentation](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.gaussian_kde.html) for bandwidth selection on multivariate data.
+For more, see the [Matplotlib Contour and Image Plotting Reference](https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.contour.html) and the [SciPy `gaussian_kde()` Documentation](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.gaussian_kde.html).
 
 Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
 

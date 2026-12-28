@@ -46,7 +46,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [In Depth: Naive Bayes Classification](https://jakevdp.github.io/PythonDataScienceHandbook/05.05-naive-bayes.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[Scikit-Learn](https://scikit-learn.org/stable/)** fits generative Gaussian and multinomial naive Bayes classifiers alongside **[NumPy](https://numpy.org/doc/stable/)** and **[pandas](https://pandas.pydata.org/docs/)**, how posterior probabilities quantify boundary uncertainty, and how **[Matplotlib](https://matplotlib.org/stable/)** and **[Seaborn](https://seaborn.pydata.org/)** visualize quadratic decision contours and text-classification confusion matrices. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+This tutorial covers [In Depth: Naive Bayes Classification](https://jakevdp.github.io/PythonDataScienceHandbook/05.05-naive-bayes.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will fit two naive Bayes classifiers with **[Scikit-Learn](https://scikit-learn.org/stable/)**, one for simulated points and one for newsgroup posts, using **[NumPy](https://numpy.org/doc/stable/)**, **[pandas](https://pandas.pydata.org/docs/)**, **[Matplotlib](https://matplotlib.org/stable/)**, and **[Seaborn](https://seaborn.pydata.org/)**. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -84,11 +84,11 @@ work_files
 
 ###
 
-Naive Bayes models are a group of extremely fast and simple classification algorithms that are often suitable for very high-dimensional datasets. Keeping `work_files` out of Git prevents rendered HTML assets from cluttering your commit history while you build `work.qmd`.
+Naive Bayes models are a group of extremely fast and simple classification algorithms that are often suitable for very high-dimensional datasets.
 
 ### Exercise 2
 
-Add a Python code chunk to `work.qmd` that imports `numpy as np`, `pandas as pd`, `matplotlib.pyplot as plt`, `seaborn as sns`, and **Scikit-Learn**'s synthetic blob generator, Gaussian and multinomial naive Bayes estimators, TF-IDF vectorizer and English stop-word set, pipeline helper, and confusion matrix metric. Add `execute: echo: false` to the YAML header so code stays hidden in `work.html`. Render.
+Add a Python code chunk to `work.qmd` that imports `numpy as np`, `pandas as pd`, `matplotlib.pyplot as plt`, `seaborn as sns`, and the **Scikit-Learn** tools for simulated blobs, naive Bayes, TF-IDF, pipelines, and confusion matrices. Add `execute: echo: false` to the YAML header. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -96,7 +96,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: introduction-2
 #| echo: false
 learnr2::question(
-  "Add a Python code chunk to work.qmd that imports numpy as np, pandas as pd, matplotlib.pyplot as plt, seaborn as sns, and Scikit-Learn's synthetic blob generator, Gaussian and multinomial naive Bayes estimators, TF-IDF vectorizer and English stop-word set, pipeline helper, and confusion matrix metric. Add execute: echo: false to the YAML header so code stays hidden in work.html. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a Python code chunk to work.qmd that imports numpy as np, pandas as pd, matplotlib.pyplot as plt, seaborn as sns, and the Scikit-Learn tools for simulated blobs, naive Bayes, TF-IDF, pipelines, and confusion matrices. Add execute: echo: false to the YAML header. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -118,7 +118,7 @@ from sklearn.metrics import confusion_matrix
 
 ###
 
-Centralizing **NumPy**, **pandas**, **Matplotlib**, **Seaborn**, and **Scikit-Learn** imports in one setup chunk makes every modeling and visualization tool ready for the rest of `work.qmd`.
+**Scikit-Learn** supplies both models this tutorial fits: Gaussian naive Bayes for continuous measurements and multinomial naive Bayes for word counts. **Seaborn** draws the heatmap at the end.
 
 ### Exercise 3
 
@@ -145,15 +145,15 @@ data  work.html  work.qmd  work_files
 
 ###
 
-Storing external files inside `data/` keeps raw text extracts separate from your Quarto source file.
+The `data/` directory will hold an offline extract of 1,600 posts from four Usenet newsgroups, which the second section classifies.
 
 ## Generative classification with Gaussian naive Bayes
 
-Bayesian classifiers apply Bayes's rule by fitting a class-conditional distribution $P(\text{features} \mid L)$ and a prior $P(L)$ for every label $L$. Such a model is called a *generative model* because it specifies the hypothetical random process that generates the data. This section fits a two-dimensional Gaussian naive Bayes classifier, verifies its learned parameters against sample moments, inspects posterior uncertainty, and plots its curved decision boundary.
+A Bayesian classifier fits a distribution of the features within each label, plus a prior for each label, and combines them with Bayes's rule. Such a model is called a *generative model* because it specifies the hypothetical random process that generates the data.
 
 ### Exercise 1
 
-Add a new Python code chunk to `work.qmd` that simulates `100` two-dimensional points across `2` Gaussian centers (`random_state=2`, cluster standard deviation `1.5`) and prints a two-row DataFrame summarizing each class's point count, feature means, and population standard deviations (`ddof=0`) rounded to `3` decimal places. Render.
+Add a new Python code chunk that simulates 100 two-dimensional points `X`, with labels `y`, around 2 centers, using `random_state=2` and a cluster spread of 1.5. Show each class's count, and each feature's mean and population standard deviation. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -161,7 +161,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: generative-classification-with-gaussian-naive-bayes-1
 #| echo: false
 learnr2::question(
-  "Add a new Python code chunk to work.qmd that simulates 100 two-dimensional points across 2 Gaussian centers (random_state=2, cluster standard deviation 1.5) and prints a two-row DataFrame summarizing each class's point count, feature means, and population standard deviations (ddof=0) rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a new Python code chunk that simulates 100 two-dimensional points X, with labels y, around 2 centers, using random_state=2 and a cluster spread of 1.5. Show each class's count, and each feature's mean and population standard deviation. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -188,11 +188,11 @@ X, y = make_blobs(100, 2, centers=2, random_state=2, cluster_std=1.5)
 
 ###
 
-Each cluster contains `50` points, with Class `0` centered at `(-1.649, -9.369)` and Class `1` centered higher and further right at `(1.293, -1.241)`. Even though both clusters were drawn with nominal spread `1.5`, finite-sample randomness gave Class `1` a noticeably wider horizontal spread (`1.825` vs. `1.436`).
+Class 1 sits higher and to the right of Class 0. Both clusters were drawn with a spread of 1.5, but by chance Class 1 spreads wider horizontally, 1.825 against 1.436.
 
 ### Exercise 2
 
-The simplest Gaussian model is to assume that the data is described by a Gaussian distribution with no covariance between dimensions. Replace the code in that working chunk to fit **Scikit-Learn**'s Gaussian naive Bayes classifier on `(X, y)` and display a two-row DataFrame with each class's learned prior probability, learned feature means, and learned feature standard deviations rounded to `3` decimal places. Render.
+Replace the code so that it fits a Gaussian naive Bayes classifier to `X` and `y`. Show each class's learned prior, and the learned mean and standard deviation of each feature. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -200,7 +200,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: generative-classification-with-gaussian-naive-bayes-2
 #| echo: false
 learnr2::question(
-  "Replace the code in that working chunk to fit Scikit-Learn's Gaussian naive Bayes classifier on (X, y) and display a two-row DataFrame with each class's learned prior probability, learned feature means, and learned feature standard deviations rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it fits a Gaussian naive Bayes classifier to X and y. Show each class's learned prior, and the learned mean and standard deviation of each feature. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -225,11 +225,11 @@ pd.DataFrame({
 
 ###
 
-Every learned mean and standard deviation matches the within-class sample statistics from Exercise 1 to `3` decimal places, with equal class priors of `0.5`. Fitting Gaussian naive Bayes requires only a single pass to compute per-class means and variances rather than iterative gradient optimization.
+The simplest Gaussian model is to assume that the data is described by a Gaussian distribution with no covariance between dimensions. Each learned mean and standard deviation matches the class's own sample statistics from Exercise 1, and each prior is 0.5.
 
 ### Exercise 3
 
-Replace the code in the working chunk to print overall training accuracy on `(X, y)` and display the `5` training observations whose posterior Class `1` probability sits closest to `0.50`, showing coordinates, true class, predicted class, and both posterior probabilities rounded to `3` decimal places. Render.
+Replace the code so that it prints the training accuracy and shows the 5 training points whose probability of Class 1 is closest to 0.5, with their true and predicted classes. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -237,7 +237,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: generative-classification-with-gaussian-naive-bayes-3
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to print overall training accuracy on (X, y) and display the 5 training observations whose posterior Class 1 probability sits closest to 0.50, showing coordinates, true class, predicted class, and both posterior probabilities rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it prints the training accuracy and shows the 5 training points whose probability of Class 1 is closest to 0.5, with their true and predicted classes. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -270,17 +270,17 @@ print("Training accuracy:", round(float(gnb.score(X, y)), 3))
 
 ###
 
-All `100` training points are classified accurately (`1.0`), yet point `(-1.33, -4.42)` in the gap between clusters carries an `0.184` posterior chance of belonging to Class `0` (`0.816` for Class `1`), while the fifth-closest point `(0.29, -3.18)` already reaches `0.999` confidence.
+Training accuracy is 1.0, yet the most uncertain training point has only a 0.816 probability of Class 1. A posterior probability shows how sure the model is, which the predicted label hides.
 
 ### Exercise 4
 
-In your own words, explain how Gaussian naive Bayes models each class during training and what its "naive" assumption leaves out.
+In your own words, how does Gaussian naive Bayes describe each class?
 
 ```{r}
 #| label: generative-classification-with-gaussian-naive-bayes-4
 #| echo: false
 learnr2::question(
-  "In your own words, explain how Gaussian naive Bayes models each class during training and what its \"naive\" assumption leaves out.",
+  "In your own words, how does Gaussian naive Bayes describe each class?",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -291,15 +291,15 @@ learnr2::question(
 
 ###
 
-Gaussian naive Bayes models each class by computing the sample mean and variance of every feature within that label, defining an axis-aligned normal distribution per class. Its "naive" assumption treats features as conditionally independent within each class, leaving out any covariance or diagonal tilt between features.
+It describes each class with a prior and with the mean and standard deviation of every feature in that class. It assumes no covariance between the features.
 
 ###
 
-Dropping off-diagonal covariances reduces parameter count per class from quadratic $O(d^2)$ to linear $O(d)$ in the number of features $d$, preventing singular covariance matrices in high dimensions.
+Without covariances, each class needs only a mean and a variance for each feature, not a number for every pair of features. That keeps the model small even when there are many features.
 
 ### Exercise 5
 
-Probe the entire plane around the two clusters by generating `2,000` uniform random points over `[-6, 8]` horizontally and `[-14, 4]` vertically using a reproducible generator (`seed 0`). Replace the code in the working chunk to compute hard class predictions and posterior probabilities for all `2,000` points and display a one-row DataFrame with predicted counts per class alongside the count and percentage of points whose Class `1` probability falls strictly between `0.10` and `0.90`. Render.
+Replace the code so that it scatters 2,000 random points evenly over -6 to 8 horizontally and -14 to 4 vertically, with seed 0. Count each predicted class, and the points whose Class 1 probability is between 0.1 and 0.9. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -307,7 +307,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: generative-classification-with-gaussian-naive-bayes-5
 #| echo: false
 learnr2::question(
-  "Probe the entire plane around the two clusters by generating 2,000 uniform random points over [-6, 8] horizontally and [-14, 4] vertically using a reproducible generator (seed 0). Replace the code in the working chunk to compute hard class predictions and posterior probabilities for all 2,000 points and display a one-row DataFrame with predicted counts per class alongside the count and percentage of points whose Class 1 probability falls strictly between 0.10 and 0.90. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it scatters 2,000 random points evenly over -6 to 8 horizontally and -14 to 4 vertically, with seed 0. Count each predicted class, and the points whose Class 1 probability is between 0.1 and 0.9. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -335,11 +335,11 @@ pd.DataFrame({
 
 ###
 
-Out of `2,000` uniform probe points (`885` assigned to Class `0` and `1,115` to Class `1`), only `131` points (`6.6%`) fall inside the `0.10` to `0.90` transition band because Gaussian tails decay exponentially with squared distance from each cluster center.
+Only 131 of the 2,000 points fall in that band. Gaussian probabilities fall off fast with distance from a cluster's center, so the zone where the model is unsure is narrow.
 
 ### Exercise 6
 
-Inspect where that transition band sits by replacing the code in the working chunk to display the `5` probe points from `Xnew` whose Class `1` probability is closest to `0.50`, showing rounded coordinates, hard predicted class, and both posterior probabilities rounded to `3` decimal places. Render.
+Replace the code so that it shows the 5 of those 2,000 points whose Class 1 probability is closest to 0.5, with their predicted class. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -347,7 +347,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: generative-classification-with-gaussian-naive-bayes-6
 #| echo: false
 learnr2::question(
-  "Inspect where that transition band sits by replacing the code in the working chunk to display the 5 probe points from Xnew whose Class 1 probability is closest to 0.50, showing rounded coordinates, hard predicted class, and both posterior probabilities rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it shows the 5 of those 2,000 points whose Class 1 probability is closest to 0.5, with their predicted class. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -381,11 +381,11 @@ yprob = gnb.predict_proba(Xnew)
 
 ###
 
-Hard labels flip abruptly between `(-0.32, -5.15)` (`0.501` for Class `1`, predicted `1`) and `(4.74, -7.46)` (`0.497` for Class `1`, predicted `0`) even though both points are virtual coin tosses. Also notice that as `x1` moves right from `-5.14` to `6.16`, the `50/50` vertical coordinate drops from `-4.19` down to `-8.31`.
+Points with Class 1 probabilities of 0.501 and 0.497 get opposite labels, though both are coin tosses. Notice too that these 50-50 points sit lower on the right of the plane than on the left.
 
 ### Exercise 7
 
-Quantify that curvature across the feature plane. Replace the code in the working chunk to evaluate posterior Class `1` probabilities over a `200` by `200` coordinate grid spanning `[-6, 8]` in `x1` and `[-14, 4]` in `x2`, and print a four-row DataFrame locating the `x2` coordinate closest to `P(class 1) = 0.50` at horizontal positions near `-5.0`, `0.0`, `5.0`, and `7.0`. Render.
+Replace the code so that it computes the Class 1 probability on a 200 by 200 grid over the same area. At horizontal positions near -5, 0, 5, and 7, find the vertical position where that probability is closest to 0.5. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -393,7 +393,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: generative-classification-with-gaussian-naive-bayes-7
 #| echo: false
 learnr2::question(
-  "Quantify that curvature across the feature plane. Replace the code in the working chunk to evaluate posterior Class 1 probabilities over a 200 by 200 coordinate grid spanning [-6, 8] in x1 and [-14, 4] in x2, and print a four-row DataFrame locating the x2 coordinate closest to P(class 1) = 0.50 at horizontal positions near -5.0, 0.0, 5.0, and 7.0. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it computes the Class 1 probability on a 200 by 200 grid over the same area. At horizontal positions near -5, 0, 5, and 7, find the vertical position where that probability is closest to 0.5. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -424,11 +424,11 @@ pd.DataFrame(rows)
 
 ###
 
-We see a slightly curved boundary in the classifications—in general, the boundary produced by a Gaussian naive Bayes model will be quadratic. Between `-5.02` and `-0.02` the boundary drops only `1.00` unit (from `-4.23` to `-5.23`), whereas over the next `7.04` units rightward it plunges `3.70` units to `-8.93` because Class `1`'s wider horizontal variance (`3.332` vs. `2.061`) dominates far out in the right tail.
+We see a slightly curved boundary in the classifications—in general, the boundary produced by a Gaussian naive Bayes model will be quadratic. Here it falls 1 unit from left to center, then 3.70 units from center to right, because Class 1 has the wider horizontal spread.
 
 ### Exercise 8
 
-Replace the code in the working chunk to draw a rough contour and scatter plot of the `100` training points overlaid on filled posterior Class `1` probability contours across the `200` by `200` grid. Render.
+Replace the code so that it plots the 100 training points, colored by class, over filled contours of the Class 1 probability on that grid. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -436,7 +436,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: generative-classification-with-gaussian-naive-bayes-8
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough contour and scatter plot of the 100 training points overlaid on filled posterior Class 1 probability contours across the 200 by 200 grid. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code so that it plots the 100 training points, colored by class, over filled contours of the Class 1 probability on that grid. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -467,11 +467,11 @@ plt.show()
 
 ###
 
-Shading the background grid makes both the quadratic curve of the transition zone and its narrow width between the two clusters immediately visible.
+The shading shows the curved band where the probability passes from 0 to 1. The band is narrow between the two clusters.
 
 ### Exercise 9
 
-Polish the graphic in that working chunk for publication: plot labeled contour lines for posterior Class `1` probabilities `0.10`, `0.50` (as a bold solid decision boundary), and `0.90`, separate legend entries for `Class 0 (n = 50)` and `Class 1 (n = 50)`, a Title-Case title, a takeaway subtitle explaining why the `P = 0.50` curve bends downward, human-readable axis labels with units, a `Source:` caption naming the simulation setup (`n = 100, random_state = 2`), a light grid, and hidden top and right spines. Render.
+Improve the plot. Draw labeled contour lines at Class 1 probabilities of 0.1, 0.5, and 0.9, with 0.5 in bold, and add a legend for the classes. Add a title, a subtitle stating the takeaway, axis labels, a caption naming the source, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -479,7 +479,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: generative-classification-with-gaussian-naive-bayes-9
 #| echo: false
 learnr2::question(
-  "Polish the graphic in that working chunk for publication: plot labeled contour lines for posterior Class 1 probabilities 0.10, 0.50 (as a bold solid decision boundary), and 0.90, separate legend entries for Class 0 (n = 50) and Class 1 (n = 50), a Title-Case title, a takeaway subtitle explaining why the P = 0.50 curve bends downward, human-readable axis labels with units, a Source: caption naming the simulation setup (n = 100, random_state = 2), a light grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Improve the plot. Draw labeled contour lines at Class 1 probabilities of 0.1, 0.5, and 0.9, with 0.5 in bold, and add a legend for the classes. Add a title, a subtitle stating the takeaway, axis labels, a caption naming the source, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -526,17 +526,17 @@ plt.show()
 
 ###
 
-Equating two Gaussian log-densities produces squared coordinate terms that cancel only when both classes share identical variances. Whenever class variances differ, Gaussian naive Bayes yields a quadratic decision surface closely related to quadratic discriminant analysis without off-diagonal cross-terms.
+The boundary between two Gaussian classes is a straight line only when both classes have the same variances. Here the variances differ, so the 0.5 line curves.
 
 ### Exercise 10
 
-Look at your finished Gaussian naive Bayes boundary graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
 #| label: generative-classification-with-gaussian-naive-bayes-10
 #| echo: false
 learnr2::question(
-  "Look at your finished Gaussian naive Bayes boundary graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -547,11 +547,11 @@ learnr2::question(
 
 ###
 
-This two-dimensional scatter and contour plot shows `50` lower red Class `0` points and `50` upper blue Class `1` points overlaid on posterior Class `1` probability contours across Feature `1` and Feature `2`. A bold `P = 0.50` decision curve flanked by dashed `P = 0.10` and `P = 0.90` uncertainty contours separates all `100` points cleanly while bending downward on the right around the narrower Class `0` cluster.
+The plot shows 50 red Class 0 points below 50 blue Class 1 points, with contour lines for the probability of Class 1. The bold 0.5 line separates the two classes and bends downward on the right, because Class 1 spreads wider horizontally.
 
 ###
 
-Plotting `0.10` and `0.90` contours alongside the `0.50` boundary turns a binary classifier into a calibrated visual map of where abstention or human review makes sense.
+The 0.1 and 0.9 lines mark the band where the model is unsure. Points in that band are the ones a person might want to check by hand.
 
 ### Exercise 11
 
@@ -585,11 +585,11 @@ naive-bayes $ git log --oneline -3
 
 ###
 
-Recording a clean commit after Topic 1 protects your finished Gaussian boundary graphic before you add a text-classification pipeline below it.
+Gaussian naive Bayes suits features that are continuous measurements, like these two coordinates. Word counts call for a different distribution, the multinomial.
 
 ## Classifying newsgroup text with multinomial naive Bayes
 
-The multinomial distribution describes the probability of observing counts among a number of categories, and thus multinomial naive Bayes is most appropriate for features that represent counts or count rates. This section downloads a four-category extract of the 20 Newsgroups corpus, audits its truncation and vocabulary quirks, fits a TF-IDF multinomial naive Bayes pipeline, and diagnoses semantic overlap in a confusion-matrix heatmap.
+The multinomial distribution describes the probability of observing counts among a number of categories, and thus multinomial naive Bayes is most appropriate for features that represent counts or count rates. This section uses it to sort Usenet posts into four newsgroups by their words.
 
 ### Exercise 1
 
@@ -616,11 +616,11 @@ newsgroups_4cat.csv.gz
 
 ###
 
-**pandas** decompresses `.csv.gz` archives transparently on read, keeping `1,600` Usenet discussion posts compact on disk without requiring network downloads at render time.
+The file holds 1,600 posts from four Usenet newsgroups, compressed with gzip. **pandas** reads a `.csv.gz` file directly, with no need to unzip it first.
 
 ### Exercise 2
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that reads `data/newsgroups_4cat.csv.gz` into `posts` and prints its shape alongside a cross-tabulation of `category` against `split`. Render.
+Start a new Python code chunk at the bottom of `work.qmd`, leaving your plot above it. Read `data/newsgroups_4cat.csv.gz` into `posts`, and show its shape and the number of posts for each `category` and `split`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -628,7 +628,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: classifying-newsgroup-text-with-multinomial-naive-bayes-2
 #| echo: false
 learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that reads data/newsgroups_4cat.csv.gz into posts and prints its shape alongside a cross-tabulation of category against split. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new Python code chunk at the bottom of work.qmd, leaving your plot above it. Read data/newsgroups_4cat.csv.gz into posts, and show its shape and the number of posts for each category and split. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -646,11 +646,11 @@ pd.crosstab(posts["category"], posts["split"])
 
 ###
 
-`posts` holds `1,600` rows and `3` columns (`split`, `category`, and `text`), stratified into `200` `train` and `200` `test` posts in each of `comp.graphics`, `sci.space`, `soc.religion.christian`, and `talk.religion.misc` (`800` training and `800` test posts total).
+Each of the four newsgroups has 200 `train` posts and 200 `test` posts. The model learns from the `train` posts and is judged on the `test` posts, which it never sees while learning.
 
 ### Exercise 3
 
-Audit text length across the four newsgroups before vectorizing. Replace the code in this second working chunk to compute each category's total post count, median character count, maximum character count, number of posts with length equal to `3,000` characters, and percentage of posts at `3,000` characters rounded to `1` decimal place. Render.
+Replace the code so that it shows, for each `category`, the number of posts, the median and maximum post length in characters, and the number and percentage of posts exactly 3,000 characters long. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -658,7 +658,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: classifying-newsgroup-text-with-multinomial-naive-bayes-3
 #| echo: false
 learnr2::question(
-  "Audit text length across the four newsgroups before vectorizing. Replace the code in this second working chunk to compute each category's total post count, median character count, maximum character count, number of posts with length equal to 3,000 characters, and percentage of posts at 3,000 characters rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it shows, for each category, the number of posts, the median and maximum post length in characters, and the number and percentage of posts exactly 3,000 characters long. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -688,11 +688,11 @@ posts = pd.read_csv("data/newsgroups_4cat.csv.gz")
 
 ###
 
-Every category hits the exact ceiling of `3,000` characters because this offline extract caps long Usenet posts at `3,000` characters (`243` of `1,600` posts, or `15.2%` overall). Religious debates run much longer than graphics questions (`1,503.5` vs. `957.5` median characters), so over `20%` of both religion boards are truncated compared with `8.0%` of `comp.graphics`.
+This extract cuts every post at 3,000 characters, so 243 of the 1,600 posts are truncated. Religion posts run longer than graphics posts, so more of them lose their endings.
 
 ### Exercise 4
 
-Split `posts` into `train` (`800` rows) and `test` (`800` rows), build a two-step **Scikit-Learn** pipeline pairing default TF-IDF vectorization with multinomial naive Bayes, fit it on the training text and categories, and display a one-row DataFrame reporting the learned vocabulary size, training accuracy, and test accuracy rounded to `3` decimal places. Render.
+Replace the code so that it fits a pipeline of TF-IDF word features and multinomial naive Bayes to the `train` posts. Show the vocabulary size and the accuracy on the `train` and `test` posts. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -700,7 +700,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: classifying-newsgroup-text-with-multinomial-naive-bayes-4
 #| echo: false
 learnr2::question(
-  "Split posts into train (800 rows) and test (800 rows), build a two-step Scikit-Learn pipeline pairing default TF-IDF vectorization with multinomial naive Bayes, fit it on the training text and categories, and display a one-row DataFrame reporting the learned vocabulary size, training accuracy, and test accuracy rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it fits a pipeline of TF-IDF word features and multinomial naive Bayes to the train posts. Show the vocabulary size and the accuracy on the train and test posts. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -726,11 +726,11 @@ pd.DataFrame({
 
 ###
 
-Across `18,022` unique word tokens extracted from the `800` training posts, multinomial naive Bayes memorizes nearly the entire training set (`0.991`, or `793` of `800`) and reaches `0.83` (`664` of `800`) on unseen test posts—more than triple the `0.25` random-guessing rate across four balanced classes.
+Accuracy is 0.991 on the `train` posts but 0.83 on the `test` posts. Test accuracy is the honest measure, and random guessing among four equal groups would score only 0.25.
 
 ### Exercise 5
 
-Inspect what words carry the largest learned log-probabilities inside the fitted multinomial naive Bayes step. Replace the code in that working chunk to extract the `6` highest-log-probability tokens per category directly from the fitted classifier and display them in a four-row DataFrame. Render.
+Replace the code so that it shows the 6 words with the highest learned log-probability in each category. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -738,7 +738,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: classifying-newsgroup-text-with-multinomial-naive-bayes-5
 #| echo: false
 learnr2::question(
-  "Inspect what words carry the largest learned log-probabilities inside the fitted multinomial naive Bayes step. Replace the code in that working chunk to extract the 6 highest-log-probability tokens per category directly from the fitted classifier and display them in a four-row DataFrame. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it shows the 6 words with the highest learned log-probability in each category. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -766,11 +766,11 @@ pd.DataFrame([
 
 ###
 
-Even with inverse-document-frequency scaling enabled, ubiquitous English function words (`the`, `to`, `of`, and `and`) still accumulate the largest total TF-IDF weight in every single category, crowding out almost every topic word except `graphics` (`#6` in `comp.graphics`) and `space` (`#4` in `sci.space`).
+TF-IDF weights a word by how often it appears in a post, discounted by how many posts contain it. Even so, common words such as `the`, `to`, `of`, and `and` top every category.
 
 ### Exercise 6
 
-Filter out **Scikit-Learn**'s built-in English stop words from that learned vocabulary so you can see the highest-log-probability content tokens per topic. Replace the code in the working chunk to exclude those stop words and print a four-row DataFrame showing each category's top `6` remaining tokens alongside their log-probabilities rounded to `2` decimal places. Render.
+Change the code so that it leaves out common English stop words, and shows each category's top 6 remaining words with their log-probabilities. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -778,7 +778,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: classifying-newsgroup-text-with-multinomial-naive-bayes-6
 #| echo: false
 learnr2::question(
-  "Filter out Scikit-Learn's built-in English stop words from that learned vocabulary so you can see the highest-log-probability content tokens per topic. Replace the code in the working chunk to exclude those stop words and print a four-row DataFrame showing each category's top 6 remaining tokens alongside their log-probabilities rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code so that it leaves out common English stop words, and shows each category's top 6 remaining words with their log-probabilities. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -810,11 +810,11 @@ pd.DataFrame(rows)
 
 ###
 
-Two patterns stand out immediately: first, both religion boards share `god` and `jesus` among their highest-probability words (`-7.45` and `-8.16` vs. `-7.96` and `-8.13`), whereas `graphics`, `file`, `image` and `space`, `nasa`, `moon` cleanly separate the technical boards. Second, raw Usenet email headers and prolific posters leak directly into the model (`edu`, `com`, `henry` in `sci.space`, and `sandvik` and `kent` in `talk.religion.misc`).
+Both religion groups have `god` and `jesus` among their top words, while words like `graphics` and `nasa` set the technical groups apart. Email addresses and the names of frequent posters, such as `edu` and `sandvik`, also leak into the model.
 
 ### Exercise 7
 
-Measure how that shared religious vocabulary affects held-out predictions. Replace the code in the working chunk to evaluate test-set predictions across the `800` test posts and print a four-row DataFrame with each category's true test count, total predicted count, correct diagonal count, recall, and precision rounded to `3` decimal places. Render.
+Replace the code so that it predicts the category of each `test` post. For each category, show the true count, the predicted count, the number correct, the recall, and the precision. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -822,7 +822,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: classifying-newsgroup-text-with-multinomial-naive-bayes-7
 #| echo: false
 learnr2::question(
-  "Measure how that shared religious vocabulary affects held-out predictions. Replace the code in the working chunk to evaluate test-set predictions across the 800 test posts and print a four-row DataFrame with each category's true test count, total predicted count, correct diagonal count, recall, and precision rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it predicts the category of each test post. For each category, show the true count, the predicted count, the number correct, the recall, and the precision. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -856,44 +856,19 @@ pd.DataFrame([
 
 ###
 
-Both `comp.graphics` and `sci.space` achieve `0.855` recall (`171` of `200`) and roughly `0.94` precision (`0.945` and `0.940`). By contrast, `soc.religion.christian` pulls in `286` total predictions (`0.950` recall but only `0.664` precision), leaving `talk.religion.misc` at `0.660` recall (`132` of `200`).
+Recall is the share of a group's posts that the model finds, and precision is the share of its predictions for a group that are right. `soc.religion.christian` draws 286 predictions for its 200 posts, so its precision is only 0.664.
 
 ### Exercise 8
 
-Look at the four-category test performance table on your rendered page. Describe what this table shows.
+Replace the code so that it predicts the category of three new phrases: `"sending a payload to the ISS"`, `"discussing the existence of God"`, and `"determining the screen resolution"`. Show each phrase's top two categories and their probabilities. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
 #| label: classifying-newsgroup-text-with-multinomial-naive-bayes-8
 #| echo: false
 learnr2::question(
-  "Look at the four-category test performance table on your rendered page. Describe what this table shows.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-This table reports true post counts, predicted post counts, correct classifications, recall, and precision across the four Usenet categories on `800` held-out test posts (`200` per category). Both `comp.graphics` and `sci.space` pair `0.855` recall with `0.94` precision, whereas `soc.religion.christian` over-predicts `286` posts (`0.950` recall, `0.664` precision) at the expense of `talk.religion.misc` (`0.660` recall).
-
-###
-
-Longer training posts in `soc.religion.christian` (`1,503.5` median characters) give its word vocabulary slightly stronger smoothed counts on general theological terms, pulling ambiguous religious posts toward that class.
-
-### Exercise 9
-
-Because the vectorizer and classifier live inside one pipeline, you can score raw one-line strings directly without manual preprocessing. Replace the code in the working chunk to classify `"sending a payload to the ISS"`, `"discussing the existence of God"`, and `"determining the screen resolution"`, printing a three-row DataFrame with each prompt, its predicted category, its top posterior probability, and its runner-up category and probability rounded to `3` decimal places. Render.
-
-In the R Terminal, run `show_file("work.qmd")`. CP/CR.
-
-```{r}
-#| label: classifying-newsgroup-text-with-multinomial-naive-bayes-9
-#| echo: false
-learnr2::question(
-  "Because the vectorizer and classifier live inside one pipeline, you can score raw one-line strings directly without manual preprocessing. Replace the code in the working chunk to classify \"sending a payload to the ISS\", \"discussing the existence of God\", and \"determining the screen resolution\", printing a three-row DataFrame with each prompt, its predicted category, its top posterior probability, and its runner-up category and probability rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it predicts the category of three new phrases: \"sending a payload to the ISS\", \"discussing the existence of God\", and \"determining the screen resolution\". Show each phrase's top two categories and their probabilities. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -902,7 +877,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: classifying-newsgroup-text-with-multinomial-naive-bayes-9-answer
+#| label: classifying-newsgroup-text-with-multinomial-naive-bayes-8-answer
 #| echo: true
 posts = pd.read_csv("data/newsgroups_4cat.csv.gz")
 train_df = posts[posts["split"] == "train"]
@@ -931,19 +906,19 @@ pd.DataFrame(rows)
 
 ###
 
-Even a very naive algorithm, when used carefully and trained on a large set of high-dimensional data, can be surprisingly effective. All three five-word phrases land in sensible categories (`sci.space` at `0.317`, `soc.religion.christian` at `0.443`, and `comp.graphics` at `0.400`), and `"discussing the existence of God"` splits almost all of its probability between `soc.religion.christian` (`0.443`) and `talk.religion.misc` (`0.296`).
+Even a very naive algorithm, when used carefully and trained on a large set of high-dimensional data, can be surprisingly effective. All three phrases land in sensible groups, and the God phrase splits its probability between the two religion groups, 0.443 to 0.296.
 
-### Exercise 10
+### Exercise 9
 
-Replace the code in the working chunk to draw a rough annotated `4` by `4` **Seaborn** confusion-matrix heatmap of `mat` on the `800` test posts, placing predicted categories on the horizontal axis and true categories on the vertical axis. Render.
+Replace the code so that it draws a heatmap of the confusion matrix for the `test` posts, with a count in each cell, predicted categories across, and true categories down. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: classifying-newsgroup-text-with-multinomial-naive-bayes-10
+#| label: classifying-newsgroup-text-with-multinomial-naive-bayes-9
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough annotated 4 by 4 Seaborn confusion-matrix heatmap of mat on the 800 test posts, placing predicted categories on the horizontal axis and true categories on the vertical axis. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code so that it draws a heatmap of the confusion matrix for the test posts, with a count in each cell, predicted categories across, and true categories down. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -954,7 +929,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: classifying-newsgroup-text-with-multinomial-naive-bayes-10-answer
+#| label: classifying-newsgroup-text-with-multinomial-naive-bayes-9-answer
 #| echo: true
 #| fig-alt: "Rough 4 by 4 annotated blue confusion-matrix heatmap of multinomial naive Bayes predictions on 800 Usenet test posts, showing strong diagonal counts of 171, 171, 190, and 132 alongside a prominent off-diagonal count of 62 true talk.religion.misc posts predicted as soc.religion.christian."
 posts = pd.read_csv("data/newsgroups_4cat.csv.gz")
@@ -974,19 +949,19 @@ plt.show()
 
 ###
 
-Evidently, even this very simple classifier can successfully separate space discussions from computer discussions, but it gets confused between discussions about religion and discussions about Christianity. Almost half of all `136` test errors sit in a single off-diagonal cell (`62` true `talk.religion.misc` posts predicted as `soc.religion.christian`).
+Evidently, even this very simple classifier can successfully separate space discussions from computer discussions, but it gets confused between discussions about religion and discussions about Christianity. Of the 136 test errors, 62 are `talk.religion.misc` posts predicted as `soc.religion.christian`.
 
-### Exercise 11
+### Exercise 10
 
-Polish the `4` by `4` confusion-matrix heatmap in that working chunk for publication: format readable wrapped category tick labels with horizontal y-axis labels (`rotation=0`), add crisp white cell borders, a Title-Case title, a takeaway subtitle stating the `83.0%` (`664` of `800`) test accuracy and the `62`-post religion confusion, human-readable axis labels noting `200` test posts per row, a `Source:` caption naming `newsgroups_4cat.csv.gz` (`n = 800` test posts, capped at `3,000` chars), a subtle background grid, and hidden top and right spines. Render.
+Improve the plot. Wrap the long category labels, keep the vertical labels horizontal, and add white lines between the cells. Add a title, a subtitle stating the takeaway, axis labels, a caption naming the source, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: classifying-newsgroup-text-with-multinomial-naive-bayes-11
+#| label: classifying-newsgroup-text-with-multinomial-naive-bayes-10
 #| echo: false
 learnr2::question(
-  "Polish the 4 by 4 confusion-matrix heatmap in that working chunk for publication: format readable wrapped category tick labels with horizontal y-axis labels (rotation=0), add crisp white cell borders, a Title-Case title, a takeaway subtitle stating the 83.0% (664 of 800) test accuracy and the 62-post religion confusion, human-readable axis labels noting 200 test posts per row, a Source: caption naming newsgroups_4cat.csv.gz (n = 800 test posts, capped at 3,000 chars), a subtle background grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Improve the plot. Wrap the long category labels, keep the vertical labels horizontal, and add white lines between the cells. Add a title, a subtitle stating the takeaway, axis labels, a caption naming the source, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -997,7 +972,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: classifying-newsgroup-text-with-multinomial-naive-bayes-11-answer
+#| label: classifying-newsgroup-text-with-multinomial-naive-bayes-10-answer
 #| echo: true
 #| fig-alt: "Finished 4 by 4 confusion-matrix heatmap of multinomial naive Bayes predictions across 800 Usenet test posts, showing 664 correct diagonal classifications (83.0% accuracy: 171 comp.graphics, 171 sci.space, 190 soc.religion.christian, 132 talk.religion.misc) and highlighting 62 true talk.religion.misc posts misclassified as soc.religion.christian."
 posts = pd.read_csv("data/newsgroups_4cat.csv.gz")
@@ -1038,17 +1013,17 @@ plt.show()
 
 ###
 
-Cross-mistakes between `comp.graphics` and `sci.space` total just `10` posts (`5` in each direction out of `400`), whereas `62` of the `136` total errors (`45.6%`) come from `talk.religion.misc` discussions classified as `soc.religion.christian`.
+Only 10 posts are mixed up between `comp.graphics` and `sci.space`, against 62 from one religion group to the other. Groups with distinct words are easy to tell apart, and groups that share words are not.
 
-### Exercise 12
+### Exercise 11
 
-Look at your finished confusion-matrix heatmap in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
-#| label: classifying-newsgroup-text-with-multinomial-naive-bayes-12
+#| label: classifying-newsgroup-text-with-multinomial-naive-bayes-11
 #| echo: false
 learnr2::question(
-  "Look at your finished confusion-matrix heatmap in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -1059,23 +1034,23 @@ learnr2::question(
 
 ###
 
-This `4` by `4` confusion-matrix heatmap compares true Usenet newsgroup categories (`200` test posts per row) on the vertical axis against multinomial naive Bayes predictions on the horizontal axis across `800` held-out posts. Dark diagonal cells total `664` accurate predictions (`83.0%`), led by `171` each in `comp.graphics` and `sci.space` and `190` in `soc.religion.christian`, while the largest off-diagonal cell shows `62` true `talk.religion.misc` posts misclassified as `soc.religion.christian`.
+The heatmap compares the true newsgroup of each of the 800 test posts with the model's prediction. The diagonal holds the 664 correct predictions, 83.0%, and the largest error is 62 `talk.religion.misc` posts predicted as `soc.religion.christian`.
 
 ###
 
-When a fast naive Bayes baseline reveals asymmetric overlap between two neighboring classes, discriminative linear models such as logistic regression or linear support vector machines can directly reweight shared words like `god` and `jesus` along that boundary.
+Naive Bayes is a fast first model. When it confuses two groups, a more flexible model such as logistic regression or a support vector machine can weigh shared words like `god` differently.
 
 ## Summary
 
-This tutorial covered [In Depth: Naive Bayes Classification](https://jakevdp.github.io/PythonDataScienceHandbook/05.05-naive-bayes.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **Scikit-Learn** fits generative Gaussian and multinomial naive Bayes classifiers alongside **NumPy** and **pandas**, how posterior probabilities quantify boundary uncertainty, and how **Matplotlib** and **Seaborn** visualize quadratic decision contours and text-classification confusion matrices.
+This tutorial covered [In Depth: Naive Bayes Classification](https://jakevdp.github.io/PythonDataScienceHandbook/05.05-naive-bayes.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You fit a Gaussian naive Bayes classifier to simulated points and a multinomial one to newsgroup posts, using **Scikit-Learn**, **NumPy**, **pandas**, **Matplotlib**, and **Seaborn**.
 
-For further reading, consult the [Scikit-Learn Naive Bayes User Guide](https://scikit-learn.org/stable/modules/naive_bayes.html) for Gaussian, multinomial, complement, and Bernoulli likelihood formulas and smoothing parameters, and the [Scikit-Learn Text Feature Extraction Guide](https://scikit-learn.org/stable/modules/feature_extraction.html#text-feature-extraction) for TF-IDF weighting, stop-word filtering, and character or word n-gram tokenizers.
+For more, see the [Scikit-Learn Naive Bayes User Guide](https://scikit-learn.org/stable/modules/naive_bayes.html) and the [Scikit-Learn Text Feature Extraction Guide](https://scikit-learn.org/stable/modules/feature_extraction.html#text-feature-extraction).
 
 Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
 
 ### Exercise 1
 
-Render `work.qmd` one last time and inspect `work.html` in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub.
+Render one last time and check that both finished graphics look clean. Commit and push.
 
 Open your `naive-bayes` repo on GitHub, click `work.qmd`, and paste the URL of that page below.
 
@@ -1083,7 +1058,7 @@ Open your `naive-bayes` repo on GitHub, click `work.qmd`, and paste the URL of t
 #| label: summary-1
 #| echo: false
 learnr2::question(
-  "Render work.qmd one last time and inspect work.html in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub. Open your naive-bayes repo on GitHub, click work.qmd, and paste the URL of that page below.",
+  "Render one last time and check that both finished graphics look clean. Commit and push. Open your naive-bayes repo on GitHub, click work.qmd, and paste the URL of that page below.",
   type = "reflection_editable",
   show_text = FALSE
 )
@@ -1097,7 +1072,7 @@ https://github.com/your-username/naive-bayes/blob/main/work.qmd
 
 ###
 
-Pushing `work.qmd` preserves the complete reproducible workflow behind your Gaussian decision-boundary chart and newsgroup confusion-matrix heatmap.
+Naive Bayes learns in one quick pass over the data, so it makes a good first model to try on a new classification problem.
 
 ### Exercise 2
 
@@ -1127,7 +1102,7 @@ https://your-username.github.io/naive-bayes/work.html
 
 ###
 
-Publishing via GitHub Pages shares both Bayesian classification graphics as a clean web report anyone can view in a browser.
+Your published page shows two uses of naive Bayes: a curved boundary between two clusters of points, and an 83.0% accuracy on newsgroup posts.
 
 ## Your Answers
 

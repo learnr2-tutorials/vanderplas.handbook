@@ -43,7 +43,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [Multiple Subplots](https://jakevdp.github.io/PythonDataScienceHandbook/04.08-multiple-subplots.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[Matplotlib](https://matplotlib.org/stable/)** places custom inset panels, spaced subplot grids, shared-axis small multiples over **[NumPy](https://numpy.org/doc/stable/)** waveforms, and multi-cell `GridSpec` layouts for joint and marginal weather distributions in **[pandas](https://pandas.pydata.org/docs/)**. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+This tutorial covers [Multiple Subplots](https://jakevdp.github.io/PythonDataScienceHandbook/04.08-multiple-subplots.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will use **[Matplotlib](https://matplotlib.org/stable/)** to put several plots in one figure: insets, regular grids, grids with shared axes, and layouts whose panels span several cells, with **[NumPy](https://numpy.org/doc/stable/)** and **[pandas](https://pandas.pydata.org/docs/)** for the data. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -81,7 +81,7 @@ work_files
 
 ###
 
-Sometimes it is helpful to compare different views of data side by side. Ignoring `work_files` keeps Quarto's generated HTML support folder out of Git history while you iterate on multi-panel figures in `work.qmd`.
+Sometimes it is helpful to compare different views of data side by side. These subplots might be insets, grids of plots, or other more complicated layouts.
 
 ### Exercise 2
 
@@ -109,7 +109,7 @@ import matplotlib.pyplot as plt
 
 ###
 
-To this end, Matplotlib has the concept of *subplots*: groups of smaller axes that can exist together within a single figure. Loading **NumPy**, **pandas**, and **Matplotlib** once at the top of `work.qmd` makes array waveforms, weather tables, and layout containers available to every chunk below.
+To this end, Matplotlib has the concept of *subplots*: groups of smaller axes that can exist together within a single figure.
 
 ### Exercise 3
 
@@ -136,15 +136,15 @@ data  work.html  work.qmd  work_files
 
 ###
 
-Storing external CSV inputs inside `data/` keeps file paths consistent across local renders and published web pages.
+A **Matplotlib** figure is the whole canvas, and each axes is one plotting box inside it. One figure can hold many axes.
 
 ## Inset axes, subplot spacing, and shared grids
 
-Placing multiple coordinate boxes inside one `Figure` canvas lets readers compare curves across zoom windows or parameter grids without flipping between separate charts. This section moves from manual figure-coordinate boxes to spaced grids and shared-axis `2` by `3` panels over damped harmonic waveforms.
+This section places panels by hand, then in grids, and ends with six damped waves in a grid whose panels share their axes.
 
 ### Exercise 1
 
-Add a new Python code chunk to `work.qmd` that samples $y(t) = e^{-0.30 t} \sin(4t)$ at `500` evenly spaced times from `0` to `10` seconds, attaches a main panel at normalized figure rectangle `[0.10, 0.12, 0.85, 0.80]` and a top-right zoom inset at `[0.60, 0.58, 0.30, 0.28]` plotting the early window `t <= 2.0`, and prints a two-row DataFrame with each panel's `left`, `bottom`, `width`, `height`, and canvas area fraction (`width * height`) before closing the figure. Render.
+Add a Python chunk that samples `y = exp(-0.3t) sin(4t)` at 500 times from 0 to 10 seconds. Draw it in a main panel at `[0.10, 0.12, 0.85, 0.80]`, with an inset at `[0.60, 0.58, 0.30, 0.28]` that zooms in on the first 2 seconds. Show each panel's position, size, and share of the figure. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -152,7 +152,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: inset-axes-subplot-spacing-and-shared-grids-1
 #| echo: false
 learnr2::question(
-  "Add a new Python code chunk to work.qmd that samples y(t) = exp(-0.30 * t) * sin(4 * t) at 500 evenly spaced times from 0 to 10 seconds, attaches a main panel at normalized figure rectangle [0.10, 0.12, 0.85, 0.80] and a top-right zoom inset at [0.60, 0.58, 0.30, 0.28] plotting the early window t <= 2.0, and prints a two-row DataFrame with each panel's left, bottom, width, height, and canvas area fraction (width * height) before closing the figure. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a Python chunk that samples y = exp(-0.3t) sin(4t) at 500 times from 0 to 10 seconds. Draw it in a main panel at [0.10, 0.12, 0.85, 0.80], with an inset at [0.60, 0.58, 0.30, 0.28] that zooms in on the first 2 seconds. Show each panel's position, size, and share of the figure. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -190,11 +190,11 @@ summary
 
 ###
 
-The equivalent of this command within the object-oriented interface is `fig.add_axes`. Here the outer panel spans `68.0%` (`0.680`) of the figure canvas while the floating top-right inset spans `8.4%` (`0.084`) to magnify the rapid initial cycles.
+`plt.axes` also takes an optional argument that is a list of four numbers in the figure coordinate system (`[left, bottom, width, height]`), which ranges from 0 at the bottom left of the figure to 1 at the top right of the figure. The equivalent of this command within the object-oriented interface is `fig.add_axes`.
 
 ### Exercise 2
 
-Manual rectangle coordinates also let two panels touch edge to edge. Replace the code in that working chunk to stack an upper panel at `[0.10, 0.50, 0.80, 0.40]` (with empty x-tick labels and `ylim=(-1.2, 1.2)`) above a lower panel at `[0.10, 0.10, 0.80, 0.40]` (`ylim=(-1.2, 1.2)`), plot `sin(t)` above `cos(t)`, draw the canvas, and display a two-row DataFrame showing each panel's bottom `y0`, top `y1`, vertical gap between boxes, and visible x-tick label count before closing the figure. Render.
+Change the code to stack two panels that just touch: `sin(t)` at `[0.10, 0.50, 0.80, 0.40]` above `cos(t)` at `[0.10, 0.10, 0.80, 0.40]`, both from -1.2 to 1.2, with no x tick labels on the upper one. Show each panel's edges, the gap between them, and its visible x tick labels. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -202,7 +202,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: inset-axes-subplot-spacing-and-shared-grids-2
 #| echo: false
 learnr2::question(
-  "Manual rectangle coordinates also let two panels touch edge to edge. Replace the code in that working chunk to stack an upper panel at [0.10, 0.50, 0.80, 0.40] (with empty x-tick labels and ylim=(-1.2, 1.2)) above a lower panel at [0.10, 0.10, 0.80, 0.40] (ylim=(-1.2, 1.2)), plot sin(t) above cos(t), draw the canvas, and display a two-row DataFrame showing each panel's bottom y0, top y1, vertical gap between boxes, and visible x-tick label count before closing the figure. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to stack two panels that just touch: sin(t) at [0.10, 0.50, 0.80, 0.40] above cos(t) at [0.10, 0.10, 0.80, 0.40], both from -1.2 to 1.2, with no x tick labels on the upper one. Show each panel's edges, the gap between them, and its visible x tick labels. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -237,11 +237,11 @@ stack_df
 
 ###
 
-Because the lower panel begins at `0.10` and extends `0.40` upward, its top edge at `0.50` meets the upper panel's bottom edge with a `0.0` vertical gap. Clearing the upper panel's `8` x-tick labels prevents numbers from colliding right along that shared seam.
+We now have two axes (the top with no tick labels) that are just touching: the bottom of the upper panel (at position 0.5) matches the top of the lower panel (at position 0.1 + 0.4).
 
 ### Exercise 3
 
-Computing four coordinates by hand grows repetitive across multi-column grids. Replace the code in the working chunk to populate two `2` by `3` figures one slot at a time across one-based positions `1` through `6`—first with **Matplotlib**'s default spacing and second after setting both height and width spacing to `0.4`—and print a two-row DataFrame comparing panel width, panel height, horizontal gap-to-width ratio, and vertical gap-to-height ratio before closing both figures. Render.
+Change the code to fill two 2 by 3 grids one panel at a time, numbering the panels 1 through 6. Use the default spacing for the first and a height and width spacing of 0.4 for the second. Compare their panel sizes and gaps. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -249,7 +249,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: inset-axes-subplot-spacing-and-shared-grids-3
 #| echo: false
 learnr2::question(
-  "Computing four coordinates by hand grows repetitive across multi-column grids. Replace the code in the working chunk to populate two 2 by 3 figures one slot at a time across one-based positions 1 through 6—first with Matplotlib's default spacing and second after setting both height and width spacing to 0.4—and print a two-row DataFrame comparing panel width, panel height, horizontal gap-to-width ratio, and vertical gap-to-height ratio before closing both figures. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to fill two 2 by 3 grids one panel at a time, numbering the panels 1 through 6. Use the default spacing for the first and a height and width spacing of 0.4 for the second. Compare their panel sizes and gaps. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -280,11 +280,11 @@ pd.DataFrame(rows)
 
 ###
 
-The command `plt.subplots_adjust` can be used to adjust the spacing between these plots. Doubling both spacing ratios from `0.2` (`20%` of a panel) to `0.4` (`40%` of a panel) shrinks each cell from `0.2279` by `0.3500` down to `0.2039` by `0.3208` so wider gutters fit inside the same outer margins.
+The command `plt.subplots_adjust` can be used to adjust the spacing between these plots. Raising the spacing from 0.2 to 0.4 of a panel shrinks each panel to make room for the wider gaps.
 
 ### Exercise 4
 
-Prepare the six damped harmonic waveforms $y(t) = e^{-\gamma t} \sin(\omega t)$ on `500` points over `[0, 10]` seconds across two damping rates ($\gamma \in \{0.10, 0.45\}\text{ s}^{-1}$) and three angular frequencies ($\omega \in \{1, 2, 4\}\text{ rad/s}$). Replace the code in the working chunk to print a six-row DataFrame mapping zero-based `(row, col)` array indices to one-based subplot numbers (`1` to `6`) alongside each wave's minimum, maximum, and peak-to-trough span rounded to `3` decimal places. Render.
+Change the code to make six damped waves, `exp(-γt) sin(ωt)`, on 500 points from 0 to 10 seconds, with γ of 0.10 and 0.45 and ω of 1, 2, and 4. For each, show its zero-based grid position, its one-based panel number, and its minimum, maximum, and span. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -292,7 +292,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: inset-axes-subplot-spacing-and-shared-grids-4
 #| echo: false
 learnr2::question(
-  "Prepare the six damped harmonic waveforms y(t) = exp(-gamma * t) * sin(omega * t) on 500 points over [0, 10] seconds across two damping rates (gamma in [0.10, 0.45] s^-1) and three angular frequencies (omega in [1, 2, 4] rad/s). Replace the code in the working chunk to print a six-row DataFrame mapping zero-based (row, col) array indices to one-based subplot numbers (1 to 6) alongside each wave's minimum, maximum, and peak-to-trough span rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to make six damped waves, exp(-γt) sin(ωt), on 500 points from 0 to 10 seconds, with γ of 0.10 and 0.45 and ω of 1, 2, and 4. For each, show its zero-based grid position, its one-based panel number, and its minimum, maximum, and span. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -324,11 +324,11 @@ pd.DataFrame(wave_rows)
 
 ###
 
-In comparison to `plt.subplot`, `plt.subplots` is more consistent with Python's conventional zero-based indexing, whereas `plt.subplot` uses MATLAB-style one-based indexing. At array slot `(1, 0)` (one-based slot `4`), heavy damping ($\gamma = 0.45\text{ s}^{-1}$) cuts the wave down before its first crest, shrinking its peak-to-trough swing to `0.676` compared with `1.850` at `(0, 2)`.
+In comparison to `plt.subplot`, `plt.subplots` is more consistent with Python's conventional zero-based indexing, whereas `plt.subplot` uses MATLAB-style one-based indexing. The heavily damped wave at position (1, 0) swings only 0.676, against 1.850 at (0, 2).
 
 ### Exercise 5
 
-Measure what happens when those six waves are drawn on an unshared `2` by `3` grid versus a `2` by `3` grid that shares x-axes down each column and y-axes across each row. Replace the code in the working chunk to build both grids, draw their canvases, and print a two-row DataFrame with the number of panels showing x-tick labels, panels showing y-tick labels, total visible tick labels, and distinct `(ymin, ymax)` vertical ranges before closing both figures. Render.
+Change the code to draw the six waves twice in a 2 by 3 grid: once with separate axes, and once sharing x-axes down each column and y-axes across each row. Count the panels with tick labels, the visible tick labels, and the distinct vertical ranges in each. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -336,7 +336,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: inset-axes-subplot-spacing-and-shared-grids-5
 #| echo: false
 learnr2::question(
-  "Measure what happens when those six waves are drawn on an unshared 2 by 3 grid versus a 2 by 3 grid that shares x-axes down each column and y-axes across each row. Replace the code in the working chunk to build both grids, draw their canvases, and print a two-row DataFrame with the number of panels showing x-tick labels, panels showing y-tick labels, total visible tick labels, and distinct (ymin, ymax) vertical ranges before closing both figures. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to draw the six waves twice in a 2 by 3 grid: once with separate axes, and once sharing x-axes down each column and y-axes across each row. Count the panels with tick labels, the visible tick labels, and the distinct vertical ranges in each. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -381,17 +381,17 @@ pd.DataFrame(comp_rows)
 
 ###
 
-By specifying `sharex` and `sharey`, we've automatically removed inner labels on the grid to make the plot cleaner. Sharing column x-axes and row y-axes cuts visible tick labels from `64` down to `26` and collapses `6` conflicting vertical scales into `2` row-level scales.
+By specifying `sharex` and `sharey`, we've automatically removed inner labels on the grid to make the plot cleaner. Sharing cuts the visible tick labels from 64 to 26 and the vertical ranges from 6 to 2.
 
 ### Exercise 6
 
-Look at the two-row shared-versus-unshared grid audit table on your rendered page. Explain the two problems that unshared subplot grids create when comparing curves across panels.
+In your own words, what does sharing axes do to a grid of subplots?
 
 ```{r}
 #| label: inset-axes-subplot-spacing-and-shared-grids-6
 #| echo: false
 learnr2::question(
-  "Look at the two-row shared-versus-unshared grid audit table on your rendered page. Explain the two problems that unshared subplot grids create when comparing curves across panels.",
+  "In your own words, what does sharing axes do to a grid of subplots?",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -402,15 +402,15 @@ learnr2::question(
 
 ###
 
-An unshared `2` by `3` grid repeats tick numbers on all `6` panels (`64` visible tick labels total) and autoscales every panel to its own distinct vertical range (`6` different `y`-limits). Sharing column x-axes and row y-axes trims duplicate inner labels down to `26` on the outer edges and aligns panels in the same row onto a shared vertical scale.
+Sharing axes removes the repeated tick labels from the inner panels. It also puts the panels in a row or column on one scale, so their curves can be compared directly.
 
 ###
 
-Without shared scales, the `0.676` swing in panel `(1, 0)` stretches vertically to fill its frame and looks nearly as tall as the `1.850` swing in `(0, 2)`.
+Without shared scales, the 0.676 swing at position (1, 0) stretches to fill its frame and looks nearly as tall as the 1.850 swing at (0, 2).
 
 ### Exercise 7
 
-Check whether row-only sharing (`sharey="row"`) still leaves a vertical scale difference between the lightly damped top row and strongly damped bottom row compared with global sharing (`sharey=True`). Replace the code in the working chunk to print a two-row DataFrame showing `row0_ylim`, `row1_ylim`, and the ratio of row `1`'s vertical span to row `0`'s vertical span under both modes before closing the figures. Render.
+Change the code to compare sharing y-axes within each row with sharing them across the whole grid. Show each row's vertical limits, and the ratio of the bottom row's span to the top row's, under both. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -418,7 +418,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: inset-axes-subplot-spacing-and-shared-grids-7
 #| echo: false
 learnr2::question(
-  "Check whether row-only sharing (sharey=\"row\") still leaves a vertical scale difference between the lightly damped top row and strongly damped bottom row compared with global sharing (sharey=True). Replace the code in the working chunk to print a two-row DataFrame showing row0_ylim, row1_ylim, and the ratio of row 1's vertical span to row 0's vertical span under both modes before closing the figures. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to compare sharing y-axes within each row with sharing them across the whole grid. Show each row's vertical limits, and the ratio of the bottom row's span to the top row's, under both. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -452,11 +452,11 @@ pd.DataFrame(rows_sy)
 
 ###
 
-Under `sharey="row"`, row `1` autoscales to `(-0.664, 0.915)`—only `0.776` of row `0`'s `(-0.981, 1.054)` span—magnifying the strongly damped row by `29%` relative to the top row unless you either pass `sharey=True` or lock both rows to symmetric bounds like `(-1.15, 1.15)`.
+With row sharing, the bottom row's span is only 0.776 of the top row's, which makes its waves look 29% larger. Sharing across the whole grid, or fixing both rows' limits, puts every panel on one scale.
 
 ### Exercise 8
 
-Evaluate the exact upper decay envelope $e^{-\gamma t}$ at `t = 0.0`, `2.5`, `5.0`, and `10.0` seconds for both damping rates ($\gamma = 0.10\text{ s}^{-1}$ and $\gamma = 0.45\text{ s}^{-1}$) in the working chunk, printing a four-row DataFrame rounded to `3` decimal places so you can verify the envelope curves before overlaying them on the finished grid. Render.
+Change the code to show the decay envelope, `exp(-γt)`, for both damping rates at 0, 2.5, 5, and 10 seconds. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -464,7 +464,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: inset-axes-subplot-spacing-and-shared-grids-8
 #| echo: false
 learnr2::question(
-  "Evaluate the exact upper decay envelope exp(-gamma * t) at t = 0.0, 2.5, 5.0, and 10.0 seconds for both damping rates (gamma = 0.10 s^-1 and gamma = 0.45 s^-1) in the working chunk, printing a four-row DataFrame rounded to 3 decimal places so you can verify the envelope curves before overlaying them on the finished grid. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to show the decay envelope, exp(-γt), for both damping rates at 0, 2.5, 5, and 10 seconds. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -485,11 +485,11 @@ pd.DataFrame({
 
 ###
 
-By `10.0` seconds, the lightly damped envelope still retains `36.8%` (`0.368`) of its starting amplitude, whereas the strongly damped envelope has decayed to `1.1%` (`0.011`) regardless of oscillation frequency $\omega$.
+After 10 seconds, the light damping leaves 0.368 of the starting amplitude, and the heavy damping only 0.011. The frequency ω does not change the envelope.
 
 ### Exercise 9
 
-Replace the code in the working chunk to draw a rough `2` by `3` subplot grid of the six damped oscillations ($\gamma \in \{0.10, 0.45\}$, $\omega \in \{1, 2, 4\}$) *without* shared axes so you can see the default inner tick collisions and mismatched vertical scales directly. Render.
+Change the code to draw a rough 2 by 3 grid of the six waves, without shared axes. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -497,7 +497,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: inset-axes-subplot-spacing-and-shared-grids-9
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough 2 by 3 subplot grid of the six damped oscillations (gamma in [0.10, 0.45], omega in [1, 2, 4]) without shared axes so you can see the default inner tick collisions and mismatched vertical scales directly. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Change the code to draw a rough 2 by 3 grid of the six waves, without shared axes. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -525,11 +525,11 @@ plt.show()
 
 ###
 
-Look closely at the rough grid: lower-row titles collide with upper-row x-ticks, inner y-tick numbers crowd adjacent panels, and the heavily damped `(gamma=0.45, omega=1)` panel stretches `-0.13` to `0.54` across the full frame height.
+Without shared axes, the lower titles collide with the upper tick labels. The heavily damped panel with ω of 1 stretches its range of -0.13 to 0.54 over the full height of its frame.
 
 ### Exercise 10
 
-Polish that `2` by `3` grid into a finished graphic: enable column-shared x-axes and row-shared y-axes with symmetric `(-1.15, 1.15)` vertical limits on both rows, overlay dashed $\pm e^{-\gamma t}$ decay envelopes behind distinct row colors, label each panel's angular frequency inline, hide top and right spines, add light grids, and include a Title-Case overall title, a centered takeaway subtitle above the top-middle panel, human-readable row and bottom-column axis labels with units, and a `Source:` caption. Render.
+Finish the plot. Share the axes, with both rows from -1.15 to 1.15, and add each wave's dashed decay envelope, a color for each row, and a frequency label on each panel. Add a title, a takeaway subtitle, axis labels, a caption, light grids, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -537,7 +537,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: inset-axes-subplot-spacing-and-shared-grids-10
 #| echo: false
 learnr2::question(
-  "Polish that 2 by 3 grid into a finished graphic: enable column-shared x-axes and row-shared y-axes with symmetric (-1.15, 1.15) vertical limits on both rows, overlay dashed +-exp(-gamma * t) decay envelopes behind distinct row colors, label each panel's angular frequency inline, hide top and right spines, add light grids, and include a Title-Case overall title, a centered takeaway subtitle above the top-middle panel, human-readable row and bottom-column axis labels with units, and a Source: caption. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the plot. Share the axes, with both rows from -1.15 to 1.15, and add each wave's dashed decay envelope, a color for each row, and a frequency label on each panel. Add a title, a takeaway subtitle, axis labels, a caption, light grids, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -595,17 +595,17 @@ plt.show()
 
 ###
 
-Locking both rows to `(-1.15, 1.15)` with `sharex="col"` and `sharey="row"` lets the eye read two orthogonal physical effects at once: moving right across columns speeds up oscillation from `1` to `4` rad/s inside an identical dashed $\pm e^{-\gamma t}$ funnel, while moving down a column collapses that funnel from `36.8%` residual amplitude at `10` s to `1.1%`.
+Across a row, the waves speed up from 1 to 4 radians per second inside the same envelope. Down a column, heavier damping shrinks the envelope at 10 seconds from 36.8% of its start to 1.1%.
 
 ### Exercise 11
 
-Look at your finished six-panel damped oscillation graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
 #| label: inset-axes-subplot-spacing-and-shared-grids-11
 #| echo: false
 learnr2::question(
-  "Look at your finished six-panel damped oscillation graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -616,11 +616,11 @@ learnr2::question(
 
 ###
 
-This `2` by `3` shared-axis grid plots wave amplitude over `0` to `10` seconds for light damping ($\gamma = 0.10\text{ s}^{-1}$) in the top row and strong damping ($\gamma = 0.45\text{ s}^{-1}$) in the bottom row across angular frequencies of `1`, `2`, and `4` radians per second. Higher frequencies pack more cycles inside the same dashed exponential envelope across each row, while stronger damping in the bottom row damps oscillations nearly flat well before `10` seconds.
+The graphic shows six damped waves over 10 seconds, with light damping in the top row and heavy damping in the bottom row, at 1, 2, and 4 radians per second. Faster waves fit more cycles inside the same envelope, and the heavily damped waves are nearly flat well before 10 seconds.
 
 ###
 
-Small-multiple grids with locked axes follow Edward Tufte's principle of constant visual scale, letting readers compare shapes across categories without mentally rescaling tick numbers on every panel.
+A grid of small plots that share their scales is called *small multiples*. Readers can compare the shapes without rereading the tick numbers on each panel.
 
 ### Exercise 12
 
@@ -654,11 +654,11 @@ multiple-subplots $ git log --oneline -3
 
 ###
 
-Saving a clean commit after Topic 1 protects your finished six-panel grid before you add `Seattle2014.csv` and a multi-span `GridSpec` figure below it.
+The approach just described quickly becomes tedious when creating a large grid of subplots, especially if you'd like to hide the x- and y-axis labels on the inner plots.
 
 ## Multi-span GridSpec layouts and Seattle weather margins
 
-To go beyond a regular grid to subplots that span multiple rows and columns, `plt.GridSpec` is the best tool. This section downloads `365` daily weather observations from Seattle-Tacoma International Airport in `2014`, audits unit scaling and storm regimes, and builds a central joint scatter plot flanked by aligned top and right marginal histograms.
+To go beyond a regular grid to subplots that span multiple rows and columns, `plt.GridSpec` is the best tool. This section uses a year of Seattle weather to build a scatter plot with histograms along two of its edges.
 
 ### Exercise 1
 
@@ -685,11 +685,11 @@ Seattle2014.csv
 
 ###
 
-`Seattle2014.csv` contains NOAA Global Historical Climatology Network-Daily (`GHCN-Daily`) measurements from station `GHCND:USW00024233` at Seattle-Tacoma International Airport across every day of `2014`.
+`Seattle2014.csv` holds NOAA daily weather records from Seattle-Tacoma International Airport for every day of 2014.
 
 ### Exercise 2
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that reads `data/Seattle2014.csv`, prints its shape alongside a dictionary of numeric columns containing NOAA's `-9999` missing-value sentinel, and displays the first five rows of `DATE`, `PRCP`, `TMAX`, `TMIN`, and `AWND`. Render.
+Start a new Python chunk below your finished plot. Read `data/Seattle2014.csv`, and show its size, the columns that use -9999 for missing values, and the first five rows of `DATE`, `PRCP`, `TMAX`, `TMIN`, and `AWND`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -697,7 +697,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: multi-span-gridspec-layouts-and-seattle-weather-margins-2
 #| echo: false
 learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that reads data/Seattle2014.csv, prints its shape alongside a dictionary of numeric columns containing NOAA's -9999 missing-value sentinel, and displays the first five rows of DATE, PRCP, TMAX, TMIN, and AWND. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new Python chunk below your finished plot. Read data/Seattle2014.csv, and show its size, the columns that use -9999 for missing values, and the first five rows of DATE, PRCP, TMAX, TMIN, and AWND. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -721,11 +721,11 @@ seattle[["DATE", "PRCP", "TMAX", "TMIN", "AWND"]].head(5)
 
 ###
 
-Seven auxiliary weather-flag and gust columns encode missing observations as `-9999` rather than `NaN`, while `PRCP`, `TMAX`, `TMIN`, and `AWND` are complete across all `365` days. Notice also that raw integers such as `TMAX = 72` and `AWND = 47` represent *tenths* of degrees Celsius (`7.2 °C`) and *tenths* of meters per second (`4.7 m/s`).
+Seven columns mark missing values with -9999 instead of leaving them blank. The raw numbers are in tenths, so a `TMAX` of 72 means 7.2 °C.
 
 ### Exercise 3
 
-Replace the code in this second working chunk to scale `TMAX / 10` into `tmax_c` (°C), `AWND / 10` into `awnd_ms` (m/s), and `PRCP / 10` into `prcp_mm` (mm), then display a three-row summary DataFrame with mean, standard deviation, minimum, `25`th percentile, median, `75`th percentile, and maximum rounded to `2` decimal places. Render.
+Change the code to convert `TMAX`, `AWND`, and `PRCP` from tenths into °C, m/s, and mm, as `tmax_c`, `awnd_ms`, and `prcp_mm`. Show each one's mean, standard deviation, minimum, quartiles, and maximum. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -733,7 +733,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: multi-span-gridspec-layouts-and-seattle-weather-margins-3
 #| echo: false
 learnr2::question(
-  "Replace the code in this second working chunk to scale TMAX / 10 into tmax_c (°C), AWND / 10 into awnd_ms (m/s), and PRCP / 10 into prcp_mm (mm), then display a three-row summary DataFrame with mean, standard deviation, minimum, 25th percentile, median, 75th percentile, and maximum rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to convert TMAX, AWND, and PRCP from tenths into °C, m/s, and mm, as tmax_c, awnd_ms, and prcp_mm. Show each one's mean, standard deviation, minimum, quartiles, and maximum. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -770,11 +770,11 @@ pd.DataFrame(summary_rows)
 
 ###
 
-Daily high temperature spans from `-1.60 °C` to `35.60 °C` around a median of `16.10 °C` (`mean 17.00 °C`), while daily average wind speed runs from `0.60 m/s` to `8.80 m/s` with a right-skewed upper tail above its `3.10 m/s` median.
+Daily highs run from -1.60 °C to 35.60 °C. Wind has a long upper tail, reaching 8.80 m/s against a median of 3.10 m/s.
 
 ### Exercise 4
 
-Compare dry days (`PRCP == 0`) against rainy days (`PRCP > 0`) in that working chunk: print the overall Pearson correlation between `tmax_c` and `awnd_ms` rounded to `4` decimal places, and display a two-row DataFrame showing day count, mean and median `tmax_c`, and mean and median `awnd_ms` rounded to `2` decimal places. Render.
+Change the code to compare dry days, with no precipitation, and rainy days. Show the correlation between `tmax_c` and `awnd_ms`, and each group's number of days and mean and median of both. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -782,7 +782,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: multi-span-gridspec-layouts-and-seattle-weather-margins-4
 #| echo: false
 learnr2::question(
-  "Compare dry days (PRCP == 0) against rainy days (PRCP > 0) in that working chunk: print the overall Pearson correlation between tmax_c and awnd_ms rounded to 4 decimal places, and display a two-row DataFrame showing day count, mean and median tmax_c, and mean and median awnd_ms rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to compare dry days, with no precipitation, and rainy days. Show the correlation between tmax_c and awnd_ms, and each group's number of days and mean and median of both. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -812,44 +812,19 @@ print("Pearson r (tmax_c vs awnd_ms):", round(float(seattle["tmax_c"].corr(seatt
 
 ###
 
-Despite Seattle's rainy reputation, `215` of the `365` days (`58.9%`) recorded zero precipitation, averaging `19.03 °C` and `3.03 m/s` wind compared with `14.08 °C` and `3.90 m/s` across the `150` rainy days ($r = -0.2469$).
+Despite Seattle's rainy reputation, 215 of the 365 days were dry. Rainy days were about 5 °C cooler than dry days, and windier.
 
 ### Exercise 5
 
-Look at the dry-versus-rainy weather summary table on your rendered page. Describe how daily high temperature and wind speed differ between dry days and rainy days in Seattle during `2014`.
+Change the code to show the hottest, coldest, windiest, and calmest days of 2014, with each one's `DATE`, `tmax_c`, `awnd_ms`, and `prcp_mm`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
 #| label: multi-span-gridspec-layouts-and-seattle-weather-margins-5
 #| echo: false
 learnr2::question(
-  "Look at the dry-versus-rainy weather summary table on your rendered page. Describe how daily high temperature and wind speed differ between dry days and rainy days in Seattle during 2014.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-Across `365` days in `2014`, Seattle had `215` dry days averaging `19.03 °C` and `3.03 m/s` wind compared with `150` rainy days averaging `14.08 °C` and `3.90 m/s` wind. Rainy Pacific weather fronts shift conditions roughly `5 °C` cooler and nearly `0.9 m/s` windier, creating a negative correlation of `-0.2469` between heat and wind.
-
-###
-
-Because dry summer highs and breezy winter storms shift *both* temperature and wind simultaneously, pairing a joint scatter plot with marginal histograms along each axis exposes both regime shifts in a single glance.
-
-### Exercise 6
-
-Locate the four single-day weather extremes of `2014` in the working chunk—the hottest day, coldest day, windiest day, and calmest day—and display their `DATE`, `tmax_c`, `awnd_ms`, and `prcp_mm` values so you know which outlier points anchor the edges of the plot. Render.
-
-In the R Terminal, run `show_file("work.qmd")`. CP/CR.
-
-```{r}
-#| label: multi-span-gridspec-layouts-and-seattle-weather-margins-6
-#| echo: false
-learnr2::question(
-  "Locate the four single-day weather extremes of 2014 in the working chunk—the hottest day, coldest day, windiest day, and calmest day—and display their DATE, tmax_c, awnd_ms, and prcp_mm values so you know which outlier points anchor the edges of the plot. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to show the hottest, coldest, windiest, and calmest days of 2014, with each one's DATE, tmax_c, awnd_ms, and prcp_mm. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -858,7 +833,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: multi-span-gridspec-layouts-and-seattle-weather-margins-6-answer
+#| label: multi-span-gridspec-layouts-and-seattle-weather-margins-5-answer
 #| echo: true
 seattle = pd.read_csv("data/Seattle2014.csv")
 seattle["tmax_c"] = seattle["TMAX"] / 10.0
@@ -884,19 +859,19 @@ pd.DataFrame([
 
 ###
 
-January 11 (`20140111`) stands out as the year's fiercest windstorm at `8.8 m/s` (`14.4 °C` and `21.3 mm` of rain), while February 6 (`20140206`) stayed sub-freezing all day at `-1.6 °C` and August 11 (`20140811`) reached `35.6 °C`.
+January 11 was the windiest day, at 8.8 m/s with 21.3 mm of rain. August 11 was the hottest, at 35.6 °C.
 
-### Exercise 7
+### Exercise 6
 
-Before constructing the weather layout, verify how Python slice notation maps multi-column spans across a `2` by `3` `GridSpec` layout (`0.4` horizontal spacing and `0.3` vertical spacing). Replace the code in the working chunk to instantiate the chapter's four asymmetric slices—`grid[0, 0]`, `grid[0, 1:]`, `grid[1, :2]`, and `grid[1, 2]`—and print a four-row DataFrame showing each slice's spanned cell count, normalized width, and normalized height rounded to `3` decimal places before closing the figure. Render.
+Change the code to make a 2 by 3 grid spec, with a width spacing of 0.4 and a height spacing of 0.3, and the book's four slices: `[0, 0]`, `[0, 1:]`, `[1, :2]`, and `[1, 2]`. Show each slice's number of cells, width, and height. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: multi-span-gridspec-layouts-and-seattle-weather-margins-7
+#| label: multi-span-gridspec-layouts-and-seattle-weather-margins-6
 #| echo: false
 learnr2::question(
-  "Before constructing the weather layout, verify how Python slice notation maps multi-column spans across a 2 by 3 GridSpec layout (0.4 horizontal spacing and 0.3 vertical spacing). Replace the code in the working chunk to instantiate the chapter's four asymmetric slices—grid[0, 0], grid[0, 1:], grid[1, :2], and grid[1, 2]—and print a four-row DataFrame showing each slice's spanned cell count, normalized width, and normalized height rounded to 3 decimal places before closing the figure. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to make a 2 by 3 grid spec, with a width spacing of 0.4 and a height spacing of 0.3, and the book's four slices: [0, 0], [0, 1:], [1, :2], and [1, 2]. Show each slice's number of cells, width, and height. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -905,7 +880,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: multi-span-gridspec-layouts-and-seattle-weather-margins-7-answer
+#| label: multi-span-gridspec-layouts-and-seattle-weather-margins-6-answer
 #| echo: true
 fig = plt.figure(figsize=(6.5, 4.0))
 grid = plt.GridSpec(2, 3, wspace=0.4, hspace=0.3)
@@ -930,19 +905,19 @@ gs_df
 
 ###
 
-Notice that a two-column slice (`0.489`) is wider than twice a single-column cell (`2 * 0.204 = 0.408`) because spanning adjacent columns absorbs the `0.082` inter-column `wspace` gutter between them (`0.408 + 0.082 = 0.490`).
+Python's slice notation picks the cells that a panel spans. A slice two columns wide, at 0.489, is wider than two single cells, because it also takes the gap between them.
 
-### Exercise 8
+### Exercise 7
 
-Now audit the `4` by `4` `GridSpec` geometry (`hspace=0.22, wspace=0.22`) for a central joint scatter panel (`grid[1:, :-1]`), an aligned top marginal panel (`grid[0, :-1]` sharing x with the main panel), and an aligned right marginal panel (`grid[1:, -1]` sharing y with the main panel). Replace the code in the working chunk to print a three-row DataFrame showing each panel's spanned grid cells, width, height, and canvas area rounded to `3` decimal places before closing the figure. Render.
+Change the code to lay out a 4 by 4 grid spec, with spacing of 0.22: a main panel over `[1:, :-1]`, a top panel over `[0, :-1]` sharing its x-axis, and a right panel over `[1:, -1]` sharing its y-axis. Show each panel's cells, width, height, and area. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: multi-span-gridspec-layouts-and-seattle-weather-margins-8
+#| label: multi-span-gridspec-layouts-and-seattle-weather-margins-7
 #| echo: false
 learnr2::question(
-  "Now audit the 4 by 4 GridSpec geometry (hspace=0.22, wspace=0.22) for a central joint scatter panel (grid[1:, :-1]), an aligned top marginal panel (grid[0, :-1] sharing x with the main panel), and an aligned right marginal panel (grid[1:, -1] sharing y with the main panel). Replace the code in the working chunk to print a three-row DataFrame showing each panel's spanned grid cells, width, height, and canvas area rounded to 3 decimal places before closing the figure. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to lay out a 4 by 4 grid spec, with spacing of 0.22: a main panel over [1:, :-1], a top panel over [0, :-1] sharing its x-axis, and a right panel over [1:, -1] sharing its y-axis. Show each panel's cells, width, height, and area. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -951,7 +926,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: multi-span-gridspec-layouts-and-seattle-weather-margins-8-answer
+#| label: multi-span-gridspec-layouts-and-seattle-weather-margins-7-answer
 #| echo: true
 fig = plt.figure(figsize=(6.4, 6.0))
 grid = plt.GridSpec(4, 4, hspace=0.22, wspace=0.22)
@@ -978,19 +953,19 @@ geom_df
 
 ###
 
-Leaving corner cell `grid[0, -1]` unallocated gives the `9`-cell scatter plot `0.325` of canvas area while locking `ax_top` to the exact `0.572` width and `ax_right` to the exact `0.568` height of `ax_main`.
+The main panel takes 9 of the 16 cells, and the corner cell stays empty. The top panel matches the main panel's width, and the right panel matches its height.
 
-### Exercise 9
+### Exercise 8
 
-Compute the modal histogram bins for dry versus rainy days before plotting: using `2 °C` temperature bins from `-2` to `36 °C` and `0.5 m/s` wind bins from `0.5` to `9.0 m/s`, replace the code in the working chunk to print a two-row DataFrame showing each weather group's peak temperature bin, peak temperature day count, peak wind bin, and peak wind day count. Render.
+Change the code to find, for dry and rainy days, the most common temperature bin, with 2 °C bins from -2 to 36, and the most common wind bin, with 0.5 m/s bins from 0.5 to 9. Show each bin and its number of days. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: multi-span-gridspec-layouts-and-seattle-weather-margins-9
+#| label: multi-span-gridspec-layouts-and-seattle-weather-margins-8
 #| echo: false
 learnr2::question(
-  "Compute the modal histogram bins for dry versus rainy days before plotting: using 2 °C temperature bins from -2 to 36 °C and 0.5 m/s wind bins from 0.5 to 9.0 m/s, replace the code in the working chunk to print a two-row DataFrame showing each weather group's peak temperature bin, peak temperature day count, peak wind bin, and peak wind day count. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to find, for dry and rainy days, the most common temperature bin, with 2 °C bins from -2 to 36, and the most common wind bin, with 0.5 m/s bins from 0.5 to 9. Show each bin and its number of days. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -999,7 +974,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: multi-span-gridspec-layouts-and-seattle-weather-margins-9-answer
+#| label: multi-span-gridspec-layouts-and-seattle-weather-margins-8-answer
 #| echo: true
 seattle = pd.read_csv("data/Seattle2014.csv")
 seattle["tmax_c"] = seattle["TMAX"] / 10.0
@@ -1026,19 +1001,19 @@ pd.DataFrame(peak_rows)
 
 ###
 
-Dry days peak `8 °C` warmer in `[20, 22) °C` (`26` days) and stack tightly in calm `[2.5, 3.0) m/s` winds (`47` days), whereas rainy days peak in `[12, 14) °C` (`28` days) and shift upward into `[3.0, 3.5) m/s` and stronger gusts.
+Dry days peak at 20 to 22 °C, and rainy days at 12 to 14 °C. Rainy days are also windier, with their peak wind bin one step higher.
 
-### Exercise 10
+### Exercise 9
 
-Replace the code in that second working chunk to draw a rough `4` by `4` `GridSpec` graphic of `Seattle2014.csv`: place a scatter plot of `tmax_c` against `awnd_ms` in `grid[1:, :-1]`, an aligned `20`-bin vertical histogram of `tmax_c` in `grid[0, :-1]` (`sharex=ax_main`), and an aligned `20`-bin horizontal histogram of `awnd_ms` in `grid[1:, -1]` (`sharey=ax_main`). Render.
+Change the code to draw that layout: a scatter plot of `tmax_c` against `awnd_ms` in the main panel, a 20-bin histogram of `tmax_c` on top, and a 20-bin horizontal histogram of `awnd_ms` on the right. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: multi-span-gridspec-layouts-and-seattle-weather-margins-10
+#| label: multi-span-gridspec-layouts-and-seattle-weather-margins-9
 #| echo: false
 learnr2::question(
-  "Replace the code in that second working chunk to draw a rough 4 by 4 GridSpec graphic of Seattle2014.csv: place a scatter plot of tmax_c against awnd_ms in grid[1:, :-1], an aligned 20-bin vertical histogram of tmax_c in grid[0, :-1] (sharex=ax_main), and an aligned 20-bin horizontal histogram of awnd_ms in grid[1:, -1] (sharey=ax_main). Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Change the code to draw that layout: a scatter plot of tmax_c against awnd_ms in the main panel, a 20-bin histogram of tmax_c on top, and a 20-bin horizontal histogram of awnd_ms on the right. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1049,7 +1024,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: multi-span-gridspec-layouts-and-seattle-weather-margins-10-answer
+#| label: multi-span-gridspec-layouts-and-seattle-weather-margins-9-answer
 #| echo: true
 #| fig-alt: "Rough three-panel 4 by 4 GridSpec figure showing a central scatter plot of Seattle 2014 daily high temperature against average wind speed flanked by a top temperature histogram and a right horizontal wind histogram, with duplicate inner tick labels still visible along the shared borders."
 seattle = pd.read_csv("data/Seattle2014.csv")
@@ -1071,19 +1046,19 @@ plt.show()
 
 ###
 
-Notice two things in the rough draft: pooling all `365` days hides why the top histogram looks bimodal near `13 °C` and `21 °C`, and `fig.add_subplot(..., sharex=ax_main)` links the coordinate scales without hiding duplicate inner tick numbers on `ax_top` and `ax_right`.
+The top histogram has two peaks, near 13 °C and 21 °C, which the pooled days cannot explain. The shared axes line the histograms up with the scatter plot, but the inner tick labels still repeat.
 
-### Exercise 11
+### Exercise 10
 
-Polish that `GridSpec` layout into a finished joint-and-marginal graphic: split dry days (`n = 215`) and rainy days (`n = 150`) by color across both the central scatter plot and step-filled top (`2 °C` bins) and right (`0.5 m/s` bins) marginal histograms, hide inner x-tick labels on the top histogram and inner y-tick labels on the right histogram, add dashed median crosshairs (`16.1 °C` and `3.1 m/s`) plus an arrow calling out the January 11 storm (`14.4 °C, 8.8 m/s`), hide top and right spines, add light grids, and include a Title-Case overall title, a takeaway subtitle above the top marginal panel, human-readable axis labels with units, and a `Source:` caption. Render.
+Finish the plot. Color dry and rainy days differently in all three panels, with 2 °C and 0.5 m/s bins, dashed median lines, and an arrow at the January 11 storm. Hide the inner tick labels. Add a title, a takeaway subtitle, axis labels, a caption, light grids, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: multi-span-gridspec-layouts-and-seattle-weather-margins-11
+#| label: multi-span-gridspec-layouts-and-seattle-weather-margins-10
 #| echo: false
 learnr2::question(
-  "Polish that GridSpec layout into a finished joint-and-marginal graphic: split dry days (n = 215) and rainy days (n = 150) by color across both the central scatter plot and step-filled top (2 °C bins) and right (0.5 m/s bins) marginal histograms, hide inner x-tick labels on the top histogram and inner y-tick labels on the right histogram, add dashed median crosshairs (16.1 °C and 3.1 m/s) plus an arrow calling out the January 11 storm (14.4 °C, 8.8 m/s), hide top and right spines, add light grids, and include a Title-Case overall title, a takeaway subtitle above the top marginal panel, human-readable axis labels with units, and a Source: caption. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the plot. Color dry and rainy days differently in all three panels, with 2 °C and 0.5 m/s bins, dashed median lines, and an arrow at the January 11 storm. Hide the inner tick labels. Add a title, a takeaway subtitle, axis labels, a caption, light grids, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1094,7 +1069,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: multi-span-gridspec-layouts-and-seattle-weather-margins-11-answer
+#| label: multi-span-gridspec-layouts-and-seattle-weather-margins-10-answer
 #| echo: true
 #| fig-alt: "Finished 4 by 4 GridSpec joint scatter and marginal histogram plot of 2014 Seattle daily high temperature in degrees Celsius versus daily average wind speed in meters per second split into 215 amber dry days and 150 blue rainy days, showing rainy days clustering cooler and windier (mean 14.1 degrees C, 3.90 m/s up to the Jan 11 storm at 8.8 m/s) and dry days clustering warmer and calmer (mean 19.0 degrees C, 3.03 m/s)."
 seattle = pd.read_csv("data/Seattle2014.csv")
@@ -1157,17 +1132,17 @@ plt.show()
 
 ###
 
-Splitting dry and rainy days across all three linked panels explains the bimodal temperature histogram immediately: the cool `[12, 14) °C` lobe comes from windy Pacific rainstorms while the warm `[20, 22) °C` lobe comes from calm dry spells.
+The two colors explain the two temperature peaks. The cool peak comes from windy rainy days, and the warm peak from calm dry ones.
 
-### Exercise 12
+### Exercise 11
 
-Look at your finished joint and marginal Seattle weather graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
-#| label: multi-span-gridspec-layouts-and-seattle-weather-margins-12
+#| label: multi-span-gridspec-layouts-and-seattle-weather-margins-11
 #| echo: false
 learnr2::question(
-  "Look at your finished joint and marginal Seattle weather graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -1178,17 +1153,17 @@ learnr2::question(
 
 ###
 
-This three-panel `GridSpec` graphic pairs a central scatter plot of `2014` Seattle daily high temperature in degrees Celsius against daily average wind speed in meters per second with aligned top and right marginal histograms colored by `215` dry days and `150` rainy days. Dry days cluster in the warmer, calmer lower-right quadrant averaging `19.0 °C` and `3.03 m/s`, whereas rainy days shift into the cooler, windier upper-left region averaging `14.1 °C` and `3.90 m/s` up to the January 11 storm at `8.8 m/s`.
+The graphic plots daily high temperature against wind speed in Seattle in 2014, with a histogram of each along the top and the right. The 215 dry days are warmer and calmer, and the 150 rainy days are cooler and windier, up to the January 11 storm at 8.8 m/s.
 
 ###
 
-High-level wrappers such as **[Seaborn](https://seaborn.pydata.org/)**'s `jointplot()` automate this exact three-panel arrangement, while building it directly with `plt.GridSpec()` gives full control over custom slice ratios, exact bin edges, and storm annotations.
+**[Seaborn](https://seaborn.pydata.org/)** can draw a scatter plot with its margins in one call. Building the layout yourself with `plt.GridSpec` gives you control over every panel.
 
 ## Summary
 
-This tutorial covered [Multiple Subplots](https://jakevdp.github.io/PythonDataScienceHandbook/04.08-multiple-subplots.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **Matplotlib** places custom inset panels, spaced subplot grids, shared-axis small multiples over **NumPy** waveforms, and multi-cell `GridSpec` layouts for joint and marginal weather distributions in **pandas**.
+This tutorial covered [Multiple Subplots](https://jakevdp.github.io/PythonDataScienceHandbook/04.08-multiple-subplots.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You used **Matplotlib** to place insets, regular grids, grids with shared axes, and panels that span several cells of a grid.
 
-For further reading, consult the [Matplotlib Arranging Multiple Axes Guide](https://matplotlib.org/stable/users/explain/axes/arranging_axes.html) for nested subfigures and mosaic layouts, and the [Matplotlib GridSpec API Reference](https://matplotlib.org/stable/api/_as_gen/matplotlib.gridspec.GridSpec.html) for custom `width_ratios` and `height_ratios`.
+For more, see the [Matplotlib Arranging Multiple Axes Guide](https://matplotlib.org/stable/users/explain/axes/arranging_axes.html) and the [Matplotlib GridSpec API Reference](https://matplotlib.org/stable/api/_as_gen/matplotlib.gridspec.GridSpec.html).
 
 Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
 
@@ -1216,7 +1191,7 @@ https://github.com/your-username/multiple-subplots/blob/main/work.qmd
 
 ###
 
-Linking directly to `work.qmd` on GitHub preserves the reproducible code behind both multi-panel figures.
+Aligned columns or rows of subplots are a common enough need that Matplotlib has several convenience routines that make them easy to create.
 
 ### Exercise 2
 
@@ -1246,7 +1221,7 @@ https://your-username.github.io/multiple-subplots/work.html
 
 ###
 
-Publishing `work.qmd` turns your shared-axis waveform grid and Seattle joint-marginal weather analysis into a standalone web report anyone can read in a browser.
+This type of flexible grid alignment has a wide range of uses. A grid spec can give one main panel most of the space and line smaller panels up along its edges.
 
 ## Your Answers
 

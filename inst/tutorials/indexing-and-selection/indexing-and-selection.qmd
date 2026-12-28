@@ -40,7 +40,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [Data Indexing and Selection](https://jakevdp.github.io/PythonDataScienceHandbook/03.02-data-indexing-and-selection.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[pandas](https://pandas.pydata.org/docs/)** combines dictionary-style key lookup with **[NumPy](https://numpy.org/doc/stable/)**-style slicing and boolean masking, how `.loc` and `.iloc` eliminate integer-index ambiguity, and how **[Matplotlib](https://matplotlib.org/stable/)** visualizes California city elevations and population density. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+This tutorial covers [Data Indexing and Selection](https://jakevdp.github.io/PythonDataScienceHandbook/03.02-data-indexing-and-selection.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will select rows and columns of California city data with **[pandas](https://pandas.pydata.org/docs/)**, by label, by position, and with **[NumPy](https://numpy.org/doc/stable/)**-style masks, and plot the results with **[Matplotlib](https://matplotlib.org/stable/)**. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -78,7 +78,7 @@ work_files
 
 ###
 
-`Series` objects can also be modified with a dictionary-like syntax. Keeping `work_files` out of version control prevents Quarto's generated HTML support assets from cluttering your repository as you iterate on `work.qmd`.
+`Series` objects can also be modified with a dictionary-like syntax.
 
 ### Exercise 2
 
@@ -106,7 +106,7 @@ import matplotlib.pyplot as plt
 
 ###
 
-Recall that a `DataFrame` acts in many ways like a two-dimensional or structured array, and in other ways like a dictionary of `Series` structures sharing the same index. Importing **NumPy**, **pandas**, and **Matplotlib** together prepares `work.qmd` for both tabular selection and plotting.
+Recall that a `DataFrame` acts in many ways like a two-dimensional or structured array, and in other ways like a dictionary of `Series` structures sharing the same index.
 
 ### Exercise 3
 
@@ -137,7 +137,7 @@ Storing external CSV datasets inside `data/` keeps file paths consistent across 
 
 ## Explicit and positional indexers
 
-A **pandas** `Series` or `DataFrame` pairs explicit row and column labels with underlying zero-based integer positions, and mixing those two schemes carelessly can silently add or drop endpoint rows. This section contrasts dictionary-style and array-style selection, compares `.loc` and `.iloc` on integer-indexed data, repairs `40` missing metric elevations in `california_cities.csv`, and plots how California city elevations vary across latitude bands.
+A **pandas** `Series` or `DataFrame` has both labels and integer positions, and mixing the two can silently add or drop rows. This section compares them and then plots California city elevations.
 
 ### Exercise 1
 
@@ -164,11 +164,11 @@ california_cities.csv
 
 ###
 
-`california_cities.csv` contains geographic coordinates, elevations, populations, and municipal areas for `482` incorporated California cities and towns.
+`california_cities.csv` contains geographic coordinates, elevations, populations, and municipal areas for 482 incorporated California cities and towns.
 
 ### Exercise 2
 
-Add a new Python code chunk to `work.qmd` that creates a **pandas** `Series` `s` mapping keys `['a', 'b', 'c', 'd']` to `[0.25, 0.50, 0.75, 1.00]`, assigns a fifth key `'e'` with value `1.25`, and displays a two-row DataFrame comparing the explicit label slice `s['a':'c']` against the positional slice `s[0:2]` (reporting the matched keys, values, and slice length). Render.
+Add a new Python chunk that creates a **pandas** `Series` `s` with keys `'a'` to `'d'` and values 0.25, 0.50, 0.75, and 1.00, then adds a key `'e'` with value 1.25. Compare slicing `s` by label from `'a'` to `'c'` with slicing it by position from 0 to 2. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -176,7 +176,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: explicit-and-positional-indexers-2
 #| echo: false
 learnr2::question(
-  "Add a new Python code chunk to work.qmd that creates a pandas Series s mapping keys ['a', 'b', 'c', 'd'] to [0.25, 0.50, 0.75, 1.00], assigns a fifth key 'e' with value 1.25, and displays a two-row DataFrame comparing the explicit label slice s['a':'c'] against the positional slice s[0:2] (reporting the matched keys, values, and slice length). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a new Python chunk that creates a pandas Series s with keys 'a' to 'd' and values 0.25, 0.50, 0.75, and 1.00, then adds a key 'e' with value 1.25. Compare slicing s by label from 'a' to 'c' with slicing it by position from 0 to 2. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -199,11 +199,11 @@ pd.DataFrame({
 
 ###
 
-A `Series` builds on this dictionary-like interface and provides array-style item selection via the same basic mechanisms as NumPy arrays—that is, slices, masking, and fancy indexing. Notice that when slicing with an explicit index (e.g., `data['a':'c']`), the final index is *included* in the slice, while when slicing with an implicit index (e.g., `data[0:2]`), the final index is *excluded* from the slice.
+Notice that when slicing with an explicit index (e.g., `data['a':'c']`), the final index is *included* in the slice, while when slicing with an implicit index (e.g., `data[0:2]`), the final index is *excluded* from the slice.
 
 ### Exercise 3
 
-See why integer labels make bare bracket slicing treacherous. Replace the code in that working chunk to create `int_s = pd.Series(['Adelanto', 'Bakersfield', 'Carmel'], index=[1, 3, 5])` and print a four-row DataFrame comparing `int_s[1]`, `int_s[1:3]`, `int_s.loc[1:3]`, and `int_s.iloc[1:3]`. Render.
+Replace the code to create a `Series` `int_s` of Adelanto, Bakersfield, and Carmel with the integer labels 1, 3, and 5. Compare four selections: bare brackets with 1, bare brackets with 1:3, `.loc` with 1:3, and `.iloc` with 1:3. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -211,7 +211,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: explicit-and-positional-indexers-3
 #| echo: false
 learnr2::question(
-  "See why integer labels make bare bracket slicing treacherous. Replace the code in that working chunk to create int_s = pd.Series(['Adelanto', 'Bakersfield', 'Carmel'], index=[1, 3, 5]) and print a four-row DataFrame comparing int_s[1], int_s[1:3], int_s.loc[1:3], and int_s.iloc[1:3]. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to create a Series int_s of Adelanto, Bakersfield, and Carmel with the integer labels 1, 3, and 5. Compare four selections: bare brackets with 1, bare brackets with 1:3, .loc with 1:3, and .iloc with 1:3. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -237,17 +237,17 @@ pd.DataFrame({
 
 ###
 
-Because of this potential confusion in the case of integer indexes, Pandas provides some special *indexer* attributes that explicitly expose certain indexing schemes. Bare `int_s[1]` matches label `1` (`'Adelanto'`), yet bare `int_s[1:3]` silently switches to positions `1` and `2` (`['Bakersfield', 'Carmel']`), whereas `.loc[1:3]` and `.iloc[1:3]` state your intent unambiguously.
+Because of this potential confusion in the case of integer indexes, Pandas provides some special *indexer* attributes that explicitly expose certain indexing schemes. Bare brackets with 1 use the label, but bare brackets with 1:3 switch to positions, while `.loc` and `.iloc` always say which one you mean.
 
 ### Exercise 4
 
-In your own words, explain how `.loc` and `.iloc` differ when slicing a **pandas** `Series` or `DataFrame` that has an integer index.
+In your own words, how do `.loc` and `.iloc` differ when slicing?
 
 ```{r}
 #| label: explicit-and-positional-indexers-4
 #| echo: false
 learnr2::question(
-  "In your own words, explain how .loc and .iloc differ when slicing a pandas Series or DataFrame that has an integer index.",
+  "In your own words, how do .loc and .iloc differ when slicing?",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -258,7 +258,7 @@ learnr2::question(
 
 ###
 
-The `.loc` indexer always slices by explicit index labels and includes the stop label in the result. By contrast, `.iloc` always slices by zero-based integer positions like a standard Python list or **NumPy** array and excludes the stop position.
+`.loc` slices by labels and includes the stop label. `.iloc` slices by integer positions and leaves out the stop position.
 
 ###
 
@@ -266,7 +266,7 @@ Reach for `.loc` or `.iloc` whenever a `DataFrame` keeps integer row labels afte
 
 ### Exercise 5
 
-Verify that endpoint difference directly on `data/california_cities.csv`, whose default row index runs from `0` to `481`. Replace the code in the working chunk to read `data/california_cities.csv` and compare `.loc[0:4, "city":"elevation_m"]` against `.iloc[0:4, 1:5]`, printing each slice's shape and matched city names. Render.
+Replace the code to read `data/california_cities.csv` as `cities`. Select rows 0 to 4 and the columns from `city` to `elevation_m`, once by label with `.loc` and once by position with `.iloc`. Show each result's shape and cities. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -274,7 +274,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: explicit-and-positional-indexers-5
 #| echo: false
 learnr2::question(
-  "Verify that endpoint difference directly on data/california_cities.csv, whose default row index runs from 0 to 481. Replace the code in the working chunk to read data/california_cities.csv and compare .loc[0:4, \"city\":\"elevation_m\"] against .iloc[0:4, 1:5], printing each slice's shape and matched city names. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to read data/california_cities.csv as cities. Select rows 0 to 4 and the columns from city to elevation_m, once by label with .loc and once by position with .iloc. Show each result's shape and cities. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -297,11 +297,11 @@ pd.DataFrame({
 
 ###
 
-`.loc[0:4, "city":"elevation_m"]` returns `5` rows (`Adelanto` through `Alhambra`) and includes `"elevation_m"`, whereas `.iloc[0:4, 1:5]` stops before row `4` and column `5` to return `4` rows (`Adelanto` through `Albany`) across the same `4` columns.
+`.loc` returns 5 rows, Adelanto through Alhambra, because it includes the stop label. `.iloc` stops before row 4 and returns only 4 rows.
 
 ### Exercise 6
 
-Test why dictionary-style bracket lookup is safer than attribute shorthand and differs from raw two-dimensional array indexing. Replace the code in the working chunk to take the first three rows of `cities` with columns `city`, `latd`, and `population_total` renamed to `pop`, and print a summary showing `demo["pop"].tolist()`, whether `demo.pop is demo["pop"]`, and what `demo.values[0]` returns. Render.
+Replace the code to keep the first three rows of `cities` and the columns `city`, `latd`, and `population_total`, renamed to `pop`, as `demo`. Check whether `demo.pop` is the same as `demo["pop"]`, and show the first row of the underlying array. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -309,7 +309,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: explicit-and-positional-indexers-6
 #| echo: false
 learnr2::question(
-  "Test why dictionary-style bracket lookup is safer than attribute shorthand and differs from raw two-dimensional array indexing. Replace the code in the working chunk to take the first three rows of cities with columns city, latd, and population_total renamed to pop, and print a summary showing demo[\"pop\"].tolist(), whether demo.pop is demo[\"pop\"], and what demo.values[0] returns. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to keep the first three rows of cities and the columns city, latd, and population_total, renamed to pop, as demo. Check whether demo.pop is the same as demo[\"pop\"], and show the first row of the underlying array. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -330,11 +330,11 @@ pd.DataFrame({
 
 ###
 
-`demo.pop is demo["pop"]` evaluates to `False` because `DataFrame.pop()` is a built-in method that removes a column! Meanwhile, indexing `demo["pop"]` selects a column, whereas indexing the underlying array `demo.values[0]` selects the first row (`['Adelanto', 34.57611111111112, 31765]`).
+`demo.pop` is not the column but a built-in method that removes a column, so attribute access fails here. Indexing `demo` with a name picks a column, while indexing its underlying array picks a row.
 
 ### Exercise 7
 
-Now use `.loc` to audit and repair missing elevation records in `data/california_cities.csv`. Replace the code in the working chunk to count missing entries in `elevation_m` and `elevation_ft`, fill missing `elevation_m` values from `elevation_ft * 0.3048` where `elevation_ft` is available, and print all California cities with recovered or original elevations below sea level (`< 0` m), sorted from lowest to highest. Render.
+Replace the code to count the missing values in `elevation_m` and `elevation_ft`. Fill in missing `elevation_m` values from `elevation_ft` where you can, and show every city below sea level, from lowest to highest. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -342,7 +342,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: explicit-and-positional-indexers-7
 #| echo: false
 learnr2::question(
-  "Now use .loc to audit and repair missing elevation records in data/california_cities.csv. Replace the code in the working chunk to count missing entries in elevation_m and elevation_ft, fill missing elevation_m values from elevation_ft * 0.3048 where elevation_ft is available, and print all California cities with recovered or original elevations below sea level (< 0 m), sorted from lowest to highest. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to count the missing values in elevation_m and elevation_ft. Fill in missing elevation_m values from elevation_ft where you can, and show every city below sea level, from lowest to highest. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -366,11 +366,11 @@ cities.loc[cities["elevation_m"] < 0, ["city", "latd", "elevation_m", "elevation
 
 ###
 
-`48` cities were missing `elevation_m`, yet `40` of them carried a valid `elevation_ft` right next door! Repairing those `40` entries with `.loc` raises valid coverage to `474` of `482` cities and uncovers `Calipatria` (`-54.86` m, `-180.0` ft) and `Westmorland` (`-49.99` m, `-164.0` ft), the two lowest-lying cities in the Salton Trough, which were previously hidden as `NaN`.
+Of the 48 cities missing `elevation_m`, 40 had a value in `elevation_ft`. Filling those in reveals Calipatria, at -54.86 m, as the lowest city in the data.
 
 ### Exercise 8
 
-Summarize how city elevations shift from southern to northern California across those `474` cities. Replace the code in the working chunk to repair `elevation_m` from `elevation_ft`, group valid cities into four latitude bands (`32.0` to `34.5`°N, `34.5` to `37.0`°N, `37.0` to `39.0`°N, and `39.0` to `42.5`°N) using `pd.cut()`, and display each band's city count, minimum, `25`th percentile, median, `75`th percentile, and maximum elevation in meters. Render.
+Replace the code to repair `elevation_m` again and group the cities into four latitude bands with edges at 32.0, 34.5, 37.0, 39.0, and 42.5°N. Show each band's number of cities and a five-number summary of its elevations. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -378,7 +378,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: explicit-and-positional-indexers-8
 #| echo: false
 learnr2::question(
-  "Summarize how city elevations shift from southern to northern California across those 474 cities. Replace the code in the working chunk to repair elevation_m from elevation_ft, group valid cities into four latitude bands (32.0 to 34.5°N, 34.5 to 37.0°N, 37.0 to 39.0°N, and 39.0 to 42.5°N) using pd.cut(), and display each band's city count, minimum, 25th percentile, median, 75th percentile, and maximum elevation in meters. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to repair elevation_m again and group the cities into four latitude bands with edges at 32.0, 34.5, 37.0, 39.0, and 42.5°N. Show each band's number of cities and a five-number summary of its elevations. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -415,11 +415,11 @@ valid_elev["lat_band"] = pd.cut(
 
 ###
 
-The `Bay & Sierra (37.0-39.0°N)` band has the lowest median elevation (`30.0` m across `151` cities clustered around San Francisco Bay and the Delta) yet contains the state's highest town (`MammothLakes` at `2,402.0` m), while `North (39.0-42.0°N)` spans the widest interquartile range from `28.8` m to `777.2` m (`median 112.5` m).
+The 37.0-39.0°N band has the lowest median elevation, 30.0 m, yet it holds the highest town, Mammoth Lakes, at 2,402.0 m. A median alone would hide that range.
 
 ### Exercise 9
 
-Replace the code in the working chunk to draw a rough horizontal boxplot comparing `elevation_m` across the four latitude bands for all `474` cities with known elevation. Render.
+Replace the code with a rough horizontal boxplot of `elevation_m` for each of the four latitude bands. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -427,7 +427,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: explicit-and-positional-indexers-9
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough horizontal boxplot comparing elevation_m across the four latitude bands for all 474 cities with known elevation. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code with a rough horizontal boxplot of elevation_m for each of the four latitude bands. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -458,11 +458,11 @@ plt.show()
 
 ###
 
-Every latitude band concentrates most incorporated cities below `250` m near coasts and valley floors while sending a long upper tail into the Peninsular, Transverse, Sierra Nevada, and Cascade ranges.
+In every band, most cities sit below 250 m, on coasts and valley floors. Each band also has a long upper tail of mountain towns.
 
 ### Exercise 10
 
-Polish the graphic in that working chunk for publication: overlay jittered city points behind translucent horizontal boxplots across the four latitude bands, add a vertical dashed sea-level reference line (`0` m), annotate extremes (`Calipatria` at `-55` m and `MammothLakes` at `2,402` m), and include a Title-Case title, a takeaway subtitle, human-readable axis labels with units, a `Source:` caption noting `n = 474` (`40` converted from feet and `8` missing excluded), a subtle grid, and hidden top and right spines. Render.
+Improve the plot. Show each city as a jittered point behind see-through boxes, add a dashed line at sea level, and label the lowest and highest cities. Add a title, a subtitle stating the main finding, axis labels with units, a source caption, light grid lines, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -470,7 +470,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: explicit-and-positional-indexers-10
 #| echo: false
 learnr2::question(
-  "Polish the graphic in that working chunk for publication: overlay jittered city points behind translucent horizontal boxplots across the four latitude bands, add a vertical dashed sea-level reference line (0 m), annotate extremes (Calipatria at -55 m and MammothLakes at 2,402 m), and include a Title-Case title, a takeaway subtitle, human-readable axis labels with units, a Source: caption noting n = 474 (40 converted from feet and 8 missing excluded), a subtle grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Improve the plot. Show each city as a jittered point behind see-through boxes, add a dashed line at sea level, and label the lowest and highest cities. Add a title, a subtitle stating the main finding, axis labels with units, a source caption, light grid lines, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -536,17 +536,17 @@ plt.show()
 
 ###
 
-Showing every city alongside the interquartile box reveals two geographic patterns that a bare boxplot hides: `8` sub-sea-level Salton Trough cities in the south and a bimodal split in northern California between Sacramento Valley towns and mountain communities above `750` m.
+Showing every city beside the box reveals what a bare boxplot hides. In the north, valley towns and mountain towns above 750 m form two separate groups.
 
 ### Exercise 11
 
-Look at your finished California city elevation graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
 #| label: explicit-and-positional-indexers-11
 #| echo: false
 learnr2::question(
-  "Look at your finished California city elevation graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -557,11 +557,11 @@ learnr2::question(
 
 ###
 
-This horizontal boxplot and strip chart compares elevations in meters for `474` California cities across four latitude bands from `32.5`°N to `42.0`°N. Medians stay low between `30` m in the Bay and Sierra band and `113` m in the North, while southern desert towns dip to `-55` m at `Calipatria` and high-country towns reach `2,402` m at `MammothLakes`.
+The plot compares the elevations of 474 California cities across four latitude bands. Medians stay low in every band, from 30 m to 113 m, while Calipatria dips to -55 m and Mammoth Lakes reaches 2,402 m.
 
 ###
 
-Repairing `elevation_m` from `elevation_ft` via `.loc` before plotting prevented `40` valid cities, including `Calipatria` and `Bakersfield`, from vanishing silently.
+Without the repair from `elevation_ft`, 40 cities, including Calipatria and Bakersfield, would have vanished from this plot without warning.
 
 ### Exercise 12
 
@@ -595,15 +595,15 @@ indexing-and-selection $ git log --oneline -3
 
 ###
 
-Saving a clean commit after Topic 1 locks in your elevation graphic before you add a second analysis chunk to `work.qmd`.
+The repair used `.loc` with a mask for the rows and a name for the column. That is how **pandas** changes some cells of a `DataFrame` and leaves the rest alone.
 
 ## Boolean masks and population density
 
-Any of the familiar NumPy-style data access patterns can be used within these indexers. Combining row-wise boolean masks with explicit column lists inside `.loc[mask, cols]` lets you audit missing measurements, isolate data-entry errors, and explore how California's municipal population density (`population_total / area_total_km2`) varies with land area and coastal water boundaries.
+Any of the familiar NumPy-style data access patterns can be used within these indexers. This section uses them to find errors in the city data and to plot population density.
 
 ### Exercise 1
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that reads `data/california_cities.csv`, adds a derived `density` column equal to `population_total / area_total_km2` via dictionary-style column assignment, and prints the `count`, `mean`, `median`, `min`, and `max` for `population_total`, `area_total_km2`, `area_land_km2`, and `density` rounded to `2` decimal places. Render.
+Start a new chunk at the bottom of `work.qmd` that reads `data/california_cities.csv` as `cities2` and adds a `density` column, `population_total` divided by `area_total_km2`. Summarize `population_total`, `area_total_km2`, `area_land_km2`, and `density`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -611,7 +611,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: boolean-masks-and-population-density-1
 #| echo: false
 learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that reads data/california_cities.csv, adds a derived density column equal to population_total / area_total_km2 via dictionary-style column assignment, and prints the count, mean, median, min, and max for population_total, area_total_km2, area_land_km2, and density rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new chunk at the bottom of work.qmd that reads data/california_cities.csv as cities2 and adds a density column, population_total divided by area_total_km2. Summarize population_total, area_total_km2, area_land_km2, and density. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -631,11 +631,11 @@ cities2[["population_total", "area_total_km2", "area_land_km2", "density"]].agg(
 
 ###
 
-In particular, you should avoid the temptation to try column assignment via attributes (i.e., use `data['pop'] = z` rather than `data.pop = z`). Look closely at that summary table: `population_total` has `482` rows, yet `area_total_km2` and `density` drop to `477`, and the minimum `population_total` is `1.00` (`density = 0.02` people per $\text{km}^2$)!
+In particular, you should avoid the temptation to try column assignment via attributes (i.e., use `data['pop'] = z` rather than `data.pop = z`). In the summary, `area_total_km2` has only 477 values out of 482, and the smallest `population_total` is 1.
 
 ### Exercise 2
 
-Use `.loc[mask, cols]` in this second working chunk to inspect all `5` cities where `area_total_km2` is missing, selecting `city`, `population_total`, `area_total_sq_mi`, `area_land_sq_mi`, `area_total_km2`, and `area_land_km2`. Render.
+Replace the code to show the five cities with a missing `area_total_km2`, with their names, populations, and all four area columns in square miles and square kilometers. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -643,7 +643,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: boolean-masks-and-population-density-2
 #| echo: false
 learnr2::question(
-  "Use .loc[mask, cols] in this second working chunk to inspect all 5 cities where area_total_km2 is missing, selecting city, population_total, area_total_sq_mi, area_land_sq_mi, area_total_km2, and area_land_km2. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to show the five cities with a missing area_total_km2, with their names, populations, and all four area columns in square miles and square kilometers. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -663,11 +663,11 @@ cities2.loc[
 
 ###
 
-Four major municipalities, including `SanFrancisco` (`837,442` residents, `231.89` sq mi total and `46.87` sq mi land), `SantaMonica` (`89,736`), `UnionCity` (`72,155`), and `LosAltos` (`28,976`), have complete square-mile columns while their kilometer columns were left `NaN`! Only `Gridley` lacks `area_total_sq_mi` as well.
+Four of these cities, including San Francisco, have their areas in square miles but not in square kilometers. Only Gridley is missing both.
 
 ### Exercise 3
 
-Repair those `4` recoverable cities in the second working chunk using `.loc` boolean masks (`1` square mile equals `2.589988` $\text{km}^2$), compute both `density` (`population_total / area_total_km2`) and `land_density` (`population_total / area_land_km2`), and display the `4` repaired rows rounded to `2` decimal places. Render.
+Replace the code to fill in those four cities' square-kilometer areas from their square-mile areas, using 1 square mile = 2.589988 $\text{km}^2$. Compute `density` and also `land_density`, people per $\text{km}^2$ of land, and show the four repaired rows. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -675,7 +675,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: boolean-masks-and-population-density-3
 #| echo: false
 learnr2::question(
-  "Repair those 4 recoverable cities in the second working chunk using .loc boolean masks (1 square mile equals 2.589988 km²), compute both density (population_total / area_total_km2) and land_density (population_total / area_land_km2), and display the 4 repaired rows rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to fill in those four cities' square-kilometer areas from their square-mile areas, using 1 square mile = 2.589988 km². Compute density and also land_density, people per km² of land, and show the four repaired rows. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -698,11 +698,11 @@ cities2.loc[fix_tot, ["city", "population_total", "area_total_km2", "area_land_k
 
 ###
 
-Recovering `SanFrancisco` reveals a nearly fivefold split between its total-area density (`1,394.36` people per $\text{km}^2$ across `600.59` $\text{km}^2$) and its land density (`6,898.60` people per $\text{km}^2$ on `121.39` $\text{km}^2$), because `80.0%` of its municipal boundary lies under San Francisco Bay and the Pacific Ocean.
+San Francisco has 1,394.36 people per $\text{km}^2$ of total area but 6,898.60 per $\text{km}^2$ of land. About 80% of the city's area is water.
 
 ### Exercise 4
 
-Now investigate the suspiciously tiny minimum population (`1`) from Exercise 1. Replace the code in the second working chunk (keeping the square-mile repair) to use `.loc` with the mask `cities2["density"] < 50` and select `city`, `population_total`, `area_total_km2`, `area_land_km2`, and `density`, sorted from lowest to highest `density`. Render.
+Keep the repair, and replace the rest of the code to show every city with a `density` below 50 people per $\text{km}^2$, from lowest to highest. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -710,7 +710,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: boolean-masks-and-population-density-4
 #| echo: false
 learnr2::question(
-  "Now investigate the suspiciously tiny minimum population (1) from Exercise 1. Replace the code in the second working chunk (keeping the square-mile repair) to use .loc with the mask cities2[\"density\"] < 50 and select city, population_total, area_total_km2, area_land_km2, and density, sorted from lowest to highest density. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Keep the repair, and replace the rest of the code to show every city with a density below 50 people per km², from lowest to highest. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -736,11 +736,11 @@ cities2.loc[
 
 ###
 
-`Pomona` (`59.47` $\text{km}^2$, actual 2010 population near `149,000`) was scraped into `california_cities.csv` with `population_total = 1` (`0.02` people per $\text{km}^2$)! By contrast, `Industry` (`219` residents) and `Vernon` (`112` residents) are genuine Los Angeles County industrial enclaves, and `CaliforniaCity` (`527.40` $\text{km}^2$) is a vast Mojave Desert municipality.
+Pomona shows a `population_total` of 1, an error in the data, since its real population is near 149,000. Industry and Vernon, by contrast, really are tiny industrial cities.
 
 ### Exercise 5
 
-Check the opposite extreme by replacing the code in the second working chunk (keeping the square-mile repair) to select `city`, `population_total`, `area_total_km2`, `area_land_km2`, `elevation_m`, and `density` via `.loc` for every city with `density > 5500`, sorted from highest to lowest `density`. Render.
+Keep the repair, and show every city with a `density` above 5,500 people per $\text{km}^2$, with its areas and `elevation_m`, from highest to lowest. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -748,7 +748,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: boolean-masks-and-population-density-5
 #| echo: false
 learnr2::question(
-  "Check the opposite extreme by replacing the code in the second working chunk (keeping the square-mile repair) to select city, population_total, area_total_km2, area_land_km2, elevation_m, and density via .loc for every city with density > 5500, sorted from highest to lowest density. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Keep the repair, and show every city with a density above 5,500 people per km², with its areas and elevation_m, from highest to lowest. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -774,11 +774,11 @@ cities2.loc[
 
 ###
 
-All `8` cities exceeding `5,500` people per $\text{km}^2$ in total area are compact, low-elevation (`10` m to `86` m) Los Angeles basin municipalities led by `Maywood` (`8,976.08` people per $\text{km}^2$ on `3.05` $\text{km}^2$), `Cudahy` (`7,497.64`), `HuntingtonPark` (`7,440.02`), and `WestHollywood` (`7,088.79`).
+All 8 of these cities are small, low-lying cities in the Los Angeles basin. Maywood leads with 8,976.08 people per $\text{km}^2$.
 
 ### Exercise 6
 
-See why `SanFrancisco` missed that `5,500` cutoff on total area even though its land density approaches `6,900` people per $\text{km}^2$. Replace the code in the second working chunk (keeping the square-mile repair) to filter with `.loc` to cities where `area_water_percent > 65` and `density` is non-missing, displaying `city`, `area_water_percent`, `density`, `land_density`, and their ratio `land_density / density` sorted by `area_water_percent` descending. Render.
+Keep the repair, and show every city whose area is more than 65% water, with its `density`, its `land_density`, and the ratio of the two, sorted by water share. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -786,7 +786,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: boolean-masks-and-population-density-6
 #| echo: false
 learnr2::question(
-  "See why SanFrancisco missed that 5,500 cutoff on total area even though its land density approaches 6,900 people per km². Replace the code in the second working chunk (keeping the square-mile repair) to filter with .loc to cities where area_water_percent > 65 and density is non-missing, displaying city, area_water_percent, density, land_density, and their ratio land_density / density sorted by area_water_percent descending. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Keep the repair, and show every city whose area is more than 65% water, with its density, its land_density, and the ratio of the two, sorted by water share. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -814,44 +814,19 @@ cities2.loc[
 
 ###
 
-Across these `13` bay and coastal municipalities, submerged jurisdiction inflates total area so strongly that land density runs `2.93` times (`Hercules`) to `6.49` times (`Brisbane`, `84.58%` water) higher than `population_total / area_total_km2`.
+In these 13 cities, land density is 2.93 to 6.49 times total-area density, because water counts toward total area. That is why San Francisco fell short of the cutoff in the last exercise.
 
 ### Exercise 7
 
-Look at the `13`-city water-area density table on your rendered page. Describe what this table shows.
+Keep the repair, and drop Gridley, which has no total area, and Pomona, whose `population_total` is 1. Group the other 480 cities by `area_land_km2` into under 15, 15 to 60, and over 60 $\text{km}^2$, and show each group's count, median population, median `density`, and maximum `density`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
 #| label: boolean-masks-and-population-density-7
 #| echo: false
 learnr2::question(
-  "Look at the 13-city water-area density table on your rendered page. Describe what this table shows.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-This table lists `13` California coastal and bay cities whose municipal boundaries are more than `65%` water, led by `Brisbane` at `84.58%` and including `SanFrancisco` at `80.00%`. Because water counts toward `area_total_km2` but holds no housing, each city's land-area density is roughly three to six and a half times higher than its total-area density.
-
-###
-
-Whenever municipal boundaries extend across bays or harbors, checking `area_water_percent` prevents coastal cities from looking deceptively sparse in total-area density rankings.
-
-### Exercise 8
-
-Summarize the `480` clean cities (excluding `Gridley`, which lacks total area, and `Pomona`'s `population_total == 1` scraping error) across three land-area size tiers before plotting. Replace the code in the second working chunk to filter with `.loc` to valid rows with `population_total > 1`, bin `area_land_km2` into `Compact (<15 km²)`, `Mid-sized (15-60 km²)`, and `Sprawling (>60 km²)`, and print each tier's city count, median population, median `density`, and maximum `density`. Render.
-
-In the R Terminal, run `show_file("work.qmd")`. CP/CR.
-
-```{r}
-#| label: boolean-masks-and-population-density-8
-#| echo: false
-learnr2::question(
-  "Summarize the 480 clean cities (excluding Gridley, which lacks total area, and Pomona's population_total == 1 scraping error) across three land-area size tiers before plotting. Replace the code in the second working chunk to filter with .loc to valid rows with population_total > 1, bin area_land_km2 into Compact (<15 km²), Mid-sized (15-60 km²), and Sprawling (>60 km²), and print each tier's city count, median population, median density, and maximum density. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Keep the repair, and drop Gridley, which has no total area, and Pomona, whose population_total is 1. Group the other 480 cities by area_land_km2 into under 15, 15 to 60, and over 60 km², and show each group's count, median population, median density, and maximum density. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -860,7 +835,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: boolean-masks-and-population-density-8-answer
+#| label: boolean-masks-and-population-density-7-answer
 #| echo: true
 cities2 = pd.read_csv("data/california_cities.csv")
 fix_tot = cities2["area_total_km2"].isna() & cities2["area_total_sq_mi"].notna()
@@ -891,19 +866,19 @@ clean["area_tier"] = pd.cut(
 
 ###
 
-Median population grows more than tenfold from `9,999` in the `182` compact cities to `104,454` in the `94` sprawling cities, while median `density` slips from `1,299.2` to `1,027.6` people per $\text{km}^2$ and peak `density` nearly halves from `8,976.1` to `4,553.4`.
+Median population grows more than tenfold from the smallest group to the largest, from 9,999 to 104,454. Median `density` even falls slightly, so larger cities are not denser.
 
-### Exercise 9
+### Exercise 8
 
-Replace the code in the second working chunk to draw a rough scatter plot of `density` (`population_total / area_total_km2`) on the vertical axis against `area_land_km2` on the horizontal axis using logarithmic scales on both axes for the `480` clean cities. Render.
+Replace the code with a rough scatter plot of `density` against `area_land_km2` for the 480 clean cities, with log scales on both axes. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: boolean-masks-and-population-density-9
+#| label: boolean-masks-and-population-density-8
 #| echo: false
 learnr2::question(
-  "Replace the code in the second working chunk to draw a rough scatter plot of density (population_total / area_total_km2) on the vertical axis against area_land_km2 on the horizontal axis using logarithmic scales on both axes for the 480 clean cities. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code with a rough scatter plot of density against area_land_km2 for the 480 clean cities, with log scales on both axes. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -914,7 +889,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: boolean-masks-and-population-density-9-answer
+#| label: boolean-masks-and-population-density-8-answer
 #| echo: true
 #| fig-alt: "Log-log scatter plot of total-area population density in people per square kilometer against municipal land area in square kilometers for 480 California cities, showing most cities clustered between 500 and 3,000 people per square kilometer across three orders of magnitude in land area."
 cities2 = pd.read_csv("data/california_cities.csv")
@@ -939,19 +914,19 @@ plt.show()
 
 ###
 
-Logarithmic axes spread out three orders of magnitude in land area (`0.81` $\text{km}^2$ to `1,214.0` $\text{km}^2$) and reveal a dense horizontal band between `700` and `2,500` people per $\text{km}^2$ alongside distinct low-density industrial, desert, and bay-water outliers.
+Log scales spread land areas from 0.81 to 1,214.0 $\text{km}^2$ across the plot. Most cities form a band of similar density, with a few low outliers.
 
-### Exercise 10
+### Exercise 9
 
-Polish that scatter plot in the second working chunk into a finished graphic: distinguish water-rich coastal cities (`area_water_percent >= 25%`) from mostly land-locked cities (`< 25%` water) using `.loc` boolean masks, add a horizontal dashed line for the statewide median density (`1,258` people per $\text{km}^2$), label notable landmarks (`Maywood`, `LosAngeles`, `SanFrancisco`, `CaliforniaCity`, and `Industry`), and provide a Title-Case title, a takeaway subtitle, human-readable axis labels with units, a `Source:` caption noting `n = 480` (`4` converted from sq mi, `Gridley` and `Pomona` excluded), a subtle grid, and hidden top and right spines. Render.
+Improve the plot. Color cities with at least 25% water differently from the rest, add a dashed line at the median density, and label a few notable cities. Add a title, a subtitle stating the main finding, axis labels with units, a source caption, light grid lines, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: boolean-masks-and-population-density-10
+#| label: boolean-masks-and-population-density-9
 #| echo: false
 learnr2::question(
-  "Polish that scatter plot in the second working chunk into a finished graphic: distinguish water-rich coastal cities (area_water_percent >= 25%) from mostly land-locked cities (< 25% water) using .loc boolean masks, add a horizontal dashed line for the statewide median density (1,258 people per km²), label notable landmarks (Maywood, LosAngeles, SanFrancisco, CaliforniaCity, and Industry), and provide a Title-Case title, a takeaway subtitle, human-readable axis labels with units, a Source: caption noting n = 480 (4 converted from sq mi, Gridley and Pomona excluded), a subtle grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Improve the plot. Color cities with at least 25% water differently from the rest, add a dashed line at the median density, and label a few notable cities. Add a title, a subtitle stating the main finding, axis labels with units, a source caption, light grid lines, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -962,7 +937,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: boolean-masks-and-population-density-10-answer
+#| label: boolean-masks-and-population-density-9-answer
 #| echo: true
 #| fig-alt: "Finished log-log scatter plot of total-area population density (people per square kilometer) against land area (square kilometers) for 480 California cities, contrasting mostly land cities (<25% water, n=444) with water-rich coastal cities (>=25% water, n=36) that sit lower on total-area density, with Maywood, Los Angeles, San Francisco, California City, and Industry annotated."
 cities2 = pd.read_csv("data/california_cities.csv")
@@ -1024,17 +999,17 @@ plt.show()
 
 ###
 
-Separating the `36` water-rich municipalities (`>= 25%` water) with `.loc` explains why coastal cities like `SanFrancisco` fall near the statewide median on `population_total / area_total_km2` despite dense urban land footprints.
+The 36 water-rich cities sit lower than their land would suggest, because water counts toward their total area. San Francisco lands near the median despite its dense neighborhoods.
 
-### Exercise 11
+### Exercise 10
 
-Look at your finished population-density scatter plot in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
-#| label: boolean-masks-and-population-density-11
+#| label: boolean-masks-and-population-density-10
 #| echo: false
 learnr2::question(
-  "Look at your finished population-density scatter plot in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -1045,15 +1020,15 @@ learnr2::question(
 
 ###
 
-This log-log scatter plot displays total-area population density in people per square kilometer against municipal land area in square kilometers for `480` California cities. Most municipalities cluster around the median of `1,258` people per square kilometer, compact suburbs peak at `Maywood` (`8,976` people per square kilometer), and water-rich bay cities, industrial enclaves, and desert towns sit well below the main cloud.
+The plot shows population density against land area, both on log scales, for 480 California cities. Most cities cluster near the median of 1,258 people per square kilometer, Maywood is the densest at 8,976, and water-rich and desert cities sit below the main cloud.
 
 ###
 
-Auditing missing `area_total_km2` cells and the `Pomona` `population_total = 1` record with `.loc` before plotting ensured `SanFrancisco` stayed in the graphic while a single scraping error did not distort the vertical axis by two orders of magnitude!
+Without the audit, San Francisco would be missing from this plot, and Pomona's false density of 0.02 would stretch the vertical axis far below every real city.
 
 ## Summary
 
-This tutorial covered [Data Indexing and Selection](https://jakevdp.github.io/PythonDataScienceHandbook/03.02-data-indexing-and-selection.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **pandas** combines dictionary-style key lookup with **NumPy**-style slicing and boolean masking, how `.loc` and `.iloc` eliminate integer-index ambiguity, and how **Matplotlib** visualizes California city elevations and population density.
+This tutorial covered [Data Indexing and Selection](https://jakevdp.github.io/PythonDataScienceHandbook/03.02-data-indexing-and-selection.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You selected California city data with **pandas** by label, by position, and with masks, and plotted city elevations and densities with **Matplotlib**.
 
 For further reading, consult the [pandas Indexing and Selecting Data User Guide](https://pandas.pydata.org/docs/user_guide/indexing.html) for multi-axis selection rules and `Copy-on-Write` semantics, and the [pandas DataFrame.loc API Reference](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.loc.html) for callable and boolean indexers.
 

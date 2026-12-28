@@ -44,7 +44,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [Input and Output History](https://jakevdp.github.io/PythonDataScienceHandbook/01.04-input-output-history.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[IPython](https://ipython.readthedocs.io/en/stable/)** tracks executed commands in `In`, caches return values in `Out` and underscore variables, suppresses large unwanted outputs, and inspires step-cached pipelines in **[NumPy](https://numpy.org/doc/stable/)**, **[pandas](https://pandas.pydata.org/docs/)**, and **[Matplotlib](https://matplotlib.org/stable/)**. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+This tutorial covers [Input and Output History](https://jakevdp.github.io/PythonDataScienceHandbook/01.04-input-output-history.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[IPython](https://ipython.readthedocs.io/en/stable/)** stores past commands and results, and build similar step caches with **[NumPy](https://numpy.org/doc/stable/)**, **[pandas](https://pandas.pydata.org/docs/)**, and **[Matplotlib](https://matplotlib.org/stable/)**. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -82,7 +82,7 @@ work_files
 
 ###
 
-Additionally, in both the shell and notebooks, IPython exposes several ways to obtain the output of previous commands, as well as string versions of the commands themselves. Keeping `work_files` in `.gitignore` leaves your repository clean while Quarto rebuilds `work.html`.
+Additionally, in both the shell and notebooks, IPython exposes several ways to obtain the output of previous commands, as well as string versions of the commands themselves.
 
 ### Exercise 2
 
@@ -142,11 +142,11 @@ Storing raw files inside `data/` keeps input tables separate from your Quarto so
 
 ## Command history and output caching
 
-Interactive **IPython** sessions record every executed snippet as a string inside a `1`-indexed `In` list and store every non-`None` return value inside an `Out` dictionary keyed by step number. Where this can be useful is if you want to interact with past results. This section builds an explicit `In` and `Out` step cache in Python to verify underscore shortcuts, memory retention from unsuppressed outputs, and series approximations converging toward $\pi^2 / 6$.
+**IPython** keeps every command you run in a list called `In` and every result in a dictionary called `Out`. Where this can be useful is if you want to interact with past results. This section imitates that cache in plain Python.
 
 ### Exercise 1
 
-Add a new Python code chunk to `work.qmd` that models a four-step session with `In_log` (starting with `""` at index `0`, followed by importing `math`, evaluating sine and cosine at `2`, and printing `"ready"`) and `Out_log` (mapping only steps whose return value is not `None`), then prints the identity `Out_log[2] ** 2 + Out_log[3] ** 2` and displays a four-row DataFrame of step numbers, command strings, whether each step appears in `Out_log`, and its cached value. Render.
+Add a new Python chunk that imitates a four-step session: import `math`, take the sine of 2, take the cosine of 2, and print `"ready"`. Keep the commands, numbered from 1, in a list `In_log`, and only the returned values in a dictionary `Out_log`. Show both in a table. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -154,7 +154,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: command-history-and-output-caching-1
 #| echo: false
 learnr2::question(
-  "Add a new Python code chunk to work.qmd that models a four-step session with In_log (starting with \"\" at index 0, followed by importing math, evaluating sine and cosine at 2, and printing \"ready\") and Out_log (mapping only steps whose return value is not None), then prints the identity Out_log[2] ** 2 + Out_log[3] ** 2 and displays a four-row DataFrame of step numbers, command strings, whether each step appears in Out_log, and its cached value. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a new Python chunk that imitates a four-step session: import math, take the sine of 2, take the cosine of 2, and print \"ready\". Keep the commands, numbered from 1, in a list In_log, and only the returned values in a dictionary Out_log. Show both in a table. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -180,11 +180,11 @@ pd.DataFrame({
 
 ###
 
-Note that not all operations have outputs: for example, `import` statements and `print` statements don't affect the output. Because `print()` returns `None`, `Out_log` holds only keys `2` (`0.909297`) and `3` (`-0.416147`), whose squares sum to `1.0`.
+Note that not all operations have outputs: for example, `import` statements and `print` statements don't affect the output. So `Out_log` holds only steps 2 and 3, the sine and the cosine.
 
 ### Exercise 2
 
-Extend that session in the working chunk by appending step `5` (`Out_log[2] ** 2 + Out_log[3] ** 2`) and building a four-row DataFrame showing what **IPython**'s trailing-output variables `_`, `__`, and `___` plus the line-number alias `_2` each resolve to (step number and rounded value to `6` decimal places). Render.
+Replace the code to add a fifth step that adds the squares of steps 2 and 3. Show what **IPython**'s `_`, `__`, `___`, and `_2` would each point to. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -192,7 +192,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: command-history-and-output-caching-2
 #| echo: false
 learnr2::question(
-  "Extend that session in the working chunk by appending step 5 (Out_log[2] ** 2 + Out_log[3] ** 2) and building a four-row DataFrame showing what IPython's trailing-output variables _, __, and ___ plus the line-number alias _2 each resolve to (step number and rounded value to 6 decimal places). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to add a fifth step that adds the squares of steps 2 and 3. Show what IPython's _, __, ___, and _2 would each point to. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -231,17 +231,17 @@ pd.DataFrame({
 
 ###
 
-IPython stops there: more than three underscores starts to get a bit hard to count, and at that point it's easier to refer to the output by line number. Notice how `__` skips right past step `4` (`print('ready')`) and lands on step `3` (`-0.416147`).
+IPython stops there: more than three underscores starts to get a bit hard to count, and at that point it's easier to refer to the output by line number. Here `__` skips step 4, the `print()`, and lands on step 3.
 
 ### Exercise 3
 
-In your own words, explain how `In` and `Out` differ in structure and why a `print()` call never updates `Out` or `_`.
+In your own words, how do `In` and `Out` differ?
 
 ```{r}
 #| label: command-history-and-output-caching-3
 #| echo: false
 learnr2::question(
-  "In your own words, explain how In and Out differ in structure and why a print() call never updates Out or _.",
+  "In your own words, how do In and Out differ?",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -252,15 +252,15 @@ learnr2::question(
 
 ###
 
-`In` is a list of command strings indexed in execution order with an empty placeholder at index `0`, whereas `Out` is a dictionary mapping step numbers to non-`None` return values. Because `print()` writes text to the console and returns `None`, **IPython** omits that step from `Out` and leaves `_` pointing at the last expression that returned a value.
+`In` is a list of the commands, as text, in the order they ran. `Out` is a dictionary from step numbers to the values those steps returned, so a step that returns nothing, such as a `print()`, is left out.
 
 ###
 
-For accessing a batch of previous inputs at once, the `%history` magic command is very helpful. Companion magics `%rerun` and `%save` replay or export selected line ranges straight from `In`.
+For accessing a batch of previous inputs at once, the `%history` magic command is very helpful. The `%rerun` and `%save` magics replay or save a range of past inputs.
 
 ### Exercise 4
 
-Caching every return value in `Out` has a hidden memory cost when expressions return big arrays. Replace the code in the working chunk to compare three steps that each build a `1,000,000`-element `float64` array (`seed = 42`): once storing all three outputs in an `Out` dictionary, and once suppressing storage (the effect of adding a trailing semicolon in **IPython**), displaying a two-row DataFrame with cached entry counts and retained megabytes (`nbytes / 1e6`). Render.
+Replace the code to build three arrays of 1,000,000 random numbers each, with seed 42. Compare the memory kept when all three are stored in an `Out` dictionary with the memory kept when none are, as a trailing semicolon does in **IPython**. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -268,7 +268,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: command-history-and-output-caching-4
 #| echo: false
 learnr2::question(
-  "Caching every return value in Out has a hidden memory cost when expressions return big arrays. Replace the code in the working chunk to compare three steps that each build a 1,000,000-element float64 array (seed = 42): once storing all three outputs in an Out dictionary, and once suppressing storage (the effect of adding a trailing semicolon in IPython), displaying a two-row DataFrame with cached entry counts and retained megabytes (nbytes / 1e6). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to build three arrays of 1,000,000 random numbers each, with seed 42. Compare the memory kept when all three are stored in an Out dictionary with the memory kept when none are, as a trailing semicolon does in IPython. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -298,11 +298,11 @@ pd.DataFrame({
 
 ###
 
-Or maybe the command you're executing produces a result that you'd prefer not to store in your output history, perhaps so that it can be deallocated when other references are removed. Keeping three `1,000,000`-float intermediates inside `Out` pins `24.0` MB in memory until the session ends, whereas suppressing them retains `0.0` MB.
+Or maybe the command you're executing produces a result that you'd prefer not to store in your output history, perhaps so that it can be deallocated when other references are removed. Three such arrays kept in `Out` hold 24.0 MB of memory until the session ends.
 
 ### Exercise 5
 
-Now put selective output caching to work on Euler's Basel series, $\sum_{k=1}^{N} \frac{1}{k^2} = \frac{\pi^2}{6}$. Replace the code in the working chunk to compute partial sums at $N = 10, 100, 1{,}000, 10{,}000$, and $100{,}000$, caching only the scalar sum in `out_cache[step]` (not the temporary array of $N$ reciprocals) and displaying a five-row DataFrame of step, `n_terms`, `partial_sum`, and `exact_target` rounded to `7` decimal places. Render.
+Replace the code to compute partial sums of $\sum_{k=1}^{N} 1/k^2$, whose limit is $\pi^2/6$, for $N$ = 10, 100, 1,000, 10,000, and 100,000. Cache only each sum, not its array of terms, in `out_cache`, keyed by step. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -310,7 +310,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: command-history-and-output-caching-5
 #| echo: false
 learnr2::question(
-  "Now put selective output caching to work on Euler's Basel series, sum_{k=1}^N (1 / k^2) = pi^2 / 6. Replace the code in the working chunk to compute partial sums at N = 10, 100, 1,000, 10,000, and 100,000, caching only the scalar sum in out_cache[step] (not the temporary array of N reciprocals) and displaying a five-row DataFrame of step, n_terms, partial_sum, and exact_target rounded to 7 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to compute partial sums of $\\sum_{k=1}^{N} 1/k^2$, whose limit is $\\pi^2/6$, for $N$ = 10, 100, 1,000, 10,000, and 100,000. Cache only each sum, not its array of terms, in out_cache, keyed by step. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -338,11 +338,11 @@ pd.DataFrame({
 
 ###
 
-In this case, using these previous results probably is not necessary, but it can become quite handy if you execute a very expensive computation and forget to assign the result to a variable. Even after `100,000` terms, the partial sum (`1.6449241`) still trails $\pi^2 / 6$ (`1.6449341`) in the fifth decimal place.
+In this case, using these previous results probably is not necessary, but it can become quite handy if you execute a very expensive computation and forget to assign the result to a variable. Even after 100,000 terms, the sum still trails $\pi^2/6$ in the fifth decimal place.
 
 ### Exercise 6
 
-Measure why convergence is so slow. Replace the code in the working chunk to inspect `out_cache` across all five steps and display `step`, `n_terms`, absolute error `target - out_cache[step]`, and the scaled product `n_terms * abs_error` rounded to `5` decimal places. Render.
+Replace the code to show, for each step in `out_cache`, the absolute error of the sum and that error multiplied by $N$. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -350,7 +350,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: command-history-and-output-caching-6
 #| echo: false
 learnr2::question(
-  "Measure why convergence is so slow. Replace the code in the working chunk to inspect out_cache across all five steps and display step, n_terms, absolute error target - out_cache[step], and the scaled product n_terms * abs_error rounded to 5 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to show, for each step in out_cache, the absolute error of the sum and that error multiplied by $N$. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -377,11 +377,11 @@ pd.DataFrame({
 
 ###
 
-Look at the fourth column: `n_terms * abs_error` marches straight toward `1.0` (`0.95166` at $N = 10$, `0.99950` at $N = 1{,}000$, and `0.99999` at $N = 100{,}000$). Multiplying work tenfold buys just one extra decimal digit of accuracy because the omitted tail $\sum_{k=N+1}^{\infty} k^{-2}$ behaves like $1 / N$.
+The error times $N$ approaches 1, so the error shrinks like $1/N$. Ten times as many terms buys only one more correct decimal place.
 
 ### Exercise 7
 
-Because the cached scalars sit in `out_cache`, you can test a midpoint-integral tail correction, $S_N + \frac{1}{N + 0.5}$, directly on the stored sums without regenerating any arrays. Update the working chunk to compare `raw_error` against `corrected_error` (adding $1 / (N + 0.5)$ to each cached partial sum before taking the absolute difference from $\pi^2 / 6$) across all five steps. Render.
+Replace the code to correct each cached sum by adding $1/(N + 0.5)$, an estimate of the missing tail. Compare the raw and corrected errors at each step, without recomputing any sums. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -389,7 +389,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: command-history-and-output-caching-7
 #| echo: false
 learnr2::question(
-  "Because the cached scalars sit in out_cache, you can test a midpoint-integral tail correction, S_N + 1 / (N + 0.5), directly on the stored sums without regenerating any arrays. Update the working chunk to compare raw_error against corrected_error (adding 1 / (N + 0.5) to each cached partial sum before taking the absolute difference from pi^2 / 6) across all five steps. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to correct each cached sum by adding $1/(N + 0.5)$, an estimate of the missing tail. Compare the raw and corrected errors at each step, without recomputing any sums. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -416,11 +416,11 @@ pd.DataFrame({
 
 ###
 
-Adding $1 / (N + 0.5)$ to `out_cache[1]` ($N = 10$) shrinks the error from `9.52e-2` down to `7.18e-5`, and by $N = 1{,}000$ (`8.32e-11`) beats the uncorrected `100,000`-term sum (`1.00e-5`) by five orders of magnitude!
+The correction cuts the error at 10 terms from 9.52e-2 to 7.18e-5. A corrected sum of 1,000 terms is far more accurate than a raw sum of 100,000 terms.
 
 ### Exercise 8
 
-Expand `out_cache` in the working chunk across nine term counts (`10`, `30`, `100`, `300`, `1_000`, `3_000`, `10_000`, `30_000`, and `100_000`) and print the nine-row DataFrame of `step`, `n_terms`, `raw_error`, and `corrected_error` that will drive your convergence plot. Render.
+Replace the code to fill `out_cache` for nine term counts, 10, 30, 100, 300, 1,000, 3,000, 10,000, 30,000, and 100,000, and show the raw and corrected errors for each. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -428,7 +428,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: command-history-and-output-caching-8
 #| echo: false
 learnr2::question(
-  "Expand out_cache in the working chunk across nine term counts (10, 30, 100, 300, 1,000, 3,000, 10,000, 30,000, and 100,000) and print the nine-row DataFrame of step, n_terms, raw_error, and corrected_error that will drive your convergence plot. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to fill out_cache for nine term counts, 10, 30, 100, 300, 1,000, 3,000, 10,000, 30,000, and 100,000, and show the raw and corrected errors for each. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -455,11 +455,11 @@ pd.DataFrame({
 
 ###
 
-Every `10x` jump in `n_terms` cuts `raw_error` by `10x` ($O(N^{-1})$) while cutting `corrected_error` by roughly `1,000x` ($O(N^{-3})$) until `float64` machine precision (`4.44e-16`) is reached at $N = 100{,}000$.
+Each tenfold increase in terms cuts the raw error about tenfold, but the corrected error about a thousandfold. The corrected error stops falling once it reaches the limit of `float64` precision.
 
 ### Exercise 9
 
-Replace the table output in the working chunk with a rough log-log line plot of `raw_error` and `corrected_error` against `n_terms`. Render.
+Replace the table with a rough log-log line plot of the raw and corrected errors against the number of terms. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -467,7 +467,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: command-history-and-output-caching-9
 #| echo: false
 learnr2::question(
-  "Replace the table output in the working chunk with a rough log-log line plot of raw_error and corrected_error against n_terms. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the table with a rough log-log line plot of the raw and corrected errors against the number of terms. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -505,7 +505,7 @@ Straight lines on log-log axes correspond to power-law decay rates, making the t
 
 ### Exercise 10
 
-Polish the convergence plot in that working chunk into a finished graphic: add a Title-Case title, a subtitle stating the $O(N^{-1})$ versus $O(N^{-3})$ convergence takeaway, human-readable axis labels noting the log scales, a horizontal dashed line near `float64` machine epsilon (`2.22e-16`), a `Source:` caption, a light grid, and hidden top and right spines. Render.
+Improve the plot. Add a dashed line at `float64` machine epsilon, a title, a subtitle stating the main finding, axis labels that note the log scales, a source caption, light grid lines, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -513,7 +513,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: command-history-and-output-caching-10
 #| echo: false
 learnr2::question(
-  "Polish the convergence plot in that working chunk into a finished graphic: add a Title-Case title, a subtitle stating the O(N^-1) versus O(N^-3) convergence takeaway, human-readable axis labels noting the log scales, a horizontal dashed line near float64 machine epsilon (2.22e-16), a Source: caption, a light grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Improve the plot. Add a dashed line at float64 machine epsilon, a title, a subtitle stating the main finding, axis labels that note the log scales, a source caption, light grid lines, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -556,17 +556,17 @@ plt.show()
 
 ###
 
-Marking `np.finfo(float).eps` (`2.22e-16`) explains why the red curve flattens slightly between $N = 30{,}000$ and $N = 100{,}000$: `float64` addition cannot resolve differences smaller than its `53`-bit significand allows.
+Machine epsilon, 2.22e-16, is the smallest relative difference a `float64` can resolve. The corrected curve flattens as it approaches that line.
 
 ### Exercise 11
 
-Look at your finished Basel series convergence graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
 #| label: command-history-and-output-caching-11
 #| echo: false
 learnr2::question(
-  "Look at your finished Basel series convergence graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -577,11 +577,11 @@ learnr2::question(
 
 ###
 
-This log-log chart plots the absolute error in approximating $\pi^2 / 6$ against the number of summed terms from `10` to `100,000`. Raw partial sums fall slowly along a line of slope `-1`, whereas adding the midpoint tail correction drops the error three times faster per decade until reaching `float64` machine precision near `2.22e-16`.
+The plot shows the error in approximating $\pi^2/6$ against the number of terms, from 10 to 100,000, on log scales. The raw error falls slowly along a straight line, while the corrected error falls much faster until it reaches machine precision near 2.22e-16.
 
 ###
 
-Scientific libraries such as **[SciPy](https://docs.scipy.org/doc/scipy/)** and **[Joblib](https://joblib.readthedocs.io/en/stable/)** pair convergence acceleration with disk or memory caching so costly numerical evaluations are never repeated unnecessarily.
+**[Joblib](https://joblib.readthedocs.io/en/stable/)** caches the results of slow Python functions on disk. It applies the idea behind `Out` to whole computations.
 
 ### Exercise 12
 
@@ -615,11 +615,11 @@ input-output-history $ git log --oneline -3
 
 ###
 
-Saving a commit after Topic 1 gives you a clean rollback point before adding an external weather dataset in Topic 2.
+With the `-n` option, `%history` shows each past input next to its line number. That is the same number that `Out` and `_2` use.
 
 ## Cached pipeline for Seattle 2014 temperatures
 
-The standard Python shell contains just one simple shortcut for accessing previous output: the variable `_` (i.e., a single underscore) is kept updated with the previous output. Numbered checkpoints like **IPython**'s `Out[1]`, `Out[2]`, and `_2` go further by keeping earlier stages reachable even after new summary tables overwrite `_`. This section builds a four-step `pipe_out` cache for daily weather observations at Seattle-Tacoma International Airport in `2014`, uncovers how raw temperatures are scaled, and plots monthly high and low distributions.
+The standard Python shell contains just one simple shortcut for accessing previous output: the variable `_` (i.e., a single underscore) is kept updated with the previous output. This section builds a numbered cache, `pipe_out`, for Seattle's daily weather in 2014.
 
 ### Exercise 1
 
@@ -650,7 +650,7 @@ Seattle2014.csv
 
 ### Exercise 2
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that creates `pipe_out = {}`, reads `data/Seattle2014.csv` into `pipe_out[1]`, prints its shape, and displays the first five rows of `DATE`, `PRCP`, `TMAX`, and `TMIN`. Render.
+Start a new chunk at the bottom of `work.qmd` that creates an empty dictionary `pipe_out`, reads `data/Seattle2014.csv` into `pipe_out[1]`, and shows its shape and the first five rows of `DATE`, `PRCP`, `TMAX`, and `TMIN`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -658,7 +658,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: cached-pipeline-for-seattle-2014-temperatures-2
 #| echo: false
 learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that creates pipe_out = {}, reads data/Seattle2014.csv into pipe_out[1], prints its shape, and displays the first five rows of DATE, PRCP, TMAX, and TMIN. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new chunk at the bottom of work.qmd that creates an empty dictionary pipe_out, reads data/Seattle2014.csv into pipe_out[1], and shows its shape and the first five rows of DATE, PRCP, TMAX, and TMIN. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -677,11 +677,11 @@ pipe_out[1][["DATE", "PRCP", "TMAX", "TMIN"]].head(5)
 
 ###
 
-Look at `TMAX` on `20140102`: Seattle was definitely not `106` degrees Fahrenheit or Celsius on January 2!
+`TMAX` on January 2 reads 106. Seattle was not 106 degrees on that day, in Fahrenheit or in Celsius.
 
 ### Exercise 3
 
-Audit the raw units and missing-value sentinels of `pipe_out[1]` in that working chunk: print the total count of `-9999` sentinel cells across all `17` columns, and display a three-row DataFrame summarizing the minimum, median, maximum, and `-9999` count for `TMAX`, `TMIN`, and `PRCP`. Render.
+Replace the code to count the -9999 values, which mark missing data, across all columns of `pipe_out[1]`. Then show the minimum, median, maximum, and number of -9999 values for `TMAX`, `TMIN`, and `PRCP`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -689,7 +689,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: cached-pipeline-for-seattle-2014-temperatures-3
 #| echo: false
 learnr2::question(
-  "Audit the raw units and missing-value sentinels of pipe_out[1] in that working chunk: print the total count of -9999 sentinel cells across all 17 columns, and display a three-row DataFrame summarizing the minimum, median, maximum, and -9999 count for TMAX, TMIN, and PRCP. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to count the -9999 values, which mark missing data, across all columns of pipe_out[1]. Then show the minimum, median, maximum, and number of -9999 values for TMAX, TMIN, and PRCP. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -714,11 +714,11 @@ pd.DataFrame({
 
 ###
 
-NOAA GHCN-Daily stores `TMAX`, `TMIN`, and `PRCP` as integers in **tenths** of degrees Celsius and **tenths** of millimeters (`356` means `35.6` °C, `-60` means `-6.0` °C, and `467` means `46.7` mm) so older fixed-width archives could avoid decimal points. All `365` days are complete in those three columns (`0` sentinels), while `1,324` `-9999` placeholders sit in auxiliary snow, wind-gust, and weather-type columns.
+NOAA stores `TMAX`, `TMIN`, and `PRCP` as whole numbers in tenths of a degree Celsius and tenths of a millimeter, so 356 means 35.6 °C. These three columns have no -9999 values, and all 1,324 of them sit in other columns.
 
 ### Exercise 4
 
-Add step `2` (`pipe_out[2]`) to the working chunk: parse the `YYYYMMDD` integers in `DATE` into calendar dates, extract `month` (`1` to `12`), convert `TMAX`, `TMIN`, and `PRCP` from tenths into `tmax_c`, `tmin_c`, and `prcp_mm`, compute the daily temperature swing `swing_c = tmax_c - tmin_c`, and display a three-row summary DataFrame (mean, SD, min, median, max rounded to `2` decimals) for `tmax_c`, `tmin_c`, and `swing_c`. Render.
+Add step 2, `pipe_out[2]`, which turns `DATE` into dates, adds `month`, converts `TMAX`, `TMIN`, and `PRCP` into `tmax_c`, `tmin_c`, and `prcp_mm`, and adds the daily swing, `swing_c`. Summarize `tmax_c`, `tmin_c`, and `swing_c`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -726,7 +726,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: cached-pipeline-for-seattle-2014-temperatures-4
 #| echo: false
 learnr2::question(
-  "Add step 2 (pipe_out[2]) to the working chunk: parse the YYYYMMDD integers in DATE into calendar dates, extract month (1 to 12), convert TMAX, TMIN, and PRCP from tenths into tmax_c, tmin_c, and prcp_mm, compute the daily temperature swing swing_c = tmax_c - tmin_c, and display a three-row summary DataFrame (mean, SD, min, median, max rounded to 2 decimals) for tmax_c, tmin_c, and swing_c. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add step 2, pipe_out[2], which turns DATE into dates, adds month, converts TMAX, TMIN, and PRCP into tmax_c, tmin_c, and prcp_mm, and adds the daily swing, swing_c. Summarize tmax_c, tmin_c, and swing_c. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -760,11 +760,11 @@ pd.DataFrame({
 
 ###
 
-Once scaled to degrees Celsius, Seattle's `2014` highs average `17.0` °C (spanning `-1.6` °C to `35.6` °C), overnight lows average `8.66` °C (`-6.0` °C to `17.8` °C), and the daily swing averages `8.33` °C.
+Once scaled, Seattle's daily highs average 17.0 °C and its lows 8.66 °C. The hottest day reached 35.6 °C.
 
 ### Exercise 5
 
-Bind `last_out = pipe_out[2]` (modeling `_`) in the working chunk to pull the three standout days of `2014`: the hottest afternoon (`tmax_c` maximum), the coldest morning (`tmin_c` minimum), and the widest single-day swing (`swing_c` maximum), displaying `record`, `date`, `tmax_c`, `tmin_c`, and `swing_c`. Render.
+Set `last_out` to `pipe_out[2]`, as `_` would be in **IPython**, and use it to show three days: the hottest afternoon, the coldest morning, and the day with the widest swing. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -772,7 +772,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: cached-pipeline-for-seattle-2014-temperatures-5
 #| echo: false
 learnr2::question(
-  "Bind last_out = pipe_out[2] (modeling _) in the working chunk to pull the three standout days of 2014: the hottest afternoon (tmax_c maximum), the coldest morning (tmin_c minimum), and the widest single-day swing (swing_c maximum), displaying record, date, tmax_c, tmin_c, and swing_c. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Set last_out to pipe_out[2], as _ would be in IPython, and use it to show three days: the hottest afternoon, the coldest morning, and the day with the widest swing. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -808,11 +808,11 @@ idx = [
 
 ###
 
-On `2014-02-06`, Seattle never climbed above freezing all day (`tmax_c = -1.6` °C, `tmin_c = -6.0` °C), whereas clear summer skies on `2014-07-01` drove an `18.8` °C jump from `15.6` °C to `34.4` °C before `2014-08-11` hit the annual peak of `35.6` °C.
+On February 6, Seattle never rose above freezing, with a high of -1.6 °C. On July 1, the temperature rose 18.8 °C in a single day.
 
 ### Exercise 6
 
-Add step `3` (`pipe_out[3]`) to the working chunk to group `pipe_out[2]` by `month` (`Jan` through `Dec`) and display each month's `days`, `mean_high`, `mean_low` (rounded to `1` decimal place), `max_high`, `min_low`, and count of freezing mornings (`tmin_c <= 0`). Render.
+Add step 3, `pipe_out[3]`, a table of each month's number of days, mean high, mean low, highest high, lowest low, and number of mornings at or below 0 °C. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -820,7 +820,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: cached-pipeline-for-seattle-2014-temperatures-6
 #| echo: false
 learnr2::question(
-  "Add step 3 (pipe_out[3]) to the working chunk to group pipe_out[2] by month (Jan through Dec) and display each month's days, mean_high, mean_low (rounded to 1 decimal place), max_high, min_low, and count of freezing mornings (tmin_c <= 0). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add step 3, pipe_out[3], a table of each month's number of days, mean high, mean low, highest high, lowest low, and number of mornings at or below 0 °C. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -861,44 +861,19 @@ pipe_out[3]
 
 ###
 
-February was the coldest month (`mean_high` `8.2` °C, `mean_low` `2.6` °C), July and August tied within half a degree at the summer peak (`26.9` °C and `26.4` °C mean highs), and all `22` freezing mornings occurred in January, February, November, and December.
+February was the coldest month, with a mean high of 8.2 °C. All 22 freezing mornings fell in January, February, November, and December.
 
 ### Exercise 7
 
-Look at your 12-month Seattle temperature table on your rendered page. Explain why raw `TMAX` reached `356` in the CSV file and describe how Seattle's monthly highs and lows change across the year.
+Step 2 is still in `pipe_out[2]`, just as `Out[2]` stays available in **IPython**. Add step 4, `pipe_out[4]`, which compares dry days with rainy days by their count and their mean `tmax_c`, `tmin_c`, and `swing_c`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
 #| label: cached-pipeline-for-seattle-2014-temperatures-7
 #| echo: false
 learnr2::question(
-  "Look at your 12-month Seattle temperature table on your rendered page. Explain why raw TMAX reached 356 in the CSV file and describe how Seattle's monthly highs and lows change across the year.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-Raw `TMAX` and `TMIN` values in `Seattle2014.csv` are stored in tenths of degrees Celsius, so `356` represents `35.6` °C on the hottest August day. Monthly mean highs climb from `8.2` °C in February to `26.9` °C in July before cooling back near `10.1` °C in December, while freezing lows appear only in winter and late autumn.
-
-###
-
-Puget Sound's marine air moderates both extremes, keeping `343` of the `365` mornings above `0` °C and summer nights mild near `14.4` to `14.9` °C.
-
-### Exercise 8
-
-Even after `pipe_out[3]` updates the latest output, step `2` (`pipe_out[2]`, analogous to `Out[2]` or `_2`) remains ready for a fresh question. Add step `4` (`pipe_out[4]`) to compare dry days (`prcp_mm == 0`) against rainy days (`prcp_mm > 0`) in `pipe_out[2]`, printing day counts alongside mean `tmax_c`, `tmin_c`, and `swing_c` rounded to `2` decimal places. Render.
-
-In the R Terminal, run `show_file("work.qmd")`. CP/CR.
-
-```{r}
-#| label: cached-pipeline-for-seattle-2014-temperatures-8
-#| echo: false
-learnr2::question(
-  "Even after pipe_out[3] updates the latest output, step 2 (pipe_out[2], analogous to Out[2] or _2) remains ready for a fresh question. Add step 4 (pipe_out[4]) to compare dry days (prcp_mm == 0) against rainy days (prcp_mm > 0) in pipe_out[2], printing day counts alongside mean tmax_c, tmin_c, and swing_c rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Step 2 is still in pipe_out[2], just as Out[2] stays available in IPython. Add step 4, pipe_out[4], which compares dry days with rainy days by their count and their mean tmax_c, tmin_c, and swing_c. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -907,7 +882,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: cached-pipeline-for-seattle-2014-temperatures-8-answer
+#| label: cached-pipeline-for-seattle-2014-temperatures-7-answer
 #| echo: true
 pipe_out = {1: pd.read_csv("data/Seattle2014.csv")}
 dates = pd.to_datetime(pipe_out[1]["DATE"].astype(str), format="%Y%m%d")
@@ -935,19 +910,19 @@ pipe_out[4]
 
 ###
 
-Across Seattle's `150` rainy days, cloud cover caps afternoon highs (`14.08` °C vs. `19.03` °C on `215` dry days) while holding overnight heat in, compressing the mean daily swing from `10.00` °C down to `5.94` °C.
+Rainy days have a mean high of 14.08 °C, against 19.03 °C on dry days. Clouds also hold heat in overnight, so the daily swing shrinks on rainy days.
 
-### Exercise 9
+### Exercise 8
 
-Inspect your four-step `pipe_out` cache dictionary before plotting: print a manifest DataFrame listing `step` (`1` through `4`), `stage`, `rows`, `cols`, and deep memory usage in kilobytes (`memory_kb`, rounded to `1` decimal place). Render.
+Replace the last table with a manifest of the four steps in `pipe_out`, showing each step's stage, rows, columns, and memory use in kilobytes. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: cached-pipeline-for-seattle-2014-temperatures-9
+#| label: cached-pipeline-for-seattle-2014-temperatures-8
 #| echo: false
 learnr2::question(
-  "Inspect your four-step pipe_out cache dictionary before plotting: print a manifest DataFrame listing step (1 through 4), stage, rows, cols, and deep memory usage in kilobytes (memory_kb, rounded to 1 decimal place). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the last table with a manifest of the four steps in pipe_out, showing each step's stage, rows, columns, and memory use in kilobytes. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -956,7 +931,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: cached-pipeline-for-seattle-2014-temperatures-9-answer
+#| label: cached-pipeline-for-seattle-2014-temperatures-8-answer
 #| echo: true
 pipe_out = {1: pd.read_csv("data/Seattle2014.csv")}
 dates = pd.to_datetime(pipe_out[1]["DATE"].astype(str), format="%Y%m%d")
@@ -990,19 +965,19 @@ pd.DataFrame([
 
 ###
 
-Dropping repeated string station metadata between `pipe_out[1]` and `pipe_out[2]` shrinks the `365`-row table more than sixfold (`98.9` KB down to `15.8` KB), while the summary tables take under `2` KB combined.
+Step 2 drops the repeated station text columns, so the daily table shrinks from 98.9 KB to 15.8 KB. Keeping every step in memory costs little at this size.
 
-### Exercise 10
+### Exercise 9
 
-Replace the manifest table at the end of that working chunk with a rough paired monthly boxplot of `tmax_c` and `tmin_c` from `pipe_out[2]` across all `12` months (`Jan` to `Dec`). Render.
+Replace the manifest with a rough plot of paired monthly boxplots of `tmax_c` and `tmin_c` from `pipe_out[2]`. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: cached-pipeline-for-seattle-2014-temperatures-10
+#| label: cached-pipeline-for-seattle-2014-temperatures-9
 #| echo: false
 learnr2::question(
-  "Replace the manifest table at the end of that working chunk with a rough paired monthly boxplot of tmax_c and tmin_c from pipe_out[2] across all 12 months (Jan to Dec). Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the manifest with a rough plot of paired monthly boxplots of tmax_c and tmin_c from pipe_out[2]. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1013,7 +988,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: cached-pipeline-for-seattle-2014-temperatures-10-answer
+#| label: cached-pipeline-for-seattle-2014-temperatures-9-answer
 #| echo: true
 #| fig-alt: "Paired monthly boxplots of daily high and daily low temperatures in degrees Celsius across all 12 months of 2014 in Seattle, rising from winter lows near 0 degrees to summer highs above 25 degrees."
 pipe_out = {1: pd.read_csv("data/Seattle2014.csv")}
@@ -1040,19 +1015,19 @@ plt.show()
 
 ###
 
-Placing daily highs and daily lows side by side for each month shows not only the seasonal arch from February to July, but also how daytime highs spread much wider than nighttime lows from April through September.
+Side by side, the boxes show the seasonal arch from February to July. From April through September, daily highs spread much more widely than daily lows.
 
-### Exercise 11
+### Exercise 10
 
-Polish that monthly chart in your working chunk into a finished graphic: color daily highs (`#d95f02`) and daily lows (`#2b6cb0`) with a clean legend, add a dashed `0` °C freezing reference line, supply a Title-Case title, a subtitle stating the seasonal peak and freeze window (`n = 365` days), human-readable axis labels, a `Source:` caption citing NOAA GHCN-Daily for Seattle-Tacoma International Airport in `2014`, a subtle horizontal grid, and hidden top and right spines. Render.
+Improve the plot. Give highs and lows their own colors and a legend, and add a dashed line at 0 °C. Add a title, a subtitle stating the main finding, axis labels, a source caption, light grid lines, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: cached-pipeline-for-seattle-2014-temperatures-11
+#| label: cached-pipeline-for-seattle-2014-temperatures-10
 #| echo: false
 learnr2::question(
-  "Polish that monthly chart in your working chunk into a finished graphic: color daily highs (#d95f02) and daily lows (#2b6cb0) with a clean legend, add a dashed 0 °C freezing reference line, supply a Title-Case title, a subtitle stating the seasonal peak and freeze window (n = 365 days), human-readable axis labels, a Source: caption citing NOAA GHCN-Daily for Seattle-Tacoma International Airport in 2014, a subtle horizontal grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Improve the plot. Give highs and lows their own colors and a legend, and add a dashed line at 0 °C. Add a title, a subtitle stating the main finding, axis labels, a source caption, light grid lines, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1063,7 +1038,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: cached-pipeline-for-seattle-2014-temperatures-11-answer
+#| label: cached-pipeline-for-seattle-2014-temperatures-10-answer
 #| echo: true
 #| fig-alt: "Finished paired monthly boxplots of Seattle 2014 daily high and daily low temperatures in degrees Celsius across 365 days, showing July-August highs peaking near 27 degrees mean (up to 35.6 degrees) and sub-freezing mornings confined to January, February, November, and December."
 pipe_out = {1: pd.read_csv("data/Seattle2014.csv")}
@@ -1116,17 +1091,17 @@ plt.show()
 
 ###
 
-Keeping `pipe_out[1]` and `pipe_out[2]` distinct made it trivial to catch NOAA's tenths-of-degrees scaling before plotting, turning confusing integers like `356` and `-60` into an honest seasonal record.
+Because `pipe_out[1]` still holds the raw data, you can check any plotted value, such as 35.6 °C, against the 356 in the original file.
 
-### Exercise 12
+### Exercise 11
 
-Look at your finished Seattle `2014` monthly temperature boxplot in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
-#| label: cached-pipeline-for-seattle-2014-temperatures-12
+#| label: cached-pipeline-for-seattle-2014-temperatures-11
 #| echo: false
 learnr2::question(
-  "Look at your finished Seattle 2014 monthly temperature boxplot in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -1137,7 +1112,7 @@ learnr2::question(
 
 ###
 
-This paired boxplot displays the monthly distributions of daily high and daily low temperatures in degrees Celsius across all `365` days of `2014` at Seattle-Tacoma International Airport. Temperatures rise steadily from winter lows dipping down to `-6.0` °C in February to summer highs averaging nearly `27` °C and peaking at `35.6` °C in July and August, with sub-zero mornings appearing only from November through February.
+The plot shows the daily highs and lows at Seattle-Tacoma airport for each month of 2014. Temperatures rise from February, when lows dip to -6.0 °C, to July and August, when highs peak at 35.6 °C, and freezing mornings appear only from November through February.
 
 ###
 
@@ -1145,7 +1120,7 @@ Showing full monthly boxplots rather than monthly means alone reveals both the w
 
 ## Summary
 
-This tutorial covered [Input and Output History](https://jakevdp.github.io/PythonDataScienceHandbook/01.04-input-output-history.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **IPython** tracks executed commands in `In`, caches return values in `Out` and underscore variables, suppresses large unwanted outputs, and inspires step-cached pipelines in **NumPy**, **pandas**, and **Matplotlib**.
+This tutorial covered [Input and Output History](https://jakevdp.github.io/PythonDataScienceHandbook/01.04-input-output-history.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **IPython** stores past commands and results, and built similar step caches with **NumPy**, **pandas**, and **Matplotlib**.
 
 For further reading, consult the [IPython Output Caching Reference](https://ipython.readthedocs.io/en/stable/interactive/reference.html#output-caching-system) for details on `In`, `Out`, and cache size limits, and the [IPython Built-in Magic Commands Guide](https://ipython.readthedocs.io/en/stable/interactive/magics.html) for `%history`, `%rerun`, and `%save` options.
 
@@ -1205,7 +1180,7 @@ https://your-username.github.io/input-output-history/work.html
 
 ###
 
-Publishing via GitHub Pages makes your Basel series convergence chart and Seattle `2014` temperature analysis readable in any browser.
+Publishing via GitHub Pages makes your Basel series convergence chart and Seattle 2014 temperature analysis readable in any browser.
 
 ## Your Answers
 

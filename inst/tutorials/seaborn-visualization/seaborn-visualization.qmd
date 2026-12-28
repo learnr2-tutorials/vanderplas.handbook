@@ -42,7 +42,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [Visualization with Seaborn](https://jakevdp.github.io/PythonDataScienceHandbook/04.14-visualization-with-seaborn.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[Seaborn](https://seaborn.pydata.org/)** builds high-level statistical histograms, kernel density estimates, joint views, faceted grids, and split violin plots on top of **[Matplotlib](https://matplotlib.org/stable/)**, **[pandas](https://pandas.pydata.org/docs/)**, and **[NumPy](https://numpy.org/doc/stable/)**. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+This tutorial covers [Visualization with Seaborn](https://jakevdp.github.io/PythonDataScienceHandbook/04.14-visualization-with-seaborn.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[Seaborn](https://seaborn.pydata.org/)** builds statistical plots on top of **[Matplotlib](https://matplotlib.org/stable/)**, **[pandas](https://pandas.pydata.org/docs/)**, and **[NumPy](https://numpy.org/doc/stable/)**. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -80,7 +80,7 @@ work_files
 
 ###
 
-Seaborn provides an API on top of Matplotlib that offers sane choices for plot style and color defaults, defines simple high-level functions for common statistical plot types, and integrates with the functionality provided by Pandas. Keeping `work_files` in `.gitignore` stops Quarto's rendered asset folder from cluttering your repository history.
+Seaborn provides an API on top of Matplotlib that offers sane choices for plot style and color defaults, defines simple high-level functions for common statistical plot types, and integrates with the functionality provided by Pandas.
 
 ### Exercise 2
 
@@ -109,7 +109,7 @@ import seaborn as sns
 
 ###
 
-The main idea of Seaborn is that it provides high-level commands to create a variety of plot types useful for statistical data exploration, and even some statistical model fitting. Because every **Seaborn** artist draws onto standard **Matplotlib** figures and axes, importing both libraries gives you fast statistical grammar alongside pixel-level layout control.
+The main idea of Seaborn is that it provides high-level commands to create a variety of plot types useful for statistical data exploration, and even some statistical model fitting.
 
 ### Exercise 3
 
@@ -136,11 +136,11 @@ data  work.html  work.qmd  work_files
 
 ###
 
-Storing local CSV files inside `data/` avoids runtime network calls and keeps relative file paths reproducible across machines.
+The chapter downloads its two datasets, restaurant tips and marathon times, from the web. Here you keep copies in `data/`, so `work.qmd` renders without a network connection.
 
 ## Statistical distributions and faceted tipping graphics
 
-Often in statistical data visualization, all you want is to plot histograms and joint distributions of variables. This section loads `244` restaurant dining records, inspects one-dimensional densities, joint regression views, and faceted grids, and finishes with a multi-group graphic of tipping percentages across weekly meal shifts and smoking status.
+Often in statistical data visualization, all you want is to plot histograms and joint distributions of variables. This section explores 244 restaurant bills and ends with a plot of tip percentages by meal shift and smoking status.
 
 ### Exercise 1
 
@@ -167,11 +167,11 @@ tips.csv
 
 ###
 
-`tips.csv` holds `244` restaurant bills recorded by Bryant and Smith (1995), including bill dollar amount, tip dollar amount, payer sex, party smoking status, day of week, meal shift, and party size.
+`tips.csv` holds 244 restaurant bills recorded by Bryant and Smith (1995). Each row gives the bill, the tip, and details of the party, such as its size, its day and meal, and whether it smoked.
 
 ### Exercise 2
 
-Add a new Python code chunk to `work.qmd` that reads `data/tips.csv`, adds a percentage column `tip_pct = 100 * tip / total_bill`, prints the DataFrame shape, and displays a three-row summary DataFrame for `total_bill`, `tip`, and `tip_pct` showing mean, standard deviation, minimum, median, interquartile range, and maximum rounded to `2` decimal places. Render.
+Add a new Python code chunk to `work.qmd` that reads `data/tips.csv`, adds a column `tip_pct` with the tip as a percentage of the bill, and summarizes `total_bill`, `tip`, and `tip_pct`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -179,7 +179,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: statistical-distributions-and-faceted-tipping-graphics-2
 #| echo: false
 learnr2::question(
-  "Add a new Python code chunk to work.qmd that reads data/tips.csv, adds a percentage column tip_pct = 100 * tip / total_bill, prints the DataFrame shape, and displays a three-row summary DataFrame for total_bill, tip, and tip_pct showing mean, standard deviation, minimum, median, interquartile range, and maximum rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a new Python code chunk to work.qmd that reads data/tips.csv, adds a column tip_pct with the tip as a percentage of the bill, and summarizes total_bill, tip, and tip_pct. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -207,11 +207,11 @@ pd.DataFrame({
 
 ###
 
-Typical tips cluster tightly around a median of `15.48%` with an interquartile range of `6.23` percentage points, yet the maximum jumps all the way to `71.03%` while the minimum drops to `3.56%`.
+The median tip is 15.48% of the bill, but the largest is 71.03%. A single extreme value like this can stretch the axis of any plot of `tip_pct`.
 
 ### Exercise 3
 
-Audit the category coverage and extreme percentage records before plotting. Replace the code in that working chunk to print a cross-tabulation of bill counts across `day` (`Thur`, `Fri`, `Sat`, `Sun`) and `time` (`Lunch`, `Dinner`), followed by the three highest and three lowest `tip_pct` rows (`total_bill`, `tip`, `sex`, `smoker`, `day`, `time`, and `tip_pct` rounded to `2` decimal places). Render.
+Count the bills for each combination of `day` and `time`. Then show the three bills with the highest `tip_pct` and the three with the lowest. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -219,7 +219,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: statistical-distributions-and-faceted-tipping-graphics-3
 #| echo: false
 learnr2::question(
-  "Audit the category coverage and extreme percentage records before plotting. Replace the code in that working chunk to print a cross-tabulation of bill counts across day (Thur, Fri, Sat, Sun) and time (Lunch, Dinner), followed by the three highest and three lowest tip_pct rows (total_bill, tip, sex, smoker, day, time, and tip_pct rounded to 2 decimal places). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Count the bills for each combination of day and time. Then show the three bills with the highest tip_pct and the three with the lowest. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -241,11 +241,11 @@ pd.concat([tips.nlargest(3, "tip_pct"), tips.nsmallest(3, "tip_pct")])[
 
 ###
 
-Two structural quirks stand out immediately: `Sat` (`87` dinners) and `Sun` (`76` dinners) contain zero lunch bills while `Thur` has `61` lunches and just `1` lone dinner. Meanwhile, all three highest percentage tips (`71.03%`, `41.67%`, and `32.57%`) come from small bills under `$10` paid by smoking parties, led by a `$5.15` tip on a `$7.25` Sunday dinner check.
+Saturday and Sunday have no lunch bills, and Thursday has just 1 dinner. The three highest tip percentages all come from bills under \$10 paid by smoking parties.
 
 ### Exercise 4
 
-Visualize the one-dimensional distribution of `tip_pct` in the working chunk by combining a `25`-bin density-normalized histogram, a smooth kernel density curve, and bottom rug ticks for all `244` bills on a single axes. Render.
+Show the distribution of `tip_pct` in one plot that combines a histogram, a smooth density curve, and a tick mark along the bottom for each bill. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -253,7 +253,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: statistical-distributions-and-faceted-tipping-graphics-4
 #| echo: false
 learnr2::question(
-  "Visualize the one-dimensional distribution of tip_pct in the working chunk by combining a 25-bin density-normalized histogram, a smooth kernel density curve, and bottom rug ticks for all 244 bills on a single axes. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Show the distribution of tip_pct in one plot that combines a histogram, a smooth density curve, and a tick mark along the bottom for each bill. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -280,11 +280,11 @@ plt.show()
 
 ###
 
-Layering rug marks beneath a density histogram and smooth kernel curve shows why a single `71.03%` bill stretches the horizontal axis to more than four times the `15.48%` median while `242` of the `244` bills sit below `40%`.
+The tick marks, called a rug, show every bill, so the lone 71.03% bill is easy to spot. That one bill stretches the horizontal axis far past the median of 15.48%.
 
 ### Exercise 5
 
-Compare subgroup centers and spreads quantitatively in the working chunk before faceting: group `tips` by `time`, `sex`, and `smoker`, displaying an eight-row DataFrame with bill count, mean `tip_pct`, median `tip_pct`, and standard deviation of `tip_pct` rounded to `2` decimal places. Render.
+For each combination of `time`, `sex`, and `smoker`, show the number of bills and the mean, median, and standard deviation of `tip_pct`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -292,7 +292,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: statistical-distributions-and-faceted-tipping-graphics-5
 #| echo: false
 learnr2::question(
-  "Compare subgroup centers and spreads quantitatively in the working chunk before faceting: group tips by time, sex, and smoker, displaying an eight-row DataFrame with bill count, mean tip_pct, median tip_pct, and standard deviation of tip_pct rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "For each combination of time, sex, and smoker, show the number of bills and the mean, median, and standard deviation of tip_pct. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -318,36 +318,45 @@ tips["tip_pct"] = 100 * tips["tip"] / tips["total_bill"]
 
 ###
 
-Male dinner parties (`77` non-smoking and `47` smoking bills, `124` total) make up just over half of the entire `244`-bill dataset, and smoking dinner subgroups carry roughly double the percentage spread (`8.21` and `9.96` SD) of non-smoking dinner subgroups (`4.07` and `4.06` SD).
+Male dinner parties make up 124 of the 244 bills. At dinner, smoking parties have about double the spread in tip percentage of non-smoking parties.
 
 ### Exercise 6
 
-Look at the eight-row meal, sex, and smoking summary table on your rendered page. Describe what this table shows.
+Plot `tip` against `total_bill` as a scatter plot with a fitted regression line, and show the distribution of each variable along the margins. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
 #| label: statistical-distributions-and-faceted-tipping-graphics-6
 #| echo: false
 learnr2::question(
-  "Look at the eight-row meal, sex, and smoking summary table on your rendered page. Describe what this table shows.",
+  "Plot tip against total_bill as a scatter plot with a fitted regression line, and show the distribution of each variable along the margins. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
-  allow_audio = TRUE,
+  allow_image = TRUE,
   allow_text = FALSE,
-  max_seconds = 45,
   show_text = FALSE
 )
 ```
 
 ###
 
-This table breaks the `244` restaurant bills into eight subgroups by meal time, payer sex, and smoking status, reporting counts alongside mean, median, and standard deviation of tipping percentage. Male non-smokers at dinner form the largest group with `77` bills and a `15.76%` median, while dinner smokers show the widest variation (`8.21` and `9.96` percentage-point standard deviations) and the lowest subgroup median (`12.94%` for male dinner smokers).
+```{python}
+#| label: statistical-distributions-and-faceted-tipping-graphics-6-answer
+#| echo: true
+#| fig-alt: "Joint scatter and linear regression plot of dollar tip against total bill with marginal histograms and density curves along the top and right borders, showing positive correlation and widening dollar scatter above 30 dollars."
+tips = pd.read_csv("data/tips.csv")
+g = sns.jointplot(data=tips, x="total_bill", y="tip", kind="reg", height=5.0, color="#2b6cb0")
+g.set_axis_labels("Total Bill ($)", "Tip ($)")
+plt.show()
+```
 
 ###
 
-Comparing means (`14.89%` for male dinner smokers) against medians (`12.94%`) spots right-skewed outliers before you draw a single multi-panel plot.
+The tip rises by about \$0.105 for each extra dollar of bill. The points fan out above \$30, so tips on large bills vary more.
 
 ### Exercise 7
 
-Explore how dollar tip scales with bill size in the working chunk by drawing a **Seaborn** joint regression plot (`kind="reg"`) with `total_bill` on the horizontal axis and `tip` on the vertical axis. Render.
+Make a grid of four `tip_pct` histograms, with one row for each `sex` and one column for each `time`. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -355,7 +364,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: statistical-distributions-and-faceted-tipping-graphics-7
 #| echo: false
 learnr2::question(
-  "Explore how dollar tip scales with bill size in the working chunk by drawing a Seaborn joint regression plot (kind=\"reg\") with total_bill on the horizontal axis and tip on the vertical axis. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Make a grid of four tip_pct histograms, with one row for each sex and one column for each time. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -367,40 +376,6 @@ learnr2::question(
 
 ```{python}
 #| label: statistical-distributions-and-faceted-tipping-graphics-7-answer
-#| echo: true
-#| fig-alt: "Joint scatter and linear regression plot of dollar tip against total bill with marginal histograms and density curves along the top and right borders, showing positive correlation and widening dollar scatter above 30 dollars."
-tips = pd.read_csv("data/tips.csv")
-g = sns.jointplot(data=tips, x="total_bill", y="tip", kind="reg", height=5.0, color="#2b6cb0")
-g.set_axis_labels("Total Bill ($)", "Tip ($)")
-plt.show()
-```
-
-###
-
-One figure-level call pairs marginal histograms and smooth curves with an ordinary least-squares trend (`$0.92` intercept plus `$0.105` per dollar of bill, $r = 0.68$), while the fan-shaped scatter reveals widening dollar dispersion above `$30`.
-
-### Exercise 8
-
-Build a `2` by `2` faceted histogram grid in the working chunk with rows split by `sex`, columns split by `time`, margin titles enabled, and `15` evenly spaced bin edges from `0` to `40` percent for `tip_pct`. Render.
-
-Take a screenshot of the plot in your rendered page and paste it below.
-
-```{r}
-#| label: statistical-distributions-and-faceted-tipping-graphics-8
-#| echo: false
-learnr2::question(
-  "Build a 2 by 2 faceted histogram grid in the working chunk with rows split by sex, columns split by time, margin titles enabled, and 15 evenly spaced bin edges from 0 to 40 percent for tip_pct. Render. Take a screenshot of the plot in your rendered page and paste it below.",
-  type = "reflection",
-  allow_image = TRUE,
-  allow_text = FALSE,
-  show_text = FALSE
-)
-```
-
-###
-
-```{python}
-#| label: statistical-distributions-and-faceted-tipping-graphics-8-answer
 #| echo: true
 #| fig-alt: "Two-by-two faceted histogram grid of tip percentage from 0 to 40 percent split across rows by Female and Male and columns by Lunch and Dinner, highlighting the tall Male Dinner histogram with 124 bills peaking between 12 and 20 percent."
 tips = pd.read_csv("data/tips.csv")
@@ -414,19 +389,19 @@ plt.show()
 
 ###
 
-Sharing bin widths (`2.86` percentage points wide) and axes across all four panels shows both the `10%–20%` core in every cell and the heavy concentration of records in the `Male` / `Dinner` panel (`124` bills versus `33` to `52` in the other three cells).
+The four panels share the same bins and axes, so they compare fairly. The male dinner panel is tallest because it holds 124 bills, against 33 to 52 in the others.
 
-### Exercise 9
+### Exercise 8
 
-Categorical plots can be useful for this kind of visualization as well. Prepare for a shift-by-smoker comparison in the working chunk by creating `shift = day + " " + time`, filtering to the five active shifts (`Thur Lunch`, `Fri Lunch`, `Fri Dinner`, `Sat Dinner`, and `Sun Dinner`, omitting the single `Thur Dinner` bill), and displaying a `10`-row DataFrame ordered chronologically with bill count, median `total_bill`, median `tip_pct`, and `tip_pct` interquartile range rounded to `2` decimal places. Render.
+Combine `day` and `time` into a shift, such as `Sat Dinner`, and leave out the lone `Thur Dinner` bill. For each shift and `smoker` group, show the count, the median bill, and the median and interquartile range of `tip_pct`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: statistical-distributions-and-faceted-tipping-graphics-9
+#| label: statistical-distributions-and-faceted-tipping-graphics-8
 #| echo: false
 learnr2::question(
-  "Categorical plots can be useful for this kind of visualization as well. Prepare for a shift-by-smoker comparison in the working chunk by creating shift = day + \" \" + time, filtering to the five active shifts (Thur Lunch, Fri Lunch, Fri Dinner, Sat Dinner, and Sun Dinner, omitting the single Thur Dinner bill), and displaying a 10-row DataFrame ordered chronologically with bill count, median total_bill, median tip_pct, and tip_pct interquartile range rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Combine day and time into a shift, such as Sat Dinner, and leave out the lone Thur Dinner bill. For each shift and smoker group, show the count, the median bill, and the median and interquartile range of tip_pct. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -435,7 +410,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: statistical-distributions-and-faceted-tipping-graphics-9-answer
+#| label: statistical-distributions-and-faceted-tipping-graphics-8-answer
 #| echo: true
 tips = pd.read_csv("data/tips.csv")
 tips["tip_pct"] = 100 * tips["tip"] / tips["total_bill"]
@@ -456,19 +431,19 @@ shift_order = ["Thur Lunch", "Fri Lunch", "Fri Dinner", "Sat Dinner", "Sun Dinne
 
 ###
 
-On weekend dinners, non-smoking parties stay tightly clustered (`4.77` and `4.54` percentage-point IQRs on `Sat Dinner` and `Sun Dinner`), whereas smoking parties more than double that interquartile spread to `9.87` points on Saturday and `11.76` points on Sunday!
+Categorical plots can be useful for this kind of visualization as well. At weekend dinners, smoking parties have more than double the interquartile range of non-smoking parties.
 
-### Exercise 10
+### Exercise 9
 
-Replace the code in the working chunk to draw a rough faceted categorical boxplot of `tip_pct` across `day` (`Thur`, `Fri`, `Sat`, `Sun`), colored by `smoker` and faceted across columns by `time` (`Lunch`, `Dinner`). Render.
+Make rough boxplots of `tip_pct` by `day`, colored by `smoker`, with one panel for each `time`. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: statistical-distributions-and-faceted-tipping-graphics-10
+#| label: statistical-distributions-and-faceted-tipping-graphics-9
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough faceted categorical boxplot of tip_pct across day (Thur, Fri, Sat, Sun), colored by smoker and faceted across columns by time (Lunch, Dinner). Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Make rough boxplots of tip_pct by day, colored by smoker, with one panel for each time. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -479,7 +454,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: statistical-distributions-and-faceted-tipping-graphics-10-answer
+#| label: statistical-distributions-and-faceted-tipping-graphics-9-answer
 #| echo: true
 #| fig-alt: "Rough two-panel categorical boxplot of tip percentage by day of week and smoker status faceted into Lunch and Dinner panels, showing empty Sat and Sun columns in the Lunch panel and compressed boxes caused by the 71 percent Sunday outlier."
 tips = pd.read_csv("data/tips.csv")
@@ -495,19 +470,19 @@ plt.show()
 
 ###
 
-The rough faceted grid reveals two layout problems right away: `Sat` and `Sun` sit completely empty inside the `Lunch` panel while `Thur` holds a flat `n = 1` line in `Dinner`, and the single `71.03%` outlier crushes every interquartile box into the bottom third of the vertical axis.
+The lunch panel has empty slots for Saturday and Sunday, and Thursday dinner is a flat line from 1 bill. The 71.03% outlier squeezes every box into the bottom of the plot.
 
-### Exercise 11
+### Exercise 10
 
-Polish that visual comparison in the working chunk into a finished single-axes **Seaborn** graphic across the five active weekly shifts (`Thur Lunch`, `Fri Lunch`, `Fri Dinner`, `Sat Dinner`, `Sun Dinner`): pair dodged boxplots (`fliersize=0`) with jittered individual bill points colored by smoking status (`Non-Smoker` vs. `Smoker`), cap the vertical scale at `0`–`45%` with an arrow callout noting the off-scale `71.0%` Sunday-dinner smoker bill (`$5.15` on `$7.25`), add a dashed horizontal line at the overall median (`15.48%`), hide top and right spines, add subtle horizontal grid lines, and supply a Title-Case title, takeaway subtitle, human-readable axis labels with units, and `Source:` caption. Render.
+Finish the plot: boxplots plus the individual bills for the five shifts, colored by `smoker`, with a note for the off-scale 71% bill. Add a title, takeaway subtitle, axis labels, caption, light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: statistical-distributions-and-faceted-tipping-graphics-11
+#| label: statistical-distributions-and-faceted-tipping-graphics-10
 #| echo: false
 learnr2::question(
-  "Polish that visual comparison in the working chunk into a finished single-axes Seaborn graphic across the five active weekly shifts (Thur Lunch, Fri Lunch, Fri Dinner, Sat Dinner, Sun Dinner): pair dodged boxplots (fliersize=0) with jittered individual bill points colored by smoking status (Non-Smoker vs. Smoker), cap the vertical scale at 0-45% with an arrow callout noting the off-scale 71.0% Sunday-dinner smoker bill ($5.15 on $7.25), add a dashed horizontal line at the overall median (15.48%), hide top and right spines, add subtle horizontal grid lines, and supply a Title-Case title, takeaway subtitle, human-readable axis labels with units, and Source: caption. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the plot: boxplots plus the individual bills for the five shifts, colored by smoker, with a note for the off-scale 71% bill. Add a title, takeaway subtitle, axis labels, caption, light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -518,7 +493,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: statistical-distributions-and-faceted-tipping-graphics-11-answer
+#| label: statistical-distributions-and-faceted-tipping-graphics-10-answer
 #| echo: true
 #| fig-alt: "Finished dodged boxplot and jittered strip plot of restaurant tip percentages from 0 to 45 percent across five weekly meal shifts (Thur Lunch, Fri Lunch, Fri Dinner, Sat Dinner, Sun Dinner) comparing Non-Smoker and Smoker parties against the 15.5 percent overall median, with a callout arrow for one 71.0 percent Sunday-dinner smoker bill."
 tips = pd.read_csv("data/tips.csv")
@@ -565,17 +540,17 @@ plt.show()
 
 ###
 
-Combining dodged interquartile boxes with jittered individual points lets the reader verify sample sizes directly (`1` non-smoker versus `6` smokers at `Fri Lunch`) while comparing the tight `~4.6`-point weekend non-smoker IQRs against the `9.87`- and `11.76`-point weekend smoker IQRs.
+Drawing each bill on top of its box shows how many bills lie behind each box. Friday lunch, for example, has 1 non-smoking bill and 6 smoking bills.
 
-### Exercise 12
+### Exercise 11
 
-Look at your finished restaurant tipping graphic in `work.html`. Describe what this graphic shows.
+Describe what your finished tipping plot shows.
 
 ```{r}
-#| label: statistical-distributions-and-faceted-tipping-graphics-12
+#| label: statistical-distributions-and-faceted-tipping-graphics-11
 #| echo: false
 learnr2::question(
-  "Look at your finished restaurant tipping graphic in work.html. Describe what this graphic shows.",
+  "Describe what your finished tipping plot shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -586,13 +561,13 @@ learnr2::question(
 
 ###
 
-This dodged boxplot and strip chart plots restaurant tip percentage from `0%` to `45%` across five weekly meal shifts from Thursday lunch through Sunday dinner, comparing non-smoking parties in blue against smoking parties in orange. Group medians cluster close to the `15.5%` overall median line across shifts, while weekend dinner smoking parties show more than twice the interquartile spread of non-smoking parties and include an annotated `71.0%` Sunday dinner outlier.
+The plot shows tip percentages for five meal shifts, with smoking and non-smoking parties side by side. Medians stay near the overall median of 15.5%. Smoking parties at weekend dinners show much more spread.
 
 ###
 
-Whenever one extreme ratio (`71.0%`) compresses `99%` of the sample, capping the display window and explicitly annotating the off-scale value preserves interquartile legibility without hiding data.
+Cutting off the axis and labeling the one off-scale bill keeps the boxes readable without hiding any data.
 
-### Exercise 13
+### Exercise 12
 
 Stage `work.qmd`, commit with the message below, and push to GitHub:
 
@@ -605,7 +580,7 @@ In the bash Terminal, run `git log --oneline -3`.
 CP/CR.
 
 ```{r}
-#| label: statistical-distributions-and-faceted-tipping-graphics-13
+#| label: statistical-distributions-and-faceted-tipping-graphics-12
 #| echo: false
 learnr2::question(
   "Stage work.qmd, commit with the message \"Add restaurant tipping shift and smoker graphic\", and push to GitHub. In the bash Terminal, run git log --oneline -3. CP/CR.",
@@ -624,11 +599,11 @@ seaborn-visualization $ git log --oneline -3
 
 ###
 
-Saving a clean commit after Topic 1 locks in your finished tipping graphic before you add a second dataset and analysis chunk to `work.qmd`.
+**Seaborn** works directly with **pandas** DataFrames, so a plot names columns such as `tip_pct` and `smoker` instead of taking separate arrays.
 
 ## Marathon split fractions and violin plots
 
-If you have run competitively, you'll know that those who do the opposite—run faster during the second half of the race—are said to have "negative-split" the race. This section parses `37,250` marathon timing strings into elapsed hours and split fractions, uncovers asymmetric gender tails in pacing and second-half bonking, and builds the chapter's age-decade split violin plot.
+Most marathon runners slow down in the second half. If you have run competitively, you'll know that those who do the opposite—run faster during the second half of the race—are said to have "negative-split" the race.
 
 ### Exercise 1
 
@@ -655,11 +630,11 @@ marathon-data.csv  tips.csv
 
 ###
 
-`marathon-data.csv` contains anonymized runner age, binary gender (`M` or `W`), halfway split time, and full-marathon finish time for `37,250` finishers.
+`marathon-data.csv` gives the age, gender, halfway split time, and finish time of 37,250 marathon finishers.
 
 ### Exercise 2
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 tipping plot chunk intact above it) that reads `data/marathon-data.csv`, prints its row-and-column shape and column data types, and displays the first five rows. Render.
+Start a **new** Python code chunk at the bottom of `work.qmd`, below your tipping plot, that reads `data/marathon-data.csv` and shows its shape, its column types, and its first five rows. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -667,7 +642,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: marathon-split-fractions-and-violin-plots-2
 #| echo: false
 learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 tipping plot chunk intact above it) that reads data/marathon-data.csv, prints its row-and-column shape and column data types, and displays the first five rows. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new Python code chunk at the bottom of work.qmd, below your tipping plot, that reads data/marathon-data.csv and shows its shape, its column types, and its first five rows. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -686,11 +661,11 @@ marathon.head(5)
 
 ###
 
-Both `split` (`01:05:38`) and `final` (`02:08:51`) arrive as `HH:MM:SS` text strings rather than numeric durations, so arithmetic and **Seaborn** continuous axes require converting them into numeric seconds or hours first.
+Both `split` and `final` arrive as text, such as 01:05:38, rather than as numbers. They must become seconds or hours before you can do arithmetic with them or put them on a numeric axis.
 
 ### Exercise 3
 
-Replace the code in this second working chunk to parse `split` and `final` from `HH:MM:SS` strings into elapsed seconds (`split_sec`, `final_sec`) and hours (`split_hr`, `final_hr`), compute `split_frac = 1 - 2 * (split_sec / final_sec)`, and display a four-row summary DataFrame (`age`, `split_hr`, `final_hr`, `split_frac`) with mean, standard deviation, minimum, median, and maximum rounded to `3` decimal places. Render.
+Convert `split` and `final` into seconds and hours. Add `split_frac`, which is 1 minus twice the split time divided by the final time. Summarize `age`, both times in hours, and `split_frac`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -698,7 +673,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: marathon-split-fractions-and-violin-plots-3
 #| echo: false
 learnr2::question(
-  "Replace the code in this second working chunk to parse split and final from HH:MM:SS strings into elapsed seconds (split_sec, final_sec) and hours (split_hr, final_hr), compute split_frac = 1 - 2 * (split_sec / final_sec), and display a four-row summary DataFrame (age, split_hr, final_hr, split_frac) with mean, standard deviation, minimum, median, and maximum rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Convert split and final into seconds and hours. Add split_frac, which is 1 minus twice the split time divided by the final time. Summarize age, both times in hours, and split_frac. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -731,11 +706,11 @@ pd.DataFrame({
 
 ###
 
-Where this split difference is less than zero, the person negative-split the race by that fraction. Across all `37,250` finishers, `split_frac` has a median of `+0.135` and spans from `-0.237` (a much faster second half) to `+0.579` (a severe second-half slowdown).
+Where this split difference is less than zero, the person negative-split the race by that fraction. The median `split_frac` is 0.135, so the typical runner is slower in the second half.
 
 ### Exercise 4
 
-Quantify the four pacing regimes across the field in the working chunk: display a four-row DataFrame for negative splits (`split_frac < 0`), exact even splits (`split_frac == 0`), moderate positive splits (`0 < split_frac <= 0.25`), and extreme second-half bonking (`split_frac > 0.25`), reporting runner counts, percentage of all `37,250` finishers, and the male percentage inside each regime rounded to `2` decimal places. Render.
+Sort runners into four groups: negative splits, exactly even splits, positive splits up to 0.25, and severe slowdowns above 0.25. Show each group's count, its share of all finishers, and its share of men. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -743,7 +718,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: marathon-split-fractions-and-violin-plots-4
 #| echo: false
 learnr2::question(
-  "Quantify the four pacing regimes across the field in the working chunk: display a four-row DataFrame for negative splits (split_frac < 0), exact even splits (split_frac == 0), moderate positive splits (0 < split_frac <= 0.25), and extreme second-half bonking (split_frac > 0.25), reporting runner counts, percentage of all 37,250 finishers, and the male percentage inside each regime rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Sort runners into four groups: negative splits, exactly even splits, positive splits up to 0.25, and severe slowdowns above 0.25. Show each group's count, its share of all finishers, and its share of men. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -780,19 +755,44 @@ pd.DataFrame([
 
 ###
 
-Nearly every finisher slows down in the second half (`36,995` positive splits, `99.32%` of the field, versus just `251` negative splits at `0.67%` and `4` exact even splits). Even though men make up `66.21%` of all finishers, men account for `80.88%` of negative splits *and* `78.89%` (`598` of `758`) of extreme second-half bonking above `0.25`!
+Only 251 of the 37,250 finishers ran a negative split. Men make up a larger share of both extremes, the negative splits and the severe slowdowns, than of the field as a whole.
 
 ### Exercise 5
 
-Compare gender pacing directly in the working chunk by displaying a two-row summary DataFrame for `Men` (`M`) and `Women` (`W`) with runner count, median finish hours (`2` decimal places), median `split_frac` (`3` decimal places), percentage running near or below even pace (`split_frac < 0.05`, `2` decimal places), and percentage suffering extreme second-half bonking (`split_frac > 0.25`, `2` decimal places). Render.
-
-In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+In your own words, what is a negative split?
 
 ```{r}
 #| label: marathon-split-fractions-and-violin-plots-5
 #| echo: false
 learnr2::question(
-  "Compare gender pacing directly in the working chunk by displaying a two-row summary DataFrame for Men (M) and Women (W) with runner count, median finish hours (2 decimal places), median split_frac (3 decimal places), percentage running near or below even pace (split_frac < 0.05, 2 decimal places), and percentage suffering extreme second-half bonking (split_frac > 0.25, 2 decimal places). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "In your own words, what is a negative split?",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+A runner with a negative split runs the second half of the race faster than the first half. The runner's split fraction is below zero. Only 251 of the 37,250 finishers did this.
+
+###
+
+Among the 251 negative-splitters, 222 finished in under 4.17 hours. Even or negative pacing belongs mostly to faster runners.
+
+### Exercise 6
+
+Compare men and women. For each, show the count, the median finish time in hours, the median `split_frac`, and the share of runners with `split_frac` below 0.05 and above 0.25. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
+
+```{r}
+#| label: marathon-split-fractions-and-violin-plots-6
+#| echo: false
+learnr2::question(
+  "Compare men and women. For each, show the count, the median finish time in hours, the median split_frac, and the share of runners with split_frac below 0.05 and above 0.25. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -801,7 +801,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: marathon-split-fractions-and-violin-plots-5-answer
+#| label: marathon-split-fractions-and-violin-plots-6-answer
 #| echo: true
 marathon = pd.read_csv("data/marathon-data.csv")
 sp = marathon["split"].str.split(":", expand=True).astype(int)
@@ -827,36 +827,11 @@ pd.DataFrame([
 
 ###
 
-Men exhibit heavier tails at *both* ends of the pacing spectrum: `14.50%` of men hold `split_frac < 0.05` compared with `8.29%` of women, yet `2.42%` of men bonk severely (`split_frac > 0.25`)—nearly double the `1.27%` rate among women!
-
-### Exercise 6
-
-Look at the two-row gender pacing summary table on your rendered page. Describe what this table shows.
-
-```{r}
-#| label: marathon-split-fractions-and-violin-plots-6
-#| echo: false
-learnr2::question(
-  "Look at the two-row gender pacing summary table on your rendered page. Describe what this table shows.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-This table compares finishing times and split fractions between `24,665` male and `12,585` female marathon finishers. Men have a faster median finish (`4.54` hours vs. `5.15` hours) and a slightly lower median split fraction (`0.130` vs. `0.142`), while showing wider extremes at both ends with `14.50%` near even pace (`< 0.05`) and `2.42%` in severe second-half bonking (`> 0.25`) compared with `8.29%` and `1.27%` for women.
-
-###
-
-Among the `251` negative-splitters across both genders, `222` (`88.4%`) finished under `15,000` seconds (`4.17` hours), confirming that disciplined even or negative splits belong predominantly to faster runners.
+Men are more common at both ends. Near-even pacing is more frequent among men (14.50%) than women (8.29%), and so is a severe second-half slowdown.
 
 ### Exercise 7
 
-Visualize the joint distribution of halfway and final times across all `37,250` finishers in the working chunk using a **Seaborn** hexagonal joint plot (`kind="hex"`) of `split_hr` and `final_hr`, adding a black dotted `2x` reference line (`final_hr = 2 * split_hr`) on `g.ax_joint` for an even-paced marathon. Render.
+Plot `final_hr` against `split_hr` for all finishers as a hexagonal joint plot. Add a dotted line where a runner with an even pace would fall. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -864,7 +839,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: marathon-split-fractions-and-violin-plots-7
 #| echo: false
 learnr2::question(
-  "Visualize the joint distribution of halfway and final times across all 37,250 finishers in the working chunk using a Seaborn hexagonal joint plot (kind=\"hex\") of split_hr and final_hr, adding a black dotted 2x reference line (final_hr = 2 * split_hr) on g.ax_joint for an even-paced marathon. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Plot final_hr against split_hr for all finishers as a hexagonal joint plot. Add a dotted line where a runner with an even pace would fall. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -894,11 +869,11 @@ plt.show()
 
 ###
 
-Almost the entire `37,250`-runner hexagonal plume sits above the dotted `2x` steady-pace line and curves further upward at slower first-half splits.
+The dotted line shows where someone's time would lie if they ran the marathon at a perfectly steady pace. Almost every hexagon sits above it.
 
 ### Exercise 8
 
-Compare the smooth `split_frac` density shapes of men and women directly in the working chunk using overlaid filled kernel density curves (`common_norm=False` so each gender integrates to `1` independently) over `[-0.10, 0.40]` with a vertical dashed reference line at `0.0`. Render.
+Compare the distribution of `split_frac` for men and women with overlaid, filled density curves, each scaled on its own. Add a dashed line at zero. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -906,7 +881,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: marathon-split-fractions-and-violin-plots-8
 #| echo: false
 learnr2::question(
-  "Compare the smooth split_frac density shapes of men and women directly in the working chunk using overlaid filled kernel density curves (common_norm=False so each gender integrates to 1 independently) over [-0.10, 0.40] with a vertical dashed reference line at 0.0. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Compare the distribution of split_frac for men and women with overlaid, filled density curves, each scaled on its own. Add a dashed line at zero. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -941,11 +916,11 @@ plt.show()
 
 ###
 
-Normalizing each gender independently (`common_norm=False`) exposes a distinct left shoulder of fast-pacing men between `0.00` and `0.08` that makes the male curve look nearly bimodal, paired with a longer male bonking tail past `0.25`.
+Scaling each curve on its own keeps the larger group of men from dwarfing the women. The male curve has a shoulder between 0.00 and 0.08 and a longer tail past 0.25.
 
 ### Exercise 9
 
-Audit sample sizes and median split fractions across age decades (`age_dec = 10 * (age // 10)`) before drawing age-stratified violins: replace the code in the working chunk to display an eight-row DataFrame from `10s` through `80s` showing male count, female count, male median `split_frac`, and female median `split_frac` rounded to `3` decimal places. Render.
+Group runners by age decade, such as 20s and 30s. For each decade, show the count and the median `split_frac` for men and for women. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -953,7 +928,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: marathon-split-fractions-and-violin-plots-9
 #| echo: false
 learnr2::question(
-  "Audit sample sizes and median split fractions across age decades (age_dec = 10 * (age // 10)) before drawing age-stratified violins: replace the code in the working chunk to display an eight-row DataFrame from 10s through 80s showing male count, female count, male median split_frac, and female median split_frac rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Group runners by age decade, such as 20s and 30s. For each decade, show the count and the median split_frac for men and for women. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -984,11 +959,11 @@ pd.DataFrame({
 
 ###
 
-Runners in their `20s` through `50s` provide thousands of observations per decade (`32,516` of the `37,250` finishers), whereas the `80s` decade holds just `11` men and `4` women (`15` runners aged `80` or older, and only `7` strictly above age `80`)—a tiny sample where a single `80`-year-old woman at `0.022` stretches an unconstrained density violin downward!
+Each decade from the 20s through the 50s holds thousands of runners. The 80s hold just 11 men and 4 women, too few for a reliable density curve.
 
 ### Exercise 10
 
-Replace the code in the working chunk to draw a rough split violin plot (`split=True`, `inner="quartile"`) of `split_frac` across `age_dec` (`10` through `80`) with left and right halves colored by `gender`. Render.
+Make a rough violin plot of `split_frac` by age decade, with men on one half of each violin and women on the other, and quartile lines inside. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -996,7 +971,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: marathon-split-fractions-and-violin-plots-10
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough split violin plot (split=True, inner=\"quartile\") of split_frac across age_dec (10 through 80) with left and right halves colored by gender. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Make a rough violin plot of split_frac by age decade, with men on one half of each violin and women on the other, and quartile lines inside. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1029,11 +1004,11 @@ plt.show()
 
 ###
 
-The default split violins confirm the lower-split bulge among men in their `20s` through `50s`, while also revealing two presentation issues: isolated outliers (`-0.237` to `+0.579`) compress the central quartile bands, and the `80` decade's smooth right half hides the fact that it rests on only `4` women.
+Men in their 20s through 50s show a bulge toward lower split fractions. Outliers stretch the vertical axis, and the smooth half for women in their 80s rests on only 4 runners.
 
 ### Exercise 11
 
-Polish that split-violin plot in the working chunk into a finished graphic: set `cut=0` so kernel smooths do not extrapolate past observed minimums and maximums, focus the vertical window on `[-0.10, 0.38]` so inner quartile lines read clearly, add a horizontal dashed line at `0.0` labeled `"Even pace (0.00)"`, annotate the small-sample `80s` violin (`n = 11 M, 4 W`), format x-tick labels as `10s` through `80s` and legend labels as `Men` and `Women`, hide top and right spines, add subtle horizontal grid lines, and supply all four text slots (`fig.suptitle()`, `ax.set_title()`, axis labels, and `fig.text()` `Source:` caption). Render.
+Finish the violin plot: stop each violin at its data, zoom in on the middle, mark even pace, and flag the tiny 80s group. Add a title, takeaway subtitle, axis labels, caption, light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -1041,7 +1016,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: marathon-split-fractions-and-violin-plots-11
 #| echo: false
 learnr2::question(
-  "Polish that split-violin plot in the working chunk into a finished graphic: set cut=0 so kernel smooths do not extrapolate past observed minimums and maximums, focus the vertical window on [-0.10, 0.38] so inner quartile lines read clearly, add a horizontal dashed line at 0.0 labeled \"Even pace (0.00)\", annotate the small-sample 80s violin (n = 11 M, 4 W), format x-tick labels as 10s through 80s and legend labels as Men and Women, hide top and right spines, add subtle horizontal grid lines, and supply all four text slots (fig.suptitle(), ax.set_title(), axis labels, and fig.text() Source: caption). Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the violin plot: stop each violin at its data, zoom in on the middle, mark even pace, and flag the tiny 80s group. Add a title, takeaway subtitle, axis labels, caption, light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1096,17 +1071,17 @@ plt.show()
 
 ###
 
-Passing `cut=0` clips each half-violin to its actual observed range (so the `4`-woman `80s` curve stops at `+0.022` instead of spilling artificially below `0.00`), while the inner quartile lines show men in their `20s` through `50s` carrying `25`th percentiles (`0.073`–`0.090`) roughly `2` to `3` percentage points lower than women of the same age (`0.098`–`0.115`).
+Stopping each violin at its data keeps the curve for the 4 women in their 80s from spilling below zero. The quartile lines show that men in their 20s through 50s have lower 25th percentiles than women of the same age.
 
 ### Exercise 12
 
-Look at your finished marathon split-fraction violin graphic in `work.html`. Describe what this graphic shows.
+Describe what your finished violin plot shows.
 
 ```{r}
 #| label: marathon-split-fractions-and-violin-plots-12
 #| echo: false
 learnr2::question(
-  "Look at your finished marathon split-fraction violin graphic in work.html. Describe what this graphic shows.",
+  "Describe what your finished violin plot shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -1117,17 +1092,17 @@ learnr2::question(
 
 ###
 
-This split violin chart compares marathon split fractions from `-0.10` to `0.38` across eight age decades from the `10s` through the `80s`, placing `24,665` men on the blue left halves and `12,585` women on the pink right halves with inner quartile lines. Nearly every runner sits above the `0.00` even-pace dashed line, while men in their `20s` through `50s` show a pronounced lower bulge toward even pacing alongside heavier upper bonking tails and the `80s` violin reflects just `11` men and `4` women.
+The plot shows split fractions by age decade, with men on the left half of each violin and women on the right. Nearly every runner sits above the even-pace line, so most slow down. Men in their 20s through 50s bulge toward even pacing.
 
 ###
 
-Equal-area violins give `15` octogenarians the same visual width as `12,263` runners in their `40s`, so checking group counts and annotating sparse categories prevents small-number noise from masquerading as a physiological trend.
+Every violin has the same width, so 15 runners in their 80s look as solid as 12,263 in their 40s. Checking group counts keeps a small sample from passing as a real trend.
 
 ## Summary
 
-This tutorial covered [Visualization with Seaborn](https://jakevdp.github.io/PythonDataScienceHandbook/04.14-visualization-with-seaborn.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **Seaborn** builds high-level statistical histograms, kernel density estimates, joint views, faceted grids, and split violin plots on top of **Matplotlib**, **pandas**, and **NumPy**.
+This tutorial covered [Visualization with Seaborn](https://jakevdp.github.io/PythonDataScienceHandbook/04.14-visualization-with-seaborn.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **Seaborn** builds histograms, density curves, joint plots, faceted grids, and violin plots on top of **Matplotlib**, **pandas**, and **NumPy**.
 
-For further reading, consult the [Seaborn User Guide](https://seaborn.pydata.org/tutorial.html) on figure-level versus axes-level interfaces and the [Seaborn API Reference](https://seaborn.pydata.org/api.html) for the full catalog of relational, distribution, and categorical routines.
+For more, see the [Seaborn User Guide](https://seaborn.pydata.org/tutorial.html) and the [Seaborn API Reference](https://seaborn.pydata.org/api.html).
 
 Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
 

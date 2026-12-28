@@ -42,7 +42,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [Customizing Matplotlib: Configurations and Stylesheets](https://jakevdp.github.io/PythonDataScienceHandbook/04.11-settings-and-stylesheets.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[Matplotlib](https://matplotlib.org/stable/)** stores default plot properties in `rcParams`, how scoped `plt.rc_context()` blocks and `plt.style.context()` stylesheets restyle histograms across **[NumPy](https://numpy.org/doc/stable/)** samples without mutating later chunks, and how a reusable publication configuration themes log-scale exoplanet detections in **[pandas](https://pandas.pydata.org/docs/)**. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+This tutorial covers [Customizing Matplotlib: Configurations and Stylesheets](https://jakevdp.github.io/PythonDataScienceHandbook/04.11-settings-and-stylesheets.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[Matplotlib](https://matplotlib.org/stable/)** stores its default settings, how to change them for one block of code, and how to build a reusable style for a finished plot. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -80,11 +80,11 @@ work_files
 
 ###
 
-Each time Matplotlib loads, it defines a runtime configuration containing the default styles for every plot element you create. Keeping `work_files` in `.gitignore` prevents Quarto's generated asset directory from cluttering your repository.
+Each time Matplotlib loads, it defines a runtime configuration containing the default styles for every plot element you create.
 
 ### Exercise 2
 
-Add a Python code chunk to `work.qmd` that imports `numpy as np`, `pandas as pd`, `matplotlib.pyplot as plt`, `cycler` from `matplotlib`, and `to_hex` from `matplotlib.colors`. Add `execute: echo: false` to the YAML header so code stays hidden in `work.html`. Render.
+Add a Python chunk to `work.qmd` that imports `numpy as np`, `pandas as pd`, `matplotlib.pyplot as plt`, `cycler` from `matplotlib`, and `to_hex` from `matplotlib.colors`. Add `execute: echo: false` to the YAML header. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -92,7 +92,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: introduction-2
 #| echo: false
 learnr2::question(
-  "Add a Python code chunk to work.qmd that imports numpy as np, pandas as pd, matplotlib.pyplot as plt, cycler from matplotlib, and to_hex from matplotlib.colors. Add execute: echo: false to the YAML header so code stays hidden in work.html. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a Python chunk to work.qmd that imports numpy as np, pandas as pd, matplotlib.pyplot as plt, cycler from matplotlib, and to_hex from matplotlib.colors. Add execute: echo: false to the YAML header. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -110,7 +110,7 @@ from matplotlib.colors import to_hex
 
 ###
 
-This configuration can be adjusted at any time using the `plt.rc` convenience routine. Pairing `cycler` and `to_hex` with **Matplotlib** lets you define custom color palettes and inspect exact hexadecimal colors rendered on any artist.
+This configuration can be adjusted at any time using the `plt.rc` convenience routine. A `cycler` sets the order of colors that plots step through, and `to_hex()` reports any color as a hex code such as #EE6666.
 
 ### Exercise 3
 
@@ -137,15 +137,15 @@ data  work.html  work.qmd  work_files
 
 ###
 
-Storing raw CSV inputs inside `data/` keeps project files organized and ensures relative paths run identically on every machine.
+Keeping data files in `data/` lets code use the relative path `data/planets.csv`, which works the same on every computer.
 
 ## Runtime configuration and built-in stylesheets
 
-Instead of repeating styling calls on every single `Axes`, **Matplotlib** exposes hundreds of global defaults in `plt.rcParams` along with curated stylesheet bundles in `plt.style`. This section inspects `rcParams`, isolates histogram and color-cycle overrides inside `plt.rc_context()`, audits built-in stylesheets with `plt.style.context()`, and builds a four-panel stylesheet comparison graphic.
+**Matplotlib** keeps hundreds of default settings in `plt.rcParams`, and its stylesheets change many of them at once. This section compares the defaults and four stylesheets on one histogram.
 
 ### Exercise 1
 
-Add a new Python code chunk to `work.qmd` that prints the total number of keys in `plt.rcParams` alongside a five-row DataFrame showing the active default values for `"figure.facecolor"`, `"axes.facecolor"`, `"axes.grid"`, `"lines.linewidth"`, and `"axes.spines.top"`. Render.
+Add a Python chunk that prints how many settings `plt.rcParams` holds. Also show the default values for the figure background, the axes background, the grid, the line width, and the top spine. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -153,7 +153,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: runtime-configuration-and-built-in-stylesheets-1
 #| echo: false
 learnr2::question(
-  "Add a new Python code chunk to work.qmd that prints the total number of keys in plt.rcParams alongside a five-row DataFrame showing the active default values for \"figure.facecolor\", \"axes.facecolor\", \"axes.grid\", \"lines.linewidth\", and \"axes.spines.top\". Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a Python chunk that prints how many settings plt.rcParams holds. Also show the default values for the figure background, the axes background, the grid, the line width, and the top spine. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -174,11 +174,11 @@ pd.DataFrame({
 
 ###
 
-`plt.rcParams` holds `339` validated configuration keys, starting with a `'white'` canvas, gridlines turned off (`False`), `1.5`-point lines, and visible top spines (`True`).
+`plt.rcParams` holds 339 settings. By default the figure is white, the grid is off, lines are 1.5 points wide, and the top spine is visible.
 
 ### Exercise 2
 
-See how many separate method calls manual styling takes on a single histogram. Replace the code in that working chunk to draw `1,000` standard normal values with seed `42`, build a temporary `Axes` styled by hand with a `#E6E6E6` panel background, solid white gridlines behind the bars, four hidden spines, outward gray ticks, and `20` histogram bars filled in `#EE6666` with `#E6E6E6` borders, and display a one-row DataFrame verifying the panel background, first bar fill, first bar border, and visible spine count before closing the figure. Render.
+Draw a histogram of 1,000 standard normal values (seed 42) with 20 bars, styled by hand: red `#EE6666` bars on a gray `#E6E6E6` panel, white gridlines behind the bars, no spines, and gray ticks. Show a small table that confirms the colors and the number of visible spines. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -186,7 +186,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: runtime-configuration-and-built-in-stylesheets-2
 #| echo: false
 learnr2::question(
-  "See how many separate method calls manual styling takes on a single histogram. Replace the code in that working chunk to draw 1,000 standard normal values with seed 42, build a temporary Axes styled by hand with a #E6E6E6 panel background, solid white gridlines behind the bars, four hidden spines, outward gray ticks, and 20 histogram bars filled in #EE6666 with #E6E6E6 borders, and display a one-row DataFrame verifying the panel background, first bar fill, first bar border, and visible spine count before closing the figure. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Draw a histogram of 1,000 standard normal values (seed 42) with 20 bars, styled by hand: red #EE6666 bars on a gray #E6E6E6 panel, white gridlines behind the bars, no spines, and gray ticks. Show a small table that confirms the colors and the number of visible spines. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -221,11 +221,11 @@ summary
 
 ###
 
-We definitely do not want to have to do all that tweaking each time we create a plot. Reaching `0` visible spines, `#EE6666` bars, and `#E6E6E6` borders by hand required seven distinct setup steps for just one subplot.
+This looks better, and you may recognize the look as inspired by that of the R language's `ggplot` visualization package. We definitely do not want to have to do all that tweaking each time we create a plot.
 
 ### Exercise 3
 
-Move those settings into a reusable `gray_hist_rc` dictionary passed to `with plt.rc_context(gray_hist_rc):`, including a six-color `cycler` (`#EE6666`, `#3388BB`, `#9988DD`, `#EECC55`, `#88BB44`, `#FFBBBB`), `"patch.edgecolor": "#E6E6E6"`, and `"patch.force_edgecolor": True` so **Matplotlib** actually strokes bar borders without keyword arguments on `ax.hist()`. Replace the code in the working chunk to draw one `20`-bin histogram inside `rc_context` and a second histogram immediately after exiting the `with` block, displaying a two-row DataFrame comparing `axes_face`, `bar_fill`, `bar_edge_alpha`, `grid_on`, and `lines.linewidth`. Render.
+Move those settings into a dictionary called `gray_hist_rc`, with the book's six-color cycle (`#EE6666`, `#3388BB`, `#9988DD`, `#EECC55`, `#88BB44`, `#FFBBBB`), and apply it with `plt.rc_context()`. Draw one histogram inside that block and one after it, and show a table comparing the two. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -233,7 +233,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: runtime-configuration-and-built-in-stylesheets-3
 #| echo: false
 learnr2::question(
-  "Move those settings into a reusable gray_hist_rc dictionary passed to with plt.rc_context(gray_hist_rc):, including a six-color cycler (#EE6666, #3388BB, #9988DD, #EECC55, #88BB44, #FFBBBB), \"patch.edgecolor\": \"#E6E6E6\", and \"patch.force_edgecolor\": True so Matplotlib actually strokes bar borders without keyword arguments on ax.hist(). Replace the code in the working chunk to draw one 20-bin histogram inside rc_context and a second histogram immediately after exiting the with block, displaying a two-row DataFrame comparing axes_face, bar_fill, bar_edge_alpha, grid_on, and lines.linewidth. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Move those settings into a dictionary called gray_hist_rc, with the book's six-color cycle (#EE6666, #3388BB, #9988DD, #EECC55, #88BB44, #FFBBBB), and apply it with plt.rc_context(). Draw one histogram inside that block and one after it, and show a table comparing the two. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -295,11 +295,11 @@ pd.DataFrame(rows)
 
 ###
 
-Fortunately, there is a way to adjust these defaults once in a way that will work for all plots. Notice two details in the output: `patch.force_edgecolor` turns bar-border opacity from `0.0` (invisible under modern defaults) to `1.0`, and exiting `plt.rc_context()` cleanly restores `#FFFFFF` panels and `#1F77B4` bars.
+Fortunately, there is a way to adjust these defaults once in a way that will work for all plots. After the `with` block ends, the defaults come back: a white #FFFFFF panel and blue #1F77B4 bars.
 
 ### Exercise 4
 
-Check how `axes.prop_cycle` and `lines.linewidth` in `gray_hist_rc` style multi-series line charts automatically. Replace the code in the working chunk to plot four `10`-point uniform random series (seed `42`) inside `with plt.rc_context(gray_hist_rc):` and display a four-row DataFrame listing each `Line2D` artist's series label, rendered hex color, and line width before closing the figure. Render.
+Inside `plt.rc_context(gray_hist_rc)`, plot four lines of 10 uniform random values each (seed 42). Show a table of each line's color and width. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -307,7 +307,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: runtime-configuration-and-built-in-stylesheets-4
 #| echo: false
 learnr2::question(
-  "Check how axes.prop_cycle and lines.linewidth in gray_hist_rc style multi-series line charts automatically. Replace the code in the working chunk to plot four 10-point uniform random series (seed 42) inside with plt.rc_context(gray_hist_rc): and display a four-row DataFrame listing each Line2D artist's series label, rendered hex color, and line width before closing the figure. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Inside plt.rc_context(gray_hist_rc), plot four lines of 10 uniform random values each (seed 42). Show a table of each line's color and width. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -336,11 +336,11 @@ line_df
 
 ###
 
-Successive `ax.plot()` calls step sequentially through the custom `cycler` (`#EE6666`, `#3388BB`, `#9988DD`, `#EECC55`) at `2.0` points without passing color or width arguments.
+Each new line takes the next color in the cycle, starting with #EE6666 and #3388BB, and every line is 2.0 points wide. The plotting code never names a color or a width.
 
 ### Exercise 5
 
-Instead of writing dictionaries from scratch, audit the built-in stylesheets shipped in `plt.style.available`. Replace the code in the working chunk to print the total count of available stylesheets, the count whose names start with `"seaborn-v0_8"`, and a seven-row DataFrame comparing `"default"`, `"classic"`, `"fivethirtyeight"`, `"ggplot"`, `"bmh"`, `"grayscale"`, and `"seaborn-v0_8-whitegrid"` on `fig_face`, `axes_face`, `grid`, `linewidth`, `first_color`, and `top_spine` using `with plt.style.context(st):`. Render.
+Count the stylesheets in `plt.style.available`, and how many of their names start with `seaborn-v0_8`. Then show a table comparing the backgrounds, grid, line width, first color, and top spine of `default`, `classic`, `fivethirtyeight`, `ggplot`, `bmh`, `grayscale`, and `seaborn-v0_8-whitegrid`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -348,7 +348,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: runtime-configuration-and-built-in-stylesheets-5
 #| echo: false
 learnr2::question(
-  "Instead of writing dictionaries from scratch, audit the built-in stylesheets shipped in plt.style.available. Replace the code in the working chunk to print the total count of available stylesheets, the count whose names start with \"seaborn-v0_8\", and a seven-row DataFrame comparing \"default\", \"classic\", \"fivethirtyeight\", \"ggplot\", \"bmh\", \"grayscale\", and \"seaborn-v0_8-whitegrid\" on fig_face, axes_face, grid, linewidth, first_color, and top_spine using with plt.style.context(st):. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Count the stylesheets in plt.style.available, and how many of their names start with seaborn-v0_8. Then show a table comparing the backgrounds, grid, line width, first color, and top spine of default, classic, fivethirtyeight, ggplot, bmh, grayscale, and seaborn-v0_8-whitegrid. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -381,44 +381,19 @@ pd.DataFrame(style_rows)
 
 ###
 
-A newer mechanism for adjusting overall chart styles is via Matplotlib's `style` module, which includes a number of default stylesheets, as well as the ability to create and package your own styles. Note that **Matplotlib** `3.8+` prefixes the `16` **Seaborn**-inspired presets with `seaborn-v0_8`, and every single built-in preset leaves `top_spine` set to `True`.
+A newer mechanism for adjusting overall chart styles is via Matplotlib's `style` module, which includes a number of default stylesheets, as well as the ability to create and package your own styles. All seven styles in the table keep the top spine.
 
 ### Exercise 6
 
-Look at the seven-stylesheet comparison table on your rendered page. Describe what this table shows.
+Create one panel before entering `plt.style.context("ggplot")` and a second panel inside it, and draw the same 1,000 values on both. Show a table comparing the two panels' backgrounds, grids, and bar colors. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
 #| label: runtime-configuration-and-built-in-stylesheets-6
 #| echo: false
 learnr2::question(
-  "Look at the seven-stylesheet comparison table on your rendered page. Describe what this table shows.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-This table compares background colors, grid defaults, line widths, initial palette colors, and top-spine visibility across seven built-in **Matplotlib** stylesheets. Line widths span a fourfold range from `1.0` point in `classic` up to `4.0` points in `fivethirtyeight`, four presets turn gridlines on automatically, and all seven keep `top_spine` visible by default.
-
-###
-
-The `fivethirtyeight` style mimics the graphics found on the popular [FiveThirtyEight website](https://fivethirtyeight.com). Its `#F0F0F0` canvas and `4.0`-point lines contrast sharply with `classic`'s `#BFBFBF` outer margin and `1.0`-point strokes.
-
-### Exercise 7
-
-Before building a multi-panel stylesheet comparison, test a subtle timing rule in `plt.style.context()`. Replace the code in the working chunk to create one subplot *before* entering `with plt.style.context("ggplot"):` and a second subplot via `fig.add_subplot(1, 2, 2)` *inside* the `with` block, plotting the same `1,000` normal draws on both and displaying a two-row DataFrame of each panel's `axes_face`, `grid_visible`, and first bar fill color before closing the figure. Render.
-
-In the R Terminal, run `show_file("work.qmd")`. CP/CR.
-
-```{r}
-#| label: runtime-configuration-and-built-in-stylesheets-7
-#| echo: false
-learnr2::question(
-  "Before building a multi-panel stylesheet comparison, test a subtle timing rule in plt.style.context(). Replace the code in the working chunk to create one subplot before entering with plt.style.context(\"ggplot\"): and a second subplot via fig.add_subplot(1, 2, 2) inside the with block, plotting the same 1,000 normal draws on both and displaying a two-row DataFrame of each panel's axes_face, grid_visible, and first bar fill color before closing the figure. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Create one panel before entering plt.style.context(\"ggplot\") and a second panel inside it, and draw the same 1,000 values on both. Show a table comparing the two panels' backgrounds, grids, and bar colors. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -427,7 +402,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: runtime-configuration-and-built-in-stylesheets-7-answer
+#| label: runtime-configuration-and-built-in-stylesheets-6-answer
 #| echo: true
 rng = np.random.default_rng(42)
 x = rng.standard_normal(1_000)
@@ -459,19 +434,19 @@ timing_df
 
 ###
 
-But keep in mind that this will change the style for the rest of the Python session! Calling `plt.style.use()` mutates global state permanently, whereas `plt.style.context()` requires calling `fig.add_subplot()` *inside* the `with` block because pre-existing `Axes` freeze their `#FFFFFF` background and `False` grid state at creation time.
+A panel takes its style when it is created. The panel made before the `with` block keeps its white background and no grid, while the panel made inside it gets the `ggplot` look.
 
-### Exercise 8
+### Exercise 7
 
-Verify the exact numerical distribution of the `1,000` normal draws (`seed 42`) across `14` uniform `0.5`-unit bins from `-3.5` to `3.5` before plotting them under four stylesheets. Replace the code in the working chunk to print a one-row DataFrame reporting the sample mean, standard deviation, minimum, maximum, peak bin interval, and peak bin count. Render.
+Summarize the 1,000 values (seed 42) in a one-row table: the mean, standard deviation, minimum, and maximum, plus the busiest of 14 bins of width 0.5 from -3.5 to 3.5 and its count. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: runtime-configuration-and-built-in-stylesheets-8
+#| label: runtime-configuration-and-built-in-stylesheets-7
 #| echo: false
 learnr2::question(
-  "Verify the exact numerical distribution of the 1,000 normal draws (seed 42) across 14 uniform 0.5-unit bins from -3.5 to 3.5 before plotting them under four stylesheets. Replace the code in the working chunk to print a one-row DataFrame reporting the sample mean, standard deviation, minimum, maximum, peak bin interval, and peak bin count. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Summarize the 1,000 values (seed 42) in a one-row table: the mean, standard deviation, minimum, and maximum, plus the busiest of 14 bins of width 0.5 from -3.5 to 3.5 and its count. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -480,7 +455,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: runtime-configuration-and-built-in-stylesheets-8-answer
+#| label: runtime-configuration-and-built-in-stylesheets-7-answer
 #| echo: true
 rng = np.random.default_rng(42)
 x = rng.standard_normal(1_000)
@@ -499,19 +474,19 @@ pd.DataFrame([{
 
 ###
 
-The `1,000` draws center at `-0.029` (`sd = 0.989`) and peak in `[0.0, 0.5)` with `227` observations, with a single lower-tail value at `-3.65` falling just left of `-3.5`.
+The values have a mean of -0.029. The busiest bin, from 0.0 to 0.5, holds 227 of them.
 
-### Exercise 9
+### Exercise 8
 
-Replace the code in the working chunk to draw a rough `2` by `2` comparison figure rendering that exact `14`-bin histogram (`bins = np.linspace(-3.5, 3.5, 15)`) across `"fivethirtyeight"`, `"ggplot"`, `"bmh"`, and `"seaborn-v0_8-whitegrid"`, creating each subplot with `fig.add_subplot(2, 2, idx)` inside its own `with plt.style.context(...)` block. Render.
+Draw a rough 2 by 2 figure of that 14-bin histogram under four stylesheets: `fivethirtyeight`, `ggplot`, `bmh`, and `seaborn-v0_8-whitegrid`. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: runtime-configuration-and-built-in-stylesheets-9
+#| label: runtime-configuration-and-built-in-stylesheets-8
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough 2 by 2 comparison figure rendering that exact 14-bin histogram (bins = np.linspace(-3.5, 3.5, 15)) across \"fivethirtyeight\", \"ggplot\", \"bmh\", and \"seaborn-v0_8-whitegrid\", creating each subplot with fig.add_subplot(2, 2, idx) inside its own with plt.style.context(...) block. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Draw a rough 2 by 2 figure of that 14-bin histogram under four stylesheets: fivethirtyeight, ggplot, bmh, and seaborn-v0_8-whitegrid. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -522,7 +497,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: runtime-configuration-and-built-in-stylesheets-9-answer
+#| label: runtime-configuration-and-built-in-stylesheets-8-answer
 #| echo: true
 #| fig-alt: "Rough two-by-two grid of histograms showing the same 1,000 standard normal values rendered under the fivethirtyeight, ggplot, bmh, and seaborn-v0_8-whitegrid Matplotlib stylesheets."
 rng = np.random.default_rng(42)
@@ -542,19 +517,19 @@ plt.show()
 
 ###
 
-Creating each `Axes` inside its own `with plt.style.context(...)` block lets four distinct panel backgrounds, grid styles, and color cycles coexist cleanly inside one figure.
+Each panel is created inside its own style block, so four different looks share one figure.
 
-### Exercise 10
+### Exercise 9
 
-Polish the `2` by `2` comparison in that working chunk into a finished graphic: lock shared x-limits (`-3.6` to `3.6`) and y-limits (`0` to `260`), add a dashed vertical line at the sample mean (`-0.03`), add descriptive panel headers, a Title-Case overall title, a takeaway subtitle noting the preserved `227`-count peak, outer axis labels with units, a bottom `Source:` caption, subtle gridlines (`alpha=0.3`), and hidden top and right spines on every panel. Render.
+Finish the 2 by 2 figure. Give all four panels the same axis limits and a dashed line at the mean. Add panel headers, a title, a subtitle with the takeaway, axis labels, a caption, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: runtime-configuration-and-built-in-stylesheets-10
+#| label: runtime-configuration-and-built-in-stylesheets-9
 #| echo: false
 learnr2::question(
-  "Polish the 2 by 2 comparison in that working chunk into a finished graphic: lock shared x-limits (-3.6 to 3.6) and y-limits (0 to 260), add a dashed vertical line at the sample mean (-0.03), add descriptive panel headers, a Title-Case overall title, a takeaway subtitle noting the preserved 227-count peak, outer axis labels with units, a bottom Source: caption, subtle gridlines (alpha=0.3), and hidden top and right spines on every panel. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the 2 by 2 figure. Give all four panels the same axis limits and a dashed line at the mean. Add panel headers, a title, a subtitle with the takeaway, axis labels, a caption, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -565,7 +540,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: runtime-configuration-and-built-in-stylesheets-10-answer
+#| label: runtime-configuration-and-built-in-stylesheets-9-answer
 #| echo: true
 #| fig-alt: "Finished two-by-two comparison of four Matplotlib stylesheets (fivethirtyeight, ggplot, bmh, and seaborn-v0_8-whitegrid) on 1,000 standard normal draws in 0.5-SD bins, showing distinct canvas shading, gridlines, and bar colors while every panel preserves the exact same shape and 227-count central peak."
 rng = np.random.default_rng(42)
@@ -605,17 +580,17 @@ plt.show()
 
 ###
 
-Shared axis bounds (`-3.6` to `3.6` and `0` to `260`) make it obvious that stylesheets alter only visual encoding—cyan vs. coral vs. steel-blue bars and tinted vs. white panels—never the underlying data values.
+The panels share axis limits, so it is easy to see that a stylesheet changes only the colors, backgrounds, and gridlines. The data stay the same.
 
-### Exercise 11
+### Exercise 10
 
-Look at your finished four-stylesheet histogram comparison in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
-#| label: runtime-configuration-and-built-in-stylesheets-11
+#| label: runtime-configuration-and-built-in-stylesheets-10
 #| echo: false
 learnr2::question(
-  "Look at your finished four-stylesheet histogram comparison in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -626,13 +601,13 @@ learnr2::question(
 
 ###
 
-This two-by-two grid displays the exact same `1,000` standard normal observations binned in `0.5`-standard-deviation intervals across four built-in **Matplotlib** stylesheets: `fivethirtyeight`, `ggplot`, `bmh`, and `seaborn-v0_8-whitegrid`. Every panel centers on a sample mean of `-0.03` and peaks at `227` draws between `0.0` and `0.5`, while each stylesheet applies its own panel shading, grid style, and bar color.
+It shows the same 1,000 normal values as a histogram under four stylesheets. Every panel peaks at 227 values between 0.0 and 0.5. Only the colors, backgrounds, and gridlines change.
 
 ###
 
-Because every preset ran inside `with plt.style.context(...)`, **Matplotlib**'s global `rcParams` remain untouched for all subsequent chunks in `work.qmd`.
+Each stylesheet was applied inside `plt.style.context()`, so the global `rcParams` are unchanged for the rest of `work.qmd`.
 
-### Exercise 12
+### Exercise 11
 
 Stage `work.qmd`, commit with the message below, and push to GitHub:
 
@@ -645,7 +620,7 @@ In the bash Terminal, run `git log --oneline -3`.
 CP/CR.
 
 ```{r}
-#| label: runtime-configuration-and-built-in-stylesheets-12
+#| label: runtime-configuration-and-built-in-stylesheets-11
 #| echo: false
 learnr2::question(
   "Stage work.qmd, commit with the message \"Add Matplotlib rcParams and stylesheet comparison\", and push to GitHub. In the bash Terminal, run git log --oneline -3. CP/CR.",
@@ -664,11 +639,11 @@ settings-and-stylesheets $ git log --oneline -3
 
 ###
 
-Saving a commit after Topic 1 locks in your stylesheet comparison before you download external astronomical data for Topic 2.
+`plt.style.use()` sets a stylesheet for every later plot in the session. `plt.style.context()` sets it only inside its `with` block.
 
 ## Publication configurations and exoplanet detections
 
-None of the `28` built-in **Matplotlib** stylesheets automatically hide top and right spines, remove legend boxes, and pair outward ticks with a colorblind-safe palette. This section downloads the chapter series' NASA exoplanet catalog (`planets.csv`), uncovers why planet mass measurements come overwhelmingly from one detection method, designs a reusable `pub_rc` dictionary for `plt.rc_context()`, and plots exoplanet mass against orbital period on logarithmic axes.
+No built-in stylesheet hides the top and right spines and drops the legend box. This section builds a style that does, and uses it to plot the masses and orbital periods of exoplanets.
 
 ### Exercise 1
 
@@ -695,11 +670,11 @@ planets.csv
 
 ###
 
-`planets.csv` records `1,035` confirmed exoplanet discoveries compiled from the NASA Exoplanet Archive through `2014`.
+`planets.csv` records 1,035 confirmed exoplanet discoveries compiled from the NASA Exoplanet Archive through 2014.
 
 ### Exercise 2
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 comparison plot chunk intact above it) that reads `data/planets.csv` into `planets`, prints its shape alongside per-column missing-value counts as a dictionary, and displays the first five rows. Render.
+Start a new Python chunk at the bottom of `work.qmd` that reads `data/planets.csv` into `planets`. Print its shape and the number of missing values in each column, and show the first five rows. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -707,7 +682,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: publication-configurations-and-exoplanet-detections-2
 #| echo: false
 learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 comparison plot chunk intact above it) that reads data/planets.csv into planets, prints its shape alongside per-column missing-value counts as a dictionary, and displays the first five rows. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new Python chunk at the bottom of work.qmd that reads data/planets.csv into planets. Print its shape and the number of missing values in each column, and show the first five rows. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -726,11 +701,11 @@ planets.head(5)
 
 ###
 
-Over half of the `1,035` catalog rows (`522` rows, or `50.4%`) lack a `mass` estimate, while `43` rows lack `orbital_period` and `227` lack `distance`.
+Just over half of the 1,035 rows, 522 of them, have no `mass`. Far fewer rows lack `orbital_period` or `distance`.
 
 ### Exercise 3
 
-Investigate whether those `522` missing masses occur randomly or follow the physics of each telescope technique. Replace the code in this second working chunk to group `planets` by `method` and display a sorted DataFrame comparing `total_rows`, rows with non-null `orbital_period` (`with_period`), and rows with both `orbital_period` and `mass` (`with_period_and_mass`), ordered from most to fewest total discoveries. Render.
+For each detection `method`, count all planets, the planets with an `orbital_period`, and the planets with both an `orbital_period` and a `mass`. Sort from most to fewest planets. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -738,7 +713,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: publication-configurations-and-exoplanet-detections-3
 #| echo: false
 learnr2::question(
-  "Investigate whether those 522 missing masses occur randomly or follow the physics of each telescope technique. Replace the code in this second working chunk to group planets by method and display a sorted DataFrame comparing total_rows, rows with non-null orbital_period (with_period), and rows with both orbital_period and mass (with_period_and_mass), ordered from most to fewest total discoveries. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "For each detection method, count all planets, the planets with an orbital_period, and the planets with both an orbital_period and a mass. Sort from most to fewest planets. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -767,17 +742,17 @@ planets = pd.read_csv("data/planets.csv")
 
 ###
 
-Look at `Transit`: it is the second-largest discovery method with `397` planets and `100%` `orbital_period` coverage, yet `396` of those `397` lack `mass`, and `Imaging` (`38` rows) and `Microlensing` (`23` rows) have `0` mass entries! Transit photometry measures starlight dimming (planetary radius), whereas `Radial Velocity` measures gravitational stellar wobble and supplies `510` of the `513` rows with both period and mass (`99.4%`).
+`Transit` found 397 planets, all with a period, but only one has a mass. The transit method measures how much a star dims, which gives a planet's size, while `Radial Velocity` measures how much the star wobbles, which gives the planet's mass.
 
 ### Exercise 4
 
-Look at the ten-method completeness table on your rendered page. Describe what this table shows and why `Radial Velocity` dominates rows that include planet mass.
+In your own words, what does the transit method measure, and what does the radial velocity method measure?
 
 ```{r}
 #| label: publication-configurations-and-exoplanet-detections-4
 #| echo: false
 learnr2::question(
-  "Look at the ten-method completeness table on your rendered page. Describe what this table shows and why Radial Velocity dominates rows that include planet mass.",
+  "In your own words, what does the transit method measure, and what does the radial velocity method measure?",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -788,15 +763,15 @@ learnr2::question(
 
 ###
 
-This table compares total exoplanet discoveries against rows with known orbital periods and rows with both orbital period and mass across all `10` detection methods. Although `Transit` accounts for `397` discoveries with measured periods, only `1` `Transit` planet and `2` `Eclipse Timing Variations` planets include mass in this catalog, leaving `Radial Velocity` with `510` of the `513` complete mass-and-period records because Doppler wobble directly measures gravitational tug.
+The transit method measures how much a star dims, which gives a planet's size. The radial velocity method measures how much the star wobbles, which gives the planet's mass.
 
 ###
 
-Checking missingness by subgroup prevents misreading a mass-versus-period scatter plot as representative of all `397` transit discoveries.
+Almost every mass in this catalog comes from radial velocity. A plot of mass against period therefore shows radial velocity planets, not the 397 transit discoveries.
 
 ### Exercise 5
 
-Filter `planets` to the `513` rows with non-null `orbital_period` and `mass` (`exo`) and inspect their scale across detection methods. Replace the code in the working chunk to print the overall max-to-min ratios of `orbital_period` and `mass` alongside a three-row DataFrame grouping `exo` by `method` to report planet count, minimum and maximum `orbital_period` (days), and median `mass` (Jupiter masses). Render.
+Keep the 513 planets with both an `orbital_period` and a `mass`, as `exo`. Print how many times larger the biggest period is than the smallest, and the same for mass. Then show the count, period range, and median mass for each `method`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -804,7 +779,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: publication-configurations-and-exoplanet-detections-5
 #| echo: false
 learnr2::question(
-  "Filter planets to the 513 rows with non-null orbital_period and mass (exo) and inspect their scale across detection methods. Replace the code in the working chunk to print the overall max-to-min ratios of orbital_period and mass alongside a three-row DataFrame grouping exo by method to report planet count, minimum and maximum orbital_period (days), and median mass (Jupiter masses). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Keep the 513 planets with both an orbital_period and a mass, as exo. Print how many times larger the biggest period is than the smallest, and the same for mass. Then show the count, period range, and median mass for each method. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -835,11 +810,11 @@ print(
 
 ###
 
-Orbital periods span a `13,052.4`-fold range (`1.33` to `17,337.5` days) and masses span a `6,944.4`-fold range (`0.0036` to `25.0` Jupiter masses), making logarithmic x- and y-axes essential so `90%` of the planets do not crush into the bottom-left corner.
+The longest period is 13,052.4 times the shortest, and the largest mass is 6,944.4 times the smallest. Ranges this wide need logarithmic axes, or most points pile up in one corner.
 
 ### Exercise 6
 
-Quantify how Doppler sensitivity shapes the `510` `Radial Velocity` detections across orbital distances. Replace the code in the working chunk to bin `Radial Velocity` planets into `Short (< 10 d)`, `Intermediate (10-365.25 d)`, and `Wide (> 365.25 d)` orbital bands using `pd.cut()`, reporting each band's planet count, minimum mass, median mass, and percentage of sub-Saturn worlds (`mass < 0.3` Jupiter masses). Render.
+Split the `Radial Velocity` planets in `exo` into short (under 10 days), intermediate (10 to 365.25 days), and wide (over 365.25 days) orbits. For each band, show the count, the minimum and median mass, and the percent below 0.3 Jupiter masses. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -847,7 +822,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: publication-configurations-and-exoplanet-detections-6
 #| echo: false
 learnr2::question(
-  "Quantify how Doppler sensitivity shapes the 510 Radial Velocity detections across orbital distances. Replace the code in the working chunk to bin Radial Velocity planets into Short (< 10 d), Intermediate (10-365.25 d), and Wide (> 365.25 d) orbital bands using pd.cut(), reporting each band's planet count, minimum mass, median mass, and percentage of sub-Saturn worlds (mass < 0.3 Jupiter masses). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Split the Radial Velocity planets in exo into short (under 10 days), intermediate (10 to 365.25 days), and wide (over 365.25 days) orbits. For each band, show the count, the minimum and median mass, and the percent below 0.3 Jupiter masses. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -878,11 +853,11 @@ rv["period_band"] = pd.cut(
 
 ###
 
-Close-in orbits (`< 10` days) yield a median mass of `0.072` Jupiter masses with `59.4%` sub-Saturn worlds, whereas wide orbits beyond `1` Earth year (`> 365.25` days) jump to a median of `2.0` Jupiter masses with only `5.1%` below `0.3` Jupiter masses because distant low-mass planets induce tiny stellar wobbles.
+Planets on short orbits have a median mass of 0.072 Jupiter masses, while planets on wide orbits have a median of 2.0. A light planet far from its star barely moves the star, so it is hard to detect.
 
 ### Exercise 7
 
-Inspect the exact coordinates of the `3` non-`Radial Velocity` rows in `exo` so you can verify their marker positions on the scatter plot. Replace the code in the working chunk to display all rows in `exo` where `method != "Radial Velocity"`. Render.
+Show the rows of `exo` whose `method` is not `Radial Velocity`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -890,7 +865,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: publication-configurations-and-exoplanet-detections-7
 #| echo: false
 learnr2::question(
-  "Inspect the exact coordinates of the 3 non-Radial Velocity rows in exo so you can verify their marker positions on the scatter plot. Replace the code in the working chunk to display all rows in exo where method != \"Radial Velocity\". Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Show the rows of exo whose method is not Radial Velocity. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -908,11 +883,11 @@ exo[exo["method"] != "Radial Velocity"]
 
 ###
 
-The lone `Transit` entry sits in the close-in "hot Jupiter" zone (`2.70` days, `1.47` Jupiter masses), whereas both `Eclipse Timing Variations` giants orbit on decade-scale paths (`4,343.5` and `10,220.0` days at `4.20` and `6.05` Jupiter masses).
+The one `Transit` planet is a hot Jupiter on a 2.70-day orbit. The two `Eclipse Timing Variations` planets are giants on orbits longer than 4,000 days.
 
 ### Exercise 8
 
-Now assemble a reusable publication dictionary `pub_rc` that hides top and right spines, turns on subtle `0.3`-alpha gridlines behind data artists, removes legend frames, points ticks outward, and installs a colorblind-safe three-color `cycler` (`#2B5C8F`, `#D95F02`, `#1B9E77`). Replace the code in the working chunk to test `pub_rc` inside `with plt.rc_context(pub_rc):` on a temporary `Axes` and print a one-row DataFrame checking `top_spine_inside`, `right_spine_inside`, `grid_inside`, `legend_frameon`, and `top_spine_outside` after exiting the block. Render.
+Build a dictionary called `pub_rc` that hides the top and right spines, adds a light grid, removes legend frames, points ticks outward, and cycles through `#2B5C8F`, `#D95F02`, and `#1B9E77`. Show a table checking that it works inside `plt.rc_context()` and not after. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -920,7 +895,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: publication-configurations-and-exoplanet-detections-8
 #| echo: false
 learnr2::question(
-  "Now assemble a reusable publication dictionary pub_rc that hides top and right spines, turns on subtle 0.3-alpha gridlines behind data artists, removes legend frames, points ticks outward, and installs a colorblind-safe three-color cycler (#2B5C8F, #D95F02, #1B9E77). Replace the code in the working chunk to test pub_rc inside with plt.rc_context(pub_rc): on a temporary Axes and print a one-row DataFrame checking top_spine_inside, right_spine_inside, grid_inside, legend_frameon, and top_spine_outside after exiting the block. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Build a dictionary called pub_rc that hides the top and right spines, adds a light grid, removes legend frames, points ticks outward, and cycles through #2B5C8F, #D95F02, and #1B9E77. Show a table checking that it works inside plt.rc_context() and not after. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -962,11 +937,11 @@ pd.DataFrame([inside_check])
 
 ###
 
-Sometimes you might find yourself preparing figures for a print publication that does not accept color figures. Pairing `pub_rc` with distinct marker shapes (`"o"`, `"s"`, `"^"`) keeps every detection method legible both onscreen and in black-and-white print.
+Sometimes you might find yourself preparing figures for a print publication that does not accept color figures. Giving each method its own marker shape, a circle, a square, or a triangle, keeps the methods apart in black and white.
 
 ### Exercise 9
 
-Replace the code in the working chunk to draw a rough log-log scatter plot of `orbital_period` against `mass` across the three detection methods in `exo` (`Radial Velocity`, `Eclipse Timing Variations`, and `Transit`) inside `with plt.rc_context(pub_rc):`. Render.
+Inside `plt.rc_context(pub_rc)`, draw a rough scatter plot of `mass` against `orbital_period` for `exo`, with log scales on both axes and one marker shape per `method`. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -974,7 +949,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: publication-configurations-and-exoplanet-detections-9
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough log-log scatter plot of orbital_period against mass across the three detection methods in exo (Radial Velocity, Eclipse Timing Variations, and Transit) inside with plt.rc_context(pub_rc):. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Inside plt.rc_context(pub_rc), draw a rough scatter plot of mass against orbital_period for exo, with log scales on both axes and one marker shape per method. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1013,11 +988,11 @@ with plt.rc_context(pub_rc):
 
 ###
 
-Notice how `pub_rc` removed the top and right spines, drew a subtle background grid, dropped the legend box, and cycled through blue, orange, and green automatically without extra formatting calls.
+`pub_rc` removed the top and right spines, added a light grid, dropped the legend box, and colored the methods blue, orange, and green with no extra code.
 
 ### Exercise 10
 
-Polish the exoplanet scatter plot in that working chunk into a finished graphic inside `with plt.rc_context(pub_rc):`: enlarge and outline the rare `Eclipse Timing Variations` (`s`) and `Transit` (`^`) markers so they stand out cleanly against the `510` semi-transparent `Radial Velocity` circles, add reference lines and labels at `1` Earth year (`365.25` days) and `1` Jupiter mass (`1.0`), include sample sizes in the legend, and supply a Title-Case title, takeaway subtitle, axis labels with units, and `Source:` caption. Render.
+Finish the scatter plot, keeping the `pub_rc` style. Make the rare `Transit` and `Eclipse Timing Variations` markers larger and outlined, add reference lines at 1 Earth year and 1 Jupiter mass, and put sample sizes in the legend. Add a title, a subtitle with the takeaway, axis labels, and a caption. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -1025,7 +1000,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: publication-configurations-and-exoplanet-detections-10
 #| echo: false
 learnr2::question(
-  "Polish the exoplanet scatter plot in that working chunk into a finished graphic inside with plt.rc_context(pub_rc):: enlarge and outline the rare Eclipse Timing Variations (s) and Transit (^) markers so they stand out cleanly against the 510 semi-transparent Radial Velocity circles, add reference lines and labels at 1 Earth year (365.25 days) and 1 Jupiter mass (1.0), include sample sizes in the legend, and supply a Title-Case title, takeaway subtitle, axis labels with units, and Source: caption. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the scatter plot, keeping the pub_rc style. Make the rare Transit and Eclipse Timing Variations markers larger and outlined, add reference lines at 1 Earth year and 1 Jupiter mass, and put sample sizes in the legend. Add a title, a subtitle with the takeaway, axis labels, and a caption. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1098,17 +1073,17 @@ with plt.rc_context(pub_rc):
 
 ###
 
-Combining a shared `pub_rc` dictionary with method-specific marker geometry highlights all three astronomical populations at once: low-mass short-period worlds (`< 100` days, `< 0.1` Jupiter masses), close-in hot Jupiters around the `2.70`-day `Transit` triangle, and cold gas giants crowding above `1` Jupiter mass past `365` days.
+The plot shows three groups: small planets on short orbits, the hot Jupiter at 2.70 days, and giant planets above 1 Jupiter mass on orbits longer than 365 days.
 
 ### Exercise 11
 
-Look at your finished exoplanet mass-versus-period graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
 #| label: publication-configurations-and-exoplanet-detections-11
 #| echo: false
 learnr2::question(
-  "Look at your finished exoplanet mass-versus-period graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -1119,17 +1094,17 @@ learnr2::question(
 
 ###
 
-This log-log scatter plot shows planet mass in Jupiter masses against orbital period in days for `513` confirmed exoplanets styled with a custom `rc_context` configuration. `Radial Velocity` accounts for `510` of the `513` planets—rising from low-mass worlds on short orbits to multi-Jupiter giants beyond `365` days—joined by `1` close-in `Transit` hot Jupiter at `2.70` days and `2` wide-orbit `Eclipse Timing Variations` giants beyond `4,000` days.
+It plots planet mass against orbital period, on log scales, for 513 exoplanets. Radial velocity found 510 of them, and the heavier planets tend to have wider orbits.
 
 ###
 
-Saving a dictionary like `pub_rc` as a `.mplstyle` file lets teams share identical spine, grid, tick, and color-cycle standards across an entire report or package.
+Saving a dictionary like `pub_rc` as a `.mplstyle` file lets you apply the same style to every plot in a report.
 
 ## Summary
 
-This tutorial covered [Customizing Matplotlib: Configurations and Stylesheets](https://jakevdp.github.io/PythonDataScienceHandbook/04.11-settings-and-stylesheets.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **Matplotlib** stores default plot properties in `rcParams`, how scoped `plt.rc_context()` blocks and `plt.style.context()` stylesheets restyle histograms across **NumPy** samples without mutating later chunks, and how a reusable publication configuration themes log-scale exoplanet detections in **pandas**.
+This tutorial covered [Customizing Matplotlib: Configurations and Stylesheets](https://jakevdp.github.io/PythonDataScienceHandbook/04.11-settings-and-stylesheets.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **Matplotlib** stores its defaults in `rcParams`, how `plt.rc_context()` and `plt.style.context()` change them for one block of code, and how to build a reusable style for a plot of exoplanets.
 
-For further reading, consult [Customizing Matplotlib with style sheets and rcParams](https://matplotlib.org/stable/users/explain/customizing.html) for `.matplotlibrc` and `.mplstyle` file syntax, and browse the visual [Matplotlib Style Sheets Reference](https://matplotlib.org/stable/gallery/style_sheets/style_sheets_reference.html) comparing every built-in preset side by side.
+For more, see [Customizing Matplotlib with style sheets and rcParams](https://matplotlib.org/stable/users/explain/customizing.html) and the [Matplotlib Style Sheets Reference](https://matplotlib.org/stable/gallery/style_sheets/style_sheets_reference.html), which shows every built-in style.
 
 Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
 
@@ -1157,7 +1132,7 @@ https://github.com/your-username/settings-and-stylesheets/blob/main/work.qmd
 
 ###
 
-Pushing the final `work.qmd` preserves the reproducible Python code behind both multi-panel stylesheet and exoplanet graphics.
+For figures used within presentations, it is often useful to have a dark rather than light background. Matplotlib's `dark_background` stylesheet gives one.
 
 ### Exercise 2
 

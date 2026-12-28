@@ -45,7 +45,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [Understanding Data Types in Python](https://jakevdp.github.io/PythonDataScienceHandbook/02.01-understanding-data-types.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how boxed Python objects and lists differ in memory layout from contiguous buffers in **[NumPy](https://numpy.org/doc/stable/)**, how type promotion and array-building routines construct fixed-type arrays, and how integer wraparound and floating-point width affect real weather measurements analyzed with **[pandas](https://pandas.pydata.org/docs/)** and **[Matplotlib](https://matplotlib.org/stable/)**. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+This tutorial covers [Understanding Data Types in Python](https://jakevdp.github.io/PythonDataScienceHandbook/02.01-understanding-data-types.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will compare how Python and **[NumPy](https://numpy.org/doc/stable/)** store numbers, and see how the choice of data type changes real weather data, with **[pandas](https://pandas.pydata.org/docs/)** and **[Matplotlib](https://matplotlib.org/stable/)**. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -83,7 +83,7 @@ work_files
 
 ###
 
-Effective data-driven science and computation requires understanding how data is stored and manipulated. Ignoring `work_files` keeps Quarto's generated HTML asset folder out of Git history as you build `work.qmd`.
+Effective data-driven science and computation requires understanding how data is stored and manipulated.
 
 ### Exercise 2
 
@@ -113,7 +113,7 @@ import matplotlib.pyplot as plt
 
 ###
 
-Users of Python are often drawn in by its ease of use, one piece of which is dynamic typing. Importing `sys` and `array` alongside **NumPy**, **pandas**, and **Matplotlib** lets you inspect raw CPython object footprints directly.
+Users of Python are often drawn in by its ease of use, one piece of which is dynamic typing. `sys` reports the size of any Python object, and `array` is Python's built-in module for compact arrays of one type.
 
 ### Exercise 3
 
@@ -140,15 +140,15 @@ data  work.html  work.qmd  work_files
 
 ###
 
-Storing external CSV files inside `data/` keeps raw inputs separate from `work.qmd` and ensures relative file paths match across environments.
+The weather data in this tutorial come from NOAA's daily archive, which holds records from weather stations around the world.
 
 ## Boxed Python objects and fixed-type arrays
 
-Every Python variable points to a heap-allocated C struct that bundles reference-counting and type metadata alongside the value itself. This section measures that per-object overhead across integers, lists, `array` buffers, and **NumPy** arrays, constructs uniform arrays from lists and scratch builders, and plots how memory scales with sequence length.
+Every Python value is a full object, with type information stored alongside the value itself. This section measures that overhead and compares it with **NumPy** arrays.
 
 ### Exercise 1
 
-Add a new Python code chunk to `work.qmd` that compares the byte size of five single values in a DataFrame: a raw 64-bit **NumPy** integer payload (`10_000`), a boxed Python integer (`10_000`), a 31-digit Python integer (`10**30`), a Python float (`3.14`), and a four-character Python string (`"four"`). Render.
+Add a new Python chunk with a table of the size in bytes of five values: 10,000 as raw 64-bit **NumPy** data, 10,000 as a Python integer, the Python integer `10**30`, the float 3.14, and the string `"four"`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -156,7 +156,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: boxed-python-objects-and-fixed-type-arrays-1
 #| echo: false
 learnr2::question(
-  "Add a new Python code chunk to work.qmd that compares the byte size of five single values in a DataFrame: a raw 64-bit NumPy integer payload (10_000), a boxed Python integer (10_000), a 31-digit Python integer (10**30), a Python float (3.14), and a four-character Python string (\"four\"). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a new Python chunk with a table of the size in bytes of five values: 10,000 as raw 64-bit NumPy data, 10,000 as a Python integer, the Python integer 10**30, the float 3.14, and the string \"four\". Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -187,11 +187,11 @@ pd.DataFrame({
 
 ###
 
-Each Python `int` wraps its digits inside a C `PyObject` header carrying a reference count, a type pointer, and a digit-count field. Because of that wrapper, `10_000` takes `28` bytes instead of `8` bytes, and `10**30` expands to `40` bytes.
+Each Python integer wraps its value in a header that holds a reference count and a type pointer. Because of that header, 10,000 takes 28 bytes instead of 8.
 
 ### Exercise 2
 
-Replace the code in that working chunk to inspect both a heterogeneous list `[True, "2", 3.0, 4]` and a ten-element integer list `[i + 1000 for i in range(10)]`, printing each heterogeneous element's Python type name and byte size alongside the integer list's pointer-container bytes, summed element bytes, and combined byte footprint. Render.
+Replace the code so that it shows the type and size of each element of the mixed list `[True, "2", 3.0, 4]`. Also show the bytes of the list `[i + 1000 for i in range(10)]`: the list itself, its integers, and the total. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -199,7 +199,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: boxed-python-objects-and-fixed-type-arrays-2
 #| echo: false
 learnr2::question(
-  "Replace the code in that working chunk to inspect both a heterogeneous list [True, \"2\", 3.0, 4] and a ten-element integer list [i + 1000 for i in range(10)], printing each heterogeneous element's Python type name and byte size alongside the integer list's pointer-container bytes, summed element bytes, and combined byte footprint. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it shows the type and size of each element of the mixed list [True, \"2\", 3.0, 4]. Also show the bytes of the list [i + 1000 for i in range(10)]: the list itself, its integers, and the total. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -222,11 +222,11 @@ pd.DataFrame({
 
 ###
 
-Python's `list` holds an array of `8`-byte pointers so every slot can point to an object of any type. Storing `10` integers above CPython's small-integer cache (`-5` to `256`) takes `184` bytes for the pointer buffer plus `280` bytes for ten `28`-byte `int` structs (`464` bytes total).
+A Python list holds pointers, so each slot can point to an object of any type. Ten integers take 464 bytes, 184 for the pointers and 280 for the integer objects.
 
 ### Exercise 3
 
-Replace the code in the working chunk to store `1,000` integers (`[i + 1000 for i in range(1_000)]`) four ways — as a Python `list`, as a built-in `array` buffer of signed 32-bit C integers (`"i"`), as a 32-bit **NumPy** integer array, and as a 64-bit **NumPy** integer array — and display a four-row DataFrame comparing container bytes, total memory bytes (including boxed list items), and unboxed data payload bytes. Render.
+Replace the code so that it stores the 1,000 integers `[i + 1000 for i in range(1_000)]` four ways: as a list, as a built-in `array` of 32-bit integers, and as 32-bit and 64-bit **NumPy** arrays. Compare their container bytes, total bytes, and data bytes. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -234,7 +234,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: boxed-python-objects-and-fixed-type-arrays-3
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to store 1,000 integers ([i + 1000 for i in range(1_000)]) four ways -- as a Python list, as a built-in array buffer of signed 32-bit C integers (\"i\"), as a 32-bit NumPy integer array, and as a 64-bit NumPy integer array -- and display a four-row DataFrame comparing container bytes, total memory bytes (including boxed list items), and unboxed data payload bytes. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it stores the 1,000 integers [i + 1000 for i in range(1_000)] four ways: as a list, as a built-in array of 32-bit integers, and as 32-bit and 64-bit NumPy arrays. Compare their container bytes, total bytes, and data bytes. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -269,17 +269,17 @@ pd.DataFrame({
 
 ###
 
-While Python's `array` object provides efficient storage of array-based data, NumPy adds to this efficient *operations* on that data. At `1,000` integers, a boxed list uses `36,856` bytes (`8,856` pointer bytes plus `28,000` integer-object bytes), whereas `int32` **NumPy** (`4,112` bytes) and `int64` **NumPy** (`8,112` bytes) pack raw values into a single buffer with only `112` bytes of array-header overhead.
+While Python's `array` object provides efficient storage of array-based data, NumPy adds to this efficient *operations* on that data. At 1,000 integers, a list uses 36,856 bytes, while an `int64` **NumPy** array packs the raw values into one buffer of 8,112 bytes.
 
 ### Exercise 4
 
-In your own words, explain why a Python list of integers uses much more memory than a fixed-type **NumPy** integer array of the same length.
+In your own words, how does a Python list store its integers, and how does a **NumPy** array store them?
 
 ```{r}
 #| label: boxed-python-objects-and-fixed-type-arrays-4
 #| echo: false
 learnr2::question(
-  "In your own words, explain why a Python list of integers uses much more memory than a fixed-type NumPy integer array of the same length.",
+  "In your own words, how does a Python list store its integers, and how does a NumPy array store them?",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -290,15 +290,15 @@ learnr2::question(
 
 ###
 
-A Python list stores a block of `8`-byte pointers, and each pointer references a separate `28`-byte Python integer object carrying its own reference count and type metadata. A **NumPy** integer array stores a single `112`-byte header pointing to one contiguous C buffer of raw `4`-byte or `8`-byte integers without per-element wrappers.
+A list stores a pointer to each integer, and each integer is a separate Python object. A NumPy array stores the raw values together in one buffer.
 
 ###
 
-At the implementation level, the array essentially contains a single pointer to one contiguous block of data. That contiguous layout also lets CPU vector instructions read adjacent numbers sequentially without chasing scattered heap pointers.
+At the implementation level, the array essentially contains a single pointer to one contiguous block of data. Reading values that sit side by side is much faster than following a pointer to each one.
 
 ### Exercise 5
 
-Replace the code in the working chunk to compare four arrays built from Python lists: `[1, 4, 2, 5, 3]`, `[3.14, 4, 2, 3]`, `[3.14, 4, "3"]`, and `[1, 2, 3, 4]` cast explicitly to 32-bit floating point, displaying each array's resulting `dtype`, element byte width, and converted contents in a DataFrame. Render.
+Replace the code so that it builds **NumPy** arrays from four lists: `[1, 4, 2, 5, 3]`, `[3.14, 4, 2, 3]`, `[3.14, 4, "3"]`, and `[1, 2, 3, 4]` as 32-bit floats. Show each array's type, bytes per element, and contents. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -306,7 +306,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: boxed-python-objects-and-fixed-type-arrays-5
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to compare four arrays built from Python lists: [1, 4, 2, 5, 3], [3.14, 4, 2, 3], [3.14, 4, \"3\"], and [1, 2, 3, 4] cast explicitly to 32-bit floating point, displaying each array's resulting dtype, element byte width, and converted contents in a DataFrame. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it builds NumPy arrays from four lists: [1, 4, 2, 5, 3], [3.14, 4, 2, 3], [3.14, 4, \"3\"], and [1, 2, 3, 4] as 32-bit floats. Show each array's type, bytes per element, and contents. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -333,11 +333,11 @@ pd.DataFrame({
 
 ###
 
-Remember that unlike Python lists, NumPy arrays can only contain data of the same type. Including one float promotes every integer to `float64` (`8` bytes per item), while a single stray string `"3"` promotes the whole array to `<U32` (`128` bytes per item, `16` times wider than `float64`)!
+Remember that unlike Python lists, NumPy arrays can only contain data of the same type. One float turns every integer into a `float64`, and one string turns the whole array into strings of 128 bytes each.
 
 ### Exercise 6
 
-Replace the code in the working chunk to compare seven multidimensional and scratch-built **NumPy** arrays in a summary DataFrame showing dimension count, shape, `dtype`, and payload bytes: a nested list `[range(i, i + 3) for i in [2, 4, 6]]`, `10` integer zeros, a `3` by `5` matrix of floating-point ones, a `3` by `5` matrix filled with `3.14`, an even sequence from `0` up to `20` stepping by `2`, `5` evenly spaced points from `0` to `1`, and a `3` by `3` identity matrix. Render.
+Replace the code so that it builds seven arrays: the nested list `[range(i, i + 3) for i in [2, 4, 6]]`, 10 integer zeros, 3 by 5 matrices of ones and of 3.14, the even numbers below 20, 5 points from 0 to 1, and a 3 by 3 identity matrix. Show each one's dimensions, shape, type, and bytes. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -345,7 +345,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: boxed-python-objects-and-fixed-type-arrays-6
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to compare seven multidimensional and scratch-built NumPy arrays in a summary DataFrame showing dimension count, shape, dtype, and payload bytes: a nested list [range(i, i + 3) for i in [2, 4, 6]], 10 integer zeros, a 3 by 5 matrix of floating-point ones, a 3 by 5 matrix filled with 3.14, an even sequence from 0 up to 20 stepping by 2, 5 evenly spaced points from 0 to 1, and a 3 by 3 identity matrix. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it builds seven arrays: the nested list [range(i, i + 3) for i in [2, 4, 6]], 10 integer zeros, 3 by 5 matrices of ones and of 3.14, the even numbers below 20, 5 points from 0 to 1, and a 3 by 3 identity matrix. Show each one's dimensions, shape, type, and bytes. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -376,11 +376,11 @@ pd.DataFrame({
 
 ###
 
-Especially for larger arrays, it is more efficient to create arrays from scratch using routines built into NumPy. Every `8`-byte `int64` or `float64` matrix occupies exactly `8` times its element count (`72` bytes for `3` by `3`, `120` bytes for `3` by `5`) without ever allocating Python list elements first.
+Especially for larger arrays, it is more efficient to create arrays from scratch using routines built into NumPy. A 3 by 3 `float64` matrix takes exactly 72 bytes, 8 for each element.
 
 ### Exercise 7
 
-Replace the code in the working chunk to initialize a reproducible random generator with seed `42`, draw three `3` by `3` matrices — uniform floats on `[0, 1)`, standard normal floats (mean `0`, standard deviation `1`), and random integers on `[0, 10)` — and display a DataFrame with each matrix's `dtype`, `.nbytes`, minimum, and maximum rounded to `3` decimal places. Render.
+Replace the code so that it draws three random 3 by 3 matrices, with seed 42: uniform floats from 0 to 1, standard normal floats, and integers from 0 to 9. Show each one's type, bytes, minimum, and maximum. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -388,7 +388,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: boxed-python-objects-and-fixed-type-arrays-7
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to initialize a reproducible random generator with seed 42, draw three 3 by 3 matrices -- uniform floats on [0, 1), standard normal floats (mean 0, standard deviation 1), and random integers on [0, 10) -- and display a DataFrame with each matrix's dtype, .nbytes, minimum, and maximum rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it draws three random 3 by 3 matrices, with seed 42: uniform floats from 0 to 1, standard normal floats, and integers from 0 to 9. Show each one's type, bytes, minimum, and maximum. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -416,11 +416,11 @@ pd.DataFrame({
 
 ###
 
-All three `3` by `3` draws write directly into `72`-byte contiguous `float64` or `int64` blocks while keeping random state isolated to the seeded generator object.
+Each matrix fills a 72-byte block, as `float64` or `int64`. A seeded generator gives the same draws every time you render.
 
 ### Exercise 8
 
-Now measure memory scaling systematically across five sequence lengths: `10`, `100`, `1_000`, `10_000`, and `100_000`. Replace the code in the working chunk to build `[i + 1000 for i in range(n)]` at each length `n` and print a five-row DataFrame comparing total bytes for a boxed Python `list`, a 32-bit `array` buffer (`"i"`), a **NumPy** `int64` array, and a **NumPy** `int32` array, along with the ratio of list bytes to `int64` bytes rounded to `2` decimal places. Render.
+Replace the code so that it compares total bytes for `[i + 1000 for i in range(n)]` stored as a list, a 32-bit `array`, and **NumPy** `int64` and `int32` arrays, for `n` of 10, 100, 1,000, 10,000, and 100,000. Add the ratio of list bytes to `int64` bytes. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -428,7 +428,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: boxed-python-objects-and-fixed-type-arrays-8
 #| echo: false
 learnr2::question(
-  "Now measure memory scaling systematically across five sequence lengths: 10, 100, 1_000, 10_000, and 100_000. Replace the code in the working chunk to build [i + 1000 for i in range(n)] at each length n and print a five-row DataFrame comparing total bytes for a boxed Python list, a 32-bit array buffer (\"i\"), a NumPy int64 array, and a NumPy int32 array, along with the ratio of list bytes to int64 bytes rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it compares total bytes for [i + 1000 for i in range(n)] stored as a list, a 32-bit array, and NumPy int64 and int32 arrays, for n of 10, 100, 1,000, 10,000, and 100,000. Add the ratio of list bytes to int64 bytes. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -460,11 +460,11 @@ pd.DataFrame(rows)
 
 ###
 
-Once `n` reaches `100,000` integers, each boxed list entry costs `36` bytes (`8` for the list pointer plus `28` for the `int` object), bringing the list to `3,600,984` bytes — `4.50` times the `800,112`-byte `int64` array and `9.00` times the `400,112`-byte `int32` array.
+At 100,000 integers, each list entry costs 36 bytes, a pointer plus an integer object. The list is 4.50 times the size of the `int64` array.
 
 ### Exercise 9
 
-Replace the code in the working chunk to draw a rough log-log line plot of total memory in kilobytes (`bytes / 1024`) against sequence length `n` from `10` to `100,000` for the boxed Python `list`, **NumPy** `int64`, and **NumPy** `int32` containers. Render.
+Replace the code so that it draws a rough line plot of total memory, in KB, against `n` for the list and the two **NumPy** arrays, with both axes on a log scale. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -472,7 +472,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: boxed-python-objects-and-fixed-type-arrays-9
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough log-log line plot of total memory in kilobytes (bytes / 1024) against sequence length n from 10 to 100,000 for the boxed Python list, NumPy int64, and NumPy int32 containers. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code so that it draws a rough line plot of total memory, in KB, against n for the list and the two NumPy arrays, with both axes on a log scale. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -506,11 +506,11 @@ plt.show()
 
 ###
 
-Above `100` elements, the fixed `112`-byte **NumPy** header becomes negligible and the three log-log curves rise in lockstep as parallel straight lines separated by their per-element byte widths (`36`, `8`, and `4` bytes).
+Above 100 elements, the fixed header of a **NumPy** array no longer matters. The three lines run parallel, separated by their bytes per element: 36, 8, and 4.
 
 ### Exercise 10
 
-Polish the memory-scaling graphic in that working chunk for publication: include a dashed curve for Python's 32-bit `array` buffer alongside the list and **NumPy** curves, add a clear Title-Case title, a subtitle stating the `4.5x` and `9.0x` memory ratios at `100,000` integers, human-readable axis labels with units, a bottom caption noting the CPython benchmark setup, a subtle grid, and hidden top and right spines. Render.
+Finish the plot. Add the 32-bit `array` as a dashed line, and add a title, a subtitle that gives the list's memory ratios at 100,000 integers, axis labels with units, and a caption. Remove the top and right borders and add a light grid. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -518,7 +518,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: boxed-python-objects-and-fixed-type-arrays-10
 #| echo: false
 learnr2::question(
-  "Polish the memory-scaling graphic in that working chunk for publication: include a dashed curve for Python's 32-bit array buffer alongside the list and NumPy curves, add a clear Title-Case title, a subtitle stating the 4.5x and 9.0x memory ratios at 100,000 integers, human-readable axis labels with units, a bottom caption noting the CPython benchmark setup, a subtle grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the plot. Add the 32-bit array as a dashed line, and add a title, a subtitle that gives the list's memory ratios at 100,000 integers, axis labels with units, and a caption. Remove the top and right borders and add a light grid. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -562,17 +562,17 @@ plt.show()
 
 ###
 
-Python's `array` module matches `int32` **NumPy** almost byte for byte (`390.7` KB at `100,000` elements), while **NumPy** adds vectorized multidimensional arithmetic on top of that compact buffer.
+Python's `array` module uses almost exactly as much memory as an `int32` **NumPy** array, 390.7 KB at 100,000 elements. **NumPy** adds fast math on top of that compact storage.
 
 ### Exercise 11
 
-Look at your finished memory-scaling graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
 #| label: boxed-python-objects-and-fixed-type-arrays-11
 #| echo: false
 learnr2::question(
-  "Look at your finished memory-scaling graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -583,11 +583,11 @@ learnr2::question(
 
 ###
 
-This log-log line chart plots total memory footprint in kilobytes on the vertical axis against integer sequence length from `10` to `100,000` on the horizontal axis for a boxed Python list, a **NumPy** `int64` array, a **NumPy** `int32` array, and Python's `array` buffer. Memory rises linearly with sequence length for every container, and at `100,000` integers the boxed list uses `3,516.6` KB — `4.5` times as much as `int64` (`781.4` KB) and `9.0` times as much as `int32` (`390.7` KB).
+The plot shows memory against the number of integers, from 10 to 100,000, on log axes. At 100,000 integers, the list uses 3,516.6 KB, 4.5 times the `int64` array and 9.0 times the `int32` array.
 
 ###
 
-Narrowing a numeric buffer even further saves additional RAM, as long as the chosen bit width neither overflows nor rounds away needed precision.
+A narrower type saves more memory, but only if it can still hold every value without overflow or lost precision.
 
 ### Exercise 12
 
@@ -621,11 +621,11 @@ understanding-data-types $ git log --oneline -3
 
 ###
 
-Committing after your first finished graphic creates a clean checkpoint before you explore C-width numeric dtypes on weather observations.
+A **NumPy** array has one type for all its elements, so that type decides both its memory and the values it can hold.
 
 ## Numeric data types in Seattle weather
 
-NumPy arrays contain values of a single type, so it is important to have detailed knowledge of those types and their limitations. This section downloads `365` days of 2014 weather observations from Seattle-Tacoma International Airport, uncovers integer sentinel codes and silent `int8` overflow, and builds a finished graphic comparing precision error against memory footprint across numeric dtypes.
+NumPy arrays contain values of a single type, so it is important to have detailed knowledge of those types and their limitations. This section uses a year of Seattle weather to see what each type can and cannot store.
 
 ### Exercise 1
 
@@ -652,11 +652,11 @@ Seattle2014.csv
 
 ###
 
-`Seattle2014.csv` comes from NOAA's Global Historical Climatology Network Daily (GHCN-Daily) archive for Seattle-Tacoma International Airport across all `365` days of 2014.
+`Seattle2014.csv` comes from NOAA's Global Historical Climatology Network Daily (GHCN-Daily) archive for Seattle-Tacoma International Airport across all 365 days of 2014.
 
 ### Exercise 2
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that reads `data/Seattle2014.csv` with **pandas** and prints its `(rows, columns)` shape alongside the first five rows of `DATE`, `PRCP`, `SNOW`, `TMAX`, `TMIN`, `AWND`, and `WSF5`. Render.
+Start a new Python chunk below the first one. Read `data/Seattle2014.csv`, and show its shape and the first five rows of `DATE`, `PRCP`, `SNOW`, `TMAX`, `TMIN`, `AWND`, and `WSF5`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -664,7 +664,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: numeric-data-types-in-seattle-weather-2
 #| echo: false
 learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that reads data/Seattle2014.csv with pandas and prints its (rows, columns) shape alongside the first five rows of DATE, PRCP, SNOW, TMAX, TMIN, AWND, and WSF5. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new Python chunk below the first one. Read data/Seattle2014.csv, and show its shape and the first five rows of DATE, PRCP, SNOW, TMAX, TMIN, AWND, and WSF5. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -682,11 +682,11 @@ seattle[["DATE", "PRCP", "SNOW", "TMAX", "TMIN", "AWND", "WSF5"]].head(5)
 
 ###
 
-NOAA stores physical measurements as scaled integers to avoid decimal points in archival text files: `PRCP` (`41` on January 2) is in tenths of a millimeter (`4.1` mm), `TMAX` and `TMIN` are in tenths of a degree Celsius (`10.6` °C and `6.1` °C), and `AWND` and `WSF5` are in tenths of a meter per second.
+NOAA stores measurements as integers in tenths of a unit, so a `PRCP` of 41 on January 2 means 4.1 mm of rain. Temperatures are in tenths of a degree Celsius, and wind speeds in tenths of a meter per second.
 
 ### Exercise 3
 
-Replace the code in this second working chunk to inspect the storage `dtype`, minimum, maximum, and `.nbytes` memory footprint of those seven columns (`DATE`, `PRCP`, `SNOW`, `TMAX`, `TMIN`, `AWND`, `WSF5`) in a seven-row DataFrame. Render.
+Replace the code so that it shows the type, minimum, maximum, and bytes of each of those seven columns. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -694,7 +694,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: numeric-data-types-in-seattle-weather-3
 #| echo: false
 learnr2::question(
-  "Replace the code in this second working chunk to inspect the storage dtype, minimum, maximum, and .nbytes memory footprint of those seven columns (DATE, PRCP, SNOW, TMAX, TMIN, AWND, WSF5) in a seven-row DataFrame. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it shows the type, minimum, maximum, and bytes of each of those seven columns. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -718,11 +718,11 @@ pd.DataFrame({
 
 ###
 
-Two data-type facts stand out immediately: **pandas** defaults every integer column to `int64` (`2,920` bytes for `365` values), and both `SNOW` and `WSF5` report an impossible minimum of `-9999`!
+**pandas** stores every integer column as `int64`, 2,920 bytes for 365 values. Both `SNOW` and `WSF5` have an impossible minimum of -9999.
 
 ### Exercise 4
 
-Because fixed-width C integers have no `NaN` bit pattern, NOAA encodes missing snow and 5-second wind-gust readings as `-9999`. Replace the code in the working chunk to count `-9999` entries in `SNOW` and `WSF5` and compare each column's raw `int64` mean against its `NaN`-safe mean after converting to `float64` and replacing `-9999` with `NaN`, rounded to `2` decimal places. Render.
+Integer types have no missing-value code, so NOAA writes -9999 for a missing reading. Replace the code so that it counts the -9999 values in `SNOW` and `WSF5`, and compares each column's raw mean with its mean after treating -9999 as missing. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -730,7 +730,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: numeric-data-types-in-seattle-weather-4
 #| echo: false
 learnr2::question(
-  "Because fixed-width C integers have no NaN bit pattern, NOAA encodes missing snow and 5-second wind-gust readings as -9999. Replace the code in the working chunk to count -9999 entries in SNOW and WSF5 and compare each column's raw int64 mean against its NaN-safe mean after converting to float64 and replacing -9999 with NaN, rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Integer types have no missing-value code, so NOAA writes -9999 for a missing reading. Replace the code so that it counts the -9999 values in SNOW and WSF5, and compares each column's raw mean with its mean after treating -9999 as missing. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -757,11 +757,11 @@ pd.DataFrame(sentinel_rows)
 
 ###
 
-Just `2` missing days drag raw `SNOW` down to `-54.53` instead of `0.26` mm, and `15` missing gust days turn `WSF5` from `+100.98` tenths of m/s (`10.10` m/s) into `-314.09`! Checking integer columns for sentinel codes before casting to floating point prevents silent sign reversals.
+Only 15 missing days turn the mean of `WSF5` from 100.98 into -314.09. Check integer columns for such codes before computing anything.
 
 ### Exercise 5
 
-Before downcasting complete integer columns like `PRCP` (`0` to `467`), check the exact representable bounds of standard **NumPy** integer types. Replace the code in the working chunk to display a five-row DataFrame listing the byte width, minimum representable integer, and maximum representable integer for `int8`, `uint8`, `int16`, `int32`, and `int64`. Render.
+`PRCP` runs from 0 to 467. Replace the code so that it shows the bytes, smallest value, and largest value of the **NumPy** types `int8`, `uint8`, `int16`, `int32`, and `int64`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -769,7 +769,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: numeric-data-types-in-seattle-weather-5
 #| echo: false
 learnr2::question(
-  "Before downcasting complete integer columns like PRCP (0 to 467), check the exact representable bounds of standard NumPy integer types. Replace the code in the working chunk to display a five-row DataFrame listing the byte width, minimum representable integer, and maximum representable integer for int8, uint8, int16, int32, and int64. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "PRCP runs from 0 to 467. Replace the code so that it shows the bytes, smallest value, and largest value of the NumPy types int8, uint8, int16, int32, and int64. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -791,11 +791,11 @@ pd.DataFrame({
 
 ###
 
-Fixed-width integer types divide `2**k` bit patterns across signed or unsigned intervals. Signed `int8` spans `-128` to `127` and unsigned `uint8` spans `0` to `255`, so Seattle's wettest days (`PRCP` up to `467`) exceed both 1-byte integer types while fitting comfortably inside 2-byte `int16` (`-32,768` to `32,767`).
+One-byte types top out at 127 or 255, so neither `int8` nor `uint8` can store a `PRCP` of 467. Two-byte `int16` holds it easily.
 
 ### Exercise 6
 
-See what happens when an array exceeds a fixed integer type's upper bound. Replace the code in the working chunk to cast `PRCP` (`0` to `467` tenths of mm) to `int8`, `uint8`, `int16`, and `int64`, printing a four-row DataFrame with `.nbytes`, minimum, maximum, the value recorded on Seattle's wettest day (`20140305`, `467`), and the count of days where the cast value differs from `int64`. Render.
+Replace the code so that it converts `PRCP` to `int8`, `uint8`, `int16`, and `int64`. Show each one's bytes, range, value on the wettest day, March 5, and number of days that differ from `int64`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -803,7 +803,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: numeric-data-types-in-seattle-weather-6
 #| echo: false
 learnr2::question(
-  "See what happens when an array exceeds a fixed integer type's upper bound. Replace the code in the working chunk to cast PRCP (0 to 467 tenths of mm) to int8, uint8, int16, and int64, printing a four-row DataFrame with .nbytes, minimum, maximum, the value recorded on Seattle's wettest day (20140305, 467), and the count of days where the cast value differs from int64. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it converts PRCP to int8, uint8, int16, and int64. Show each one's bytes, range, value on the wettest day, March 5, and number of days that differ from int64. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -832,11 +832,11 @@ pd.DataFrame(wrap_rows)
 
 ###
 
-Casting to `int8` raises no warning at all: `37` rainy days wrap silently modulo `256`, turning March 5's `46.7` mm storm (`467`) into `-45` (`467 - 2 * 256`)! Switching to `int16` (`730` bytes) cuts `int64` memory fourfold (`2,920` to `730` bytes) with `0` corrupted days.
+Converting to `int8` gives no warning, yet 37 days wrap around, and March 5's 467 becomes -45. `int16` takes a quarter of the memory of `int64` and changes nothing.
 
 ### Exercise 7
 
-Now inspect IEEE 754 floating-point types (`float16`, `float32`, and `float64`). Replace the code in the working chunk to convert `PRCP` from tenths of mm to inches (`PRCP / 254.0`) and print a three-row DataFrame showing each floating-point dtype's byte width, mantissa bit count, machine epsilon, and summed annual Seattle rainfall in inches rounded to `6` decimal places, plus how many of the `365` `DATE` integers (`20140101` to `20141231`) remain distinct when cast to `float32`. Render.
+Replace the code so that it converts `PRCP` to inches, `PRCP` / 254, and compares `float16`, `float32`, and `float64` by bytes, mantissa bits, machine epsilon, and the year's total rainfall. Also count how many of the 365 `DATE` values stay distinct as `float32`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -844,7 +844,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: numeric-data-types-in-seattle-weather-7
 #| echo: false
 learnr2::question(
-  "Now inspect IEEE 754 floating-point types (float16, float32, and float64). Replace the code in the working chunk to convert PRCP from tenths of mm to inches (PRCP / 254.0) and print a three-row DataFrame showing each floating-point dtype's byte width, mantissa bit count, machine epsilon, and summed annual Seattle rainfall in inches rounded to 6 decimal places, plus how many of the 365 DATE integers (20140101 to 20141231) remain distinct when cast to float32. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it converts PRCP to inches, PRCP / 254, and compares float16, float32, and float64 by bytes, mantissa bits, machine epsilon, and the year's total rainfall. Also count how many of the 365 DATE values stay distinct as float32. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -871,11 +871,11 @@ pd.DataFrame({
 
 ###
 
-Because `float32` has `23` mantissa bits (exact integers only up to `2**24 = 16,777,216`), casting `8`-digit `2014MMDD` date IDs to `float32` collapses `365` calendar dates into just `198` distinct values! For continuous rainfall in inches, however, `float32` matches `float64`'s `48.535433` inches to `48.535431` (`0.000002` in), whereas 10-bit `float16` drifts to `48.531250` inches.
+A `float32` holds whole numbers exactly only up to 16,777,216, so the 8-digit dates collapse into 198 distinct values. For the rainfall total, `float32` matches `float64` to within 0.000002 inches.
 
 ### Exercise 8
 
-Put integer and floating-point trade-offs side by side on one weather series: Seattle's 2014 cumulative daily precipitation in millimeters (`0.0` mm on January 1 up to `1,232.8` mm on December 31). Replace the code in the working chunk to compute that `365`-day `float64` cumulative series and build a six-row DataFrame comparing `int8`, `uint8`, `int16`, `float16`, `float32`, and `float64` by `.nbytes`, December 31 value, mean absolute error in mm (`6` decimal places), and maximum absolute error in mm (`6` decimal places) relative to `float64`. Render.
+Replace the code so that it computes the cumulative daily rainfall in mm for 2014 as `float64`, and stores it as `int8`, `uint8`, `int16`, `float16`, `float32`, and `float64`. Compare their bytes, December 31 values, and mean and maximum errors. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -883,7 +883,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: numeric-data-types-in-seattle-weather-8
 #| echo: false
 learnr2::question(
-  "Put integer and floating-point trade-offs side by side on one weather series: Seattle's 2014 cumulative daily precipitation in millimeters (0.0 mm on January 1 up to 1,232.8 mm on December 31). Replace the code in the working chunk to compute that 365-day float64 cumulative series and build a six-row DataFrame comparing int8, uint8, int16, float16, float32, and float64 by .nbytes, December 31 value, mean absolute error in mm (6 decimal places), and maximum absolute error in mm (6 decimal places) relative to float64. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it computes the cumulative daily rainfall in mm for 2014 as float64, and stores it as int8, uint8, int16, float16, float32, and float64. Compare their bytes, December 31 values, and mean and maximum errors. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -913,44 +913,19 @@ pd.DataFrame(err_rows)
 
 ###
 
-Every step up in byte width buys orders of magnitude in fidelity: `365`-byte `int8` and `uint8` wrap wildly (`1,280.9` mm and `1,024.9` mm max error), `730`-byte `int16` and `float16` stay within `0.9` mm and `0.5` mm, and `1,460`-byte `float32` cuts maximum error ten-thousandfold to `0.000049` mm at half of `float64`'s `2,920`-byte footprint.
+One-byte integers wrap around and miss by more than 1,000 mm. `float32` uses half the memory of `float64` and misses by at most 0.000049 mm.
 
 ### Exercise 9
 
-Look at the six-row dtype comparison table on your rendered page. Describe what this table shows.
+Replace the code so that it draws a rough scatter plot of maximum error against bytes for the five smaller types, with error on a log scale and each point labeled. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
 #| label: numeric-data-types-in-seattle-weather-9
 #| echo: false
 learnr2::question(
-  "Look at the six-row dtype comparison table on your rendered page. Describe what this table shows.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-This table compares array memory in bytes, the December 31 total, mean absolute error, and maximum absolute error in millimeters when storing Seattle's `365`-day cumulative precipitation across six **NumPy** dtypes. One-byte `int8` and `uint8` (`365` bytes) suffer errors above `1,000` mm from integer wraparound, two-byte `int16` and `float16` (`730` bytes) bring max error down to `0.9` mm and `0.5` mm, and four-byte `float32` (`1,460` bytes) matches the `2,920`-byte `float64` reference (`1,232.8` mm) within `0.000049` mm.
-
-###
-
-At the exact same `730`-byte size, `float16` achieves nearly four times lower mean error (`0.110595` mm) than `int16` (`0.429041` mm) because floating-point exponents devote finer precision to early-year totals near zero.
-
-### Exercise 10
-
-Replace the code in the working chunk to draw a rough scatter plot of maximum absolute error in millimeters (on a logarithmic vertical axis) against array memory footprint in bytes across the five reduced-width candidate dtypes (`int8`, `uint8`, `int16`, `float16`, and `float32`), labeling each point with its dtype name. Render.
-
-Take a screenshot of the plot in your rendered page and paste it below.
-
-```{r}
-#| label: numeric-data-types-in-seattle-weather-10
-#| echo: false
-learnr2::question(
-  "Replace the code in the working chunk to draw a rough scatter plot of maximum absolute error in millimeters (on a logarithmic vertical axis) against array memory footprint in bytes across the five reduced-width candidate dtypes (int8, uint8, int16, float16, and float32), labeling each point with its dtype name. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code so that it draws a rough scatter plot of maximum error against bytes for the five smaller types, with error on a log scale and each point labeled. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -961,7 +936,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: numeric-data-types-in-seattle-weather-10-answer
+#| label: numeric-data-types-in-seattle-weather-9-answer
 #| echo: true
 #| fig-alt: "Rough scatter plot of maximum absolute error in millimeters on a log scale against array byte footprint for int8, uint8, int16, float16, and float32 on 365 daily Seattle cumulative precipitation values."
 seattle = pd.read_csv("data/Seattle2014.csv")
@@ -982,19 +957,19 @@ plt.show()
 
 ###
 
-Plotting precision loss on a logarithmic vertical axis spans eight orders of magnitude (`10^-5` mm to `10^3` mm), separating catastrophic integer wraparound at `365` bytes from sub-millimeter rounding at `730` bytes and micro-millimeter accuracy at `1,460` bytes.
+On a log scale, the errors span eight orders of magnitude, from wraparound at 365 bytes to tiny rounding at 1,460 bytes.
 
-### Exercise 11
+### Exercise 10
 
-Improve the scatter plot in that working chunk into a finished graphic: separate overlapping text labels cleanly with byte counts (such as `float32 (1,460 B)`), add a vertical dashed reference line at `2,920` bytes for the `float64` baseline, include a Title-Case title, a subtitle stating the `float32` storage-and-precision takeaway, human-readable axis labels with units, a `Source:` caption citing NOAA GHCN-Daily `Seattle2014.csv` (`n = 365`), a subtle grid, and hidden top and right spines. Render.
+Finish the plot. Label each point with its type and bytes, and mark the 2,920 bytes of `float64` with a dashed line. Add a title, a subtitle on what `float32` offers, axis labels with units, and a source caption. Remove the top and right borders and add a light grid. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: numeric-data-types-in-seattle-weather-11
+#| label: numeric-data-types-in-seattle-weather-10
 #| echo: false
 learnr2::question(
-  "Improve the scatter plot in that working chunk into a finished graphic: separate overlapping text labels cleanly with byte counts (such as float32 (1,460 B)), add a vertical dashed reference line at 2,920 bytes for the float64 baseline, include a Title-Case title, a subtitle stating the float32 storage-and-precision takeaway, human-readable axis labels with units, a Source: caption citing NOAA GHCN-Daily Seattle2014.csv (n = 365), a subtle grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the plot. Label each point with its type and bytes, and mark the 2,920 bytes of float64 with a dashed line. Add a title, a subtitle on what float32 offers, axis labels with units, and a source caption. Remove the top and right borders and add a light grid. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1005,7 +980,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: numeric-data-types-in-seattle-weather-11-answer
+#| label: numeric-data-types-in-seattle-weather-10-answer
 #| echo: true
 #| fig-alt: "Finished scatter chart of maximum absolute error in millimeters on a logarithmic vertical axis against memory footprint in bytes for 365 daily Seattle cumulative precipitation values across int8, uint8, int16, float16, and float32, alongside a vertical dashed reference line for float64 at 2,920 bytes, showing float32 halving storage to 1,460 bytes with 0.000049 mm maximum error."
 seattle = pd.read_csv("data/Seattle2014.csv")
@@ -1051,17 +1026,17 @@ plt.show()
 
 ###
 
-This Pareto curve explains why modern GPU deep learning and climate simulations standardize on `float32` for state arrays and `float16` (or `bfloat16`) only when bounded rounding (`~0.5` mm here) stays well inside sensor measurement noise.
+Large numerical work, such as deep learning, often uses `float32` for the same reason: half the memory for very little lost precision.
 
-### Exercise 12
+### Exercise 11
 
-Look at your finished precision-versus-memory graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
-#| label: numeric-data-types-in-seattle-weather-12
+#| label: numeric-data-types-in-seattle-weather-11
 #| echo: false
 learnr2::question(
-  "Look at your finished precision-versus-memory graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -1072,17 +1047,17 @@ learnr2::question(
 
 ###
 
-This scatter chart plots maximum absolute error in millimeters on a logarithmic vertical axis against memory footprint in bytes on the horizontal axis for `365` daily Seattle cumulative precipitation values stored in `int8`, `uint8`, `int16`, `float16`, and `float32`, alongside a vertical dashed baseline at `2,920` bytes for `float64`. Error plunges from above `1,000` mm for 1-byte integers (`365` bytes) to under `1` mm at `730` bytes (`int16` and `float16`) and down to `0.000049` mm for `float32` (`1,460` bytes), halving `float64` memory with virtually zero drift.
+The plot shows the maximum error of five data types against their memory, with a dashed line for `float64` at 2,920 bytes. Error falls from over 1,000 mm for the one-byte integers to 0.000049 mm for `float32`, which uses half the memory of `float64`.
 
 ###
 
-Whenever you downcast large **pandas** or **NumPy** tables, checking column extrema against `np.iinfo()` and mantissa limits against `np.finfo()` prevents both integer wraparound and ID collisions.
+Before you shrink a column's type, check that its range and precision fit the new type.
 
 ## Summary
 
-This tutorial covered [Understanding Data Types in Python](https://jakevdp.github.io/PythonDataScienceHandbook/02.01-understanding-data-types.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how boxed Python objects and lists differ in memory layout from contiguous buffers in **NumPy**, how type promotion and array-building routines construct fixed-type arrays, and how integer wraparound and floating-point width affect real weather measurements analyzed with **pandas** and **Matplotlib**.
+This tutorial covered [Understanding Data Types in Python](https://jakevdp.github.io/PythonDataScienceHandbook/02.01-understanding-data-types.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You compared how Python and **NumPy** store numbers, and saw how the choice of data type changes real weather data.
 
-For further reading, consult the [NumPy Data Type Objects (`dtype`) Reference](https://numpy.org/doc/stable/reference/arrays.dtypes.html) for byte-order, alignment, and scalar type specifications, and the [NumPy Array Creation Routines Guide](https://numpy.org/doc/stable/user/basics.creation.html) for building fixed-type buffers from scratch or files.
+For more, see the [NumPy Data Type Objects (`dtype`) Reference](https://numpy.org/doc/stable/reference/arrays.dtypes.html) and the [NumPy Array Creation Routines Guide](https://numpy.org/doc/stable/user/basics.creation.html).
 
 Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
 
@@ -1110,7 +1085,7 @@ https://github.com/your-username/understanding-data-types/blob/main/work.qmd
 
 ###
 
-Linking directly to `work.qmd` on GitHub preserves the reproducible source code behind both memory and precision graphics.
+The errors here describe one year of rainfall at one airport, so check the range of each new dataset before you choose its types.
 
 ### Exercise 2
 
@@ -1140,7 +1115,7 @@ https://your-username.github.io/understanding-data-types/work.html
 
 ###
 
-Publishing `work.qmd` shares your **NumPy** memory-scaling benchmark and Seattle dtype-precision analysis as a clean standalone web page.
+Choosing a data type trades memory against the range and precision of the values it can hold, as both of your graphics show.
 
 ## Your Answers
 

@@ -42,7 +42,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [Working with Time Series](https://jakevdp.github.io/PythonDataScienceHandbook/03.11-working-with-time-series.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[pandas](https://pandas.pydata.org/docs/)** and **[NumPy](https://numpy.org/doc/stable/)** parse timestamps, generate regular date grids, slice chronological indices, and summarize multi-year bicycle sensor counts through resampling, rolling windows, and calendar groupings in **[Matplotlib](https://matplotlib.org/stable/)**. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+This tutorial covers [Working with Time Series](https://jakevdp.github.io/PythonDataScienceHandbook/03.11-working-with-time-series.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will use **[pandas](https://pandas.pydata.org/docs/)** and **[NumPy](https://numpy.org/doc/stable/)** to parse, slice, resample, and smooth nine years of hourly bicycle counts, and **[Matplotlib](https://matplotlib.org/stable/)** to plot them. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -80,7 +80,7 @@ work_files
 
 ###
 
-Pandas was originally developed in the context of financial modeling, so as you might expect, it contains an extensive set of tools for working with dates, times, and time-indexed data. Ignoring `work_files` keeps Quarto's generated HTML support folder out of version control while you iterate on `work.qmd`.
+Pandas was originally developed in the context of financial modeling, so as you might expect, it contains an extensive set of tools for working with dates, times, and time-indexed data.
 
 ### Exercise 2
 
@@ -109,7 +109,7 @@ from matplotlib.ticker import FuncFormatter
 
 ###
 
-Loading **NumPy**, **pandas**, and **Matplotlib** in a single setup chunk makes date parsing, resampling, and tick formatting available to every chunk below it.
+The counter on Seattle's Fremont Bridge records how many bicycles cross each hour, on the bridge's East and West sidewalks.
 
 ### Exercise 3
 
@@ -136,15 +136,15 @@ data  work.html  work.qmd  work_files
 
 ###
 
-Storing compressed sensor logs inside `data/` separates raw inputs from `work.qmd` so relative file paths stay portable across machines.
+The bridge data run from October 2012 through December 2021.
 
 ## Indexing, resampling, and rolling windows
 
-The most fundamental of these date/time objects are the `Timestamp` and `DatetimeIndex` objects. This section practices timestamp parsing, regular date sequences, partial-string slicing, timestamp deduplication, weekly resampling versus point selection, and centered rolling windows on nine years of bicycle traffic across Seattle's Fremont Bridge.
+The most fundamental of these date/time objects are the `Timestamp` and `DatetimeIndex` objects. This section parses dates, and then cleans, resamples, and smooths the hourly bicycle counts from the Fremont Bridge.
 
 ### Exercise 1
 
-Add a new Python code chunk to `work.qmd` that parses five differently formatted July 2021 date strings (`"2021-07-03"`, `"July 4, 2021"`, `"2021-Jul-06"`, `"07/07/2021"`, and `"20210708"`) into a `DatetimeIndex` using mixed-format parsing, and displays a DataFrame with each `Timestamp`, its weekday name, the index's `dtype`, and integer days elapsed since the first date. Render.
+Add a chunk that parses five July 2021 dates written in different formats: `"2021-07-03"`, `"July 4, 2021"`, `"2021-Jul-06"`, `"07/07/2021"`, and `"20210708"`. Show each date, its weekday, and the days since the first date. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -152,7 +152,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: indexing-resampling-and-rolling-windows-1
 #| echo: false
 learnr2::question(
-  "Add a new Python code chunk to work.qmd that parses five differently formatted July 2021 date strings (\"2021-07-03\", \"July 4, 2021\", \"2021-Jul-06\", \"07/07/2021\", and \"20210708\") into a DatetimeIndex using mixed-format parsing, and displays a DataFrame with each Timestamp, its weekday name, the index's dtype, and integer days elapsed since the first date. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a chunk that parses five July 2021 dates written in different formats: \"2021-07-03\", \"July 4, 2021\", \"2021-Jul-06\", \"07/07/2021\", and \"20210708\". Show each date, its weekday, and the days since the first date. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -177,11 +177,11 @@ pd.DataFrame({
 
 ###
 
-NumPy's `datetime64` dtype encodes dates as 64-bit integers, and thus allows arrays of dates to be represented compactly and operated on in an efficient manner. Subtracting `dates[0]` produces a `TimedeltaIndex` whose `.days` jump from `1` on Sunday July 4 to `3` on Tuesday July 6 because July 5 was omitted.
+NumPy's `datetime64` dtype encodes dates as 64-bit integers, and thus allows arrays of dates to be represented compactly and operated on in an efficient manner. The days since the first date jump from 1 to 3, because July 5 is missing.
 
 ### Exercise 2
 
-Replace the code in that working chunk to build an `8`-step hourly `Series` starting at `"2021-07-03 20:00"` (`freq="h"`) with values `0` through `7`, and print both the partial-string slice for `"2021-07-04"` and the timestamp range slice from `"2021-07-03 22:00"` through `"2021-07-04 01:00"`. Render.
+Make an hourly series of the 8 values 0 through 7, starting at 2021-07-03 20:00. Print its values for the date 2021-07-04, and its values from 22:00 on July 3 through 01:00 on July 4. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -189,7 +189,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: indexing-resampling-and-rolling-windows-2
 #| echo: false
 learnr2::question(
-  "Replace the code in that working chunk to build an 8-step hourly Series starting at \"2021-07-03 20:00\" (freq=\"h\") with values 0 through 7, and print both the partial-string slice for \"2021-07-04\" and the timestamp range slice from \"2021-07-03 22:00\" through \"2021-07-04 01:00\". Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Make an hourly series of the 8 values 0 through 7, starting at 2021-07-03 20:00. Print its values for the date 2021-07-04, and its values from 22:00 on July 3 through 01:00 on July 4. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -211,7 +211,7 @@ print("\nWindow 22:00 to 01:00:\n", hourly_demo.loc["2021-07-03 22:00":"2021-07-
 
 ###
 
-The spacing can be modified by altering the `freq` argument, which defaults to `D`. Partial-string indexing (`"2021-07-04"`) selects all `4` hours belonging to that calendar date, and label slices on a `DatetimeIndex` include both endpoints (`22:00` through `01:00`).
+The spacing can be modified by altering the `freq` argument, which defaults to `D`. Selecting by a date string returns all 4 hours of that day, and a slice by time includes both of its ends.
 
 ### Exercise 3
 
@@ -238,11 +238,11 @@ FremontBridge.csv.gz
 
 ###
 
-`pd.read_csv()` decompresses `.csv.gz` files automatically while keeping the file under one megabyte on disk.
+**pandas** reads a gzip-compressed CSV file such as `FremontBridge.csv.gz` directly, so the file can stay compressed on disk.
 
 ### Exercise 4
 
-Replace the code in your working chunk to read `data/FremontBridge.csv.gz` with `"Date"` as the index, parse the index using explicit format `"%m/%d/%Y %I:%M:%S %p"`, rename the columns to `["Total", "East", "West"]`, and print a diagnostic DataFrame reporting total rows, unique timestamps, duplicate timestamps, whether the index is monotonic increasing, and the earliest and latest timestamps. Render.
+Read `data/FremontBridge.csv.gz` into `raw_bikes`, with `Date` as a parsed date index and the columns renamed `Total`, `East`, and `West`. Check whether the timestamps are unique and in order. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -250,7 +250,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: indexing-resampling-and-rolling-windows-4
 #| echo: false
 learnr2::question(
-  "Replace the code in your working chunk to read data/FremontBridge.csv.gz with \"Date\" as the index, parse the index using explicit format \"%m/%d/%Y %I:%M:%S %p\", rename the columns to [\"Total\", \"East\", \"West\"], and print a diagnostic DataFrame reporting total rows, unique timestamps, duplicate timestamps, whether the index is monotonic increasing, and the earliest and latest timestamps. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Read data/FremontBridge.csv.gz into raw_bikes, with Date as a parsed date index and the columns renamed Total, East, and West. Check whether the timestamps are unique and in order. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -286,11 +286,11 @@ pd.DataFrame({
 
 ###
 
-Supplying `format="%m/%d/%Y %I:%M:%S %p"` parses `147,278` twelve-hour AM/PM timestamps in a fraction of a second instead of guessing row by row. More importantly, the check exposes a major municipal-export quirk: `66,254` pre-June-2020 hourly records appear twice out of chronological order, which would double-count pre-2020 traffic and break `.asfreq()` and date-range slicing if left uncleaned!
+The check finds 66,254 hourly records from before June 2020 that appear twice, out of time order. Left in, they would double-count the traffic of those years.
 
 ### Exercise 5
 
-Keep the first occurrence of each timestamp (`~raw_bikes.index.duplicated(keep="first")`) and sort chronologically into `bikes` — and copy those `raw_bikes` and `bikes` lines into your top setup chunk in `work.qmd` so every later chunk can reuse `bikes` without reloading the CSV. In your working chunk, compare `bikes.index` against a complete hourly `pd.date_range()` from start to end to find any missing calendar hours, then slice `"2020-02":"2020-04"` and compute monthly mean hourly counts (`.resample("ME").mean()`). Render.
+Remove the duplicated timestamps, keeping the first of each, and sort the rest by time into `bikes`. Move the code for `raw_bikes` and `bikes` into your setup chunk. In the working chunk, show any missing hours and the monthly mean counts for February to April 2020. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -298,7 +298,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: indexing-resampling-and-rolling-windows-5
 #| echo: false
 learnr2::question(
-  "Keep the first occurrence of each timestamp (~raw_bikes.index.duplicated(keep=\"first\")) and sort chronologically into bikes — and copy those raw_bikes and bikes lines into your top setup chunk in work.qmd so every later chunk can reuse bikes without reloading the CSV. In your working chunk, compare bikes.index against a complete hourly pd.date_range() from start to end to find any missing calendar hours, then slice \"2020-02\":\"2020-04\" and compute monthly mean hourly counts (.resample(\"ME\").mean()). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Remove the duplicated timestamps, keeping the first of each, and sort the rest by time into bikes. Move the code for raw_bikes and bikes into your setup chunk. In the working chunk, show any missing hours and the monthly mean counts for February to April 2020. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -316,13 +316,15 @@ print(f"Clean rows: {len(bikes)} | Missing hours: {len(missing_hours)} ({missing
 bikes.loc["2020-02":"2020-04"].resample("ME").mean().round(2)
 ```
 
+The rest of this section uses this object. If your numbers differ from ours, replace your code with ours.
+
 ###
 
-Deduplicating and sorting yields `81,024` unique hours across the `81,048`-hour span, with only the `24` hours of `2021-10-31` absent from the log. Across spring `2020`, mean bridge traffic fell from `104.10` riders per hour in February to `77.82` in March when Washington's stay-at-home order took effect.
+Only one day, October 31, 2021, is missing. Mean traffic fell from 104.10 riders per hour in February 2020 to 77.82 in March, when Washington's stay-at-home order took effect.
 
 ### Exercise 6
 
-Replace the code in the working chunk to slice `bikes["Total"]` to the four complete Monday-through-Sunday weeks `"2019-07-01":"2019-07-28"` and compare `.resample("W").sum()`, `.resample("W").mean()` (rounded to `2` decimals), and `.asfreq("W")` side by side in a DataFrame. Render.
+For the four full weeks from July 1 to July 28, 2019, compare three weekly versions of `Total`: the sum of each week, the mean of each week, and the single value at the end of each week. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -330,7 +332,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: indexing-resampling-and-rolling-windows-6
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to slice bikes[\"Total\"] to the four complete Monday-through-Sunday weeks \"2019-07-01\":\"2019-07-28\" and compare .resample(\"W\").sum(), .resample(\"W\").mean() (rounded to 2 decimals), and .asfreq(\"W\") side by side in a DataFrame. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "For the four full weeks from July 1 to July 28, 2019, compare three weekly versions of Total: the sum of each week, the mean of each week, and the single value at the end of each week. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -351,17 +353,17 @@ pd.DataFrame({
 
 ###
 
-The primary difference between the two is that `resample` is fundamentally a *data aggregation*, while `asfreq` is fundamentally a *data selection*. Summing all `168` hours in the week ending `2019-07-28` records `35,010.0` crossings (`208.39` per hour), whereas `.asfreq("W")` picks only the single midnight reading at `2019-07-28 00:00:00` (`17.0` riders).
+The primary difference between the two is that `resample` is fundamentally a *data aggregation*, while `asfreq` is fundamentally a *data selection*. The week ending July 28 has 35,010 crossings in total, but the single reading at its end shows only 17.
 
 ### Exercise 7
 
-In your own words, explain how `.resample("W")` and `.asfreq("W")` differ on hourly sensor counts, and why duplicate timestamps had to be removed first.
+In your own words, what is the difference between `resample` and `asfreq`?
 
 ```{r}
 #| label: indexing-resampling-and-rolling-windows-7
 #| echo: false
 learnr2::question(
-  "In your own words, explain how .resample(\"W\") and .asfreq(\"W\") differ on hourly sensor counts, and why duplicate timestamps had to be removed first.",
+  "In your own words, what is the difference between resample and asfreq?",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -372,15 +374,15 @@ learnr2::question(
 
 ###
 
-`.resample("W")` groups every hourly observation inside each week and aggregates them with a statistic like a sum or mean, whereas `.asfreq("W")` simply selects the single hourly value falling at Sunday midnight. Removing the `66,254` duplicate timestamps first prevents `.resample("W").sum()` from double-counting pre-2020 weeks and gives `.asfreq("W")` the unique index it requires.
+`resample` aggregates: it combines all the values in each period, for example by summing them. `asfreq` selects: it keeps only the single value at each new time point.
 
 ###
 
-When upsampling from coarse to fine frequencies, `.asfreq()` inserts `NaN` gaps by default unless you pass `method="ffill"` or `method="bfill"` to carry neighboring observations across empty slots.
+When you move to a finer frequency, such as from days to hours, selecting leaves gaps of missing values, unless you fill each gap from a neighboring value.
 
 ### Exercise 8
 
-Replace the code in the working chunk to aggregate `bikes` to daily totals (`bikes.resample("D").sum(min_count=1)`), slice the nine full calendar years `"2013":"2021"`, and display a table by year with recorded day count, annual total crossings, mean daily crossings (rounded to `1` decimal), and peak single-day crossings. Render.
+Compute daily totals, leaving the missing day missing rather than zero. Show, for each full year from 2013 to 2021, the number of recorded days, the total and mean daily crossings, and the busiest day. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -388,7 +390,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: indexing-resampling-and-rolling-windows-8
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to aggregate bikes to daily totals (bikes.resample(\"D\").sum(min_count=1)), slice the nine full calendar years \"2013\":\"2021\", and display a table by year with recorded day count, annual total crossings, mean daily crossings (rounded to 1 decimal), and peak single-day crossings. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Compute daily totals, leaving the missing day missing rather than zero. Show, for each full year from 2013 to 2021, the number of recorded days, the total and mean daily crossings, and the busiest day. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -414,11 +416,11 @@ full_years = daily.loc["2013":"2021"]
 
 ###
 
-Setting `min_count=1` marks the missing `2021-10-31` date as `NaN` (`364` recorded days in `2021`) rather than fabricating a zero-rider day. Bridge ridership climbed steadily to `1,187,146` crossings in `2019` (`3,252.5` per day) before falling by `35%` to `772,589` in `2020` and `713,626` in `2021`.
+Ridership peaked at 1,187,146 crossings in 2019, and then fell 35% to 772,589 in 2020.
 
 ### Exercise 9
 
-Replace the code in the working chunk to compute three smoothed versions of `daily["Total"]` across `"2019"`: a centered `30`-day rolling mean (`center=True`), an uncentered trailing `30`-day rolling mean (`center=False`), and a centered `50`-day Gaussian-weighted rolling mean (`win_type="gaussian"`, `std=10`), printing each smoother's `2019` peak date and peak daily value rounded to `1` decimal place. Render.
+Smooth the 2019 daily totals three ways: a centered 30-day rolling mean, a trailing 30-day rolling mean, and a centered 50-day Gaussian-weighted mean with standard deviation 10. Show the date and value of each one's peak. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -426,7 +428,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: indexing-resampling-and-rolling-windows-9
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to compute three smoothed versions of daily[\"Total\"] across \"2019\": a centered 30-day rolling mean (center=True), an uncentered trailing 30-day rolling mean (center=False), and a centered 50-day Gaussian-weighted rolling mean (win_type=\"gaussian\", std=10), printing each smoother's 2019 peak date and peak daily value rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Smooth the 2019 daily totals three ways: a centered 30-day rolling mean, a trailing 30-day rolling mean, and a centered 50-day Gaussian-weighted mean with standard deviation 10. Show the date and value of each one's peak. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -451,11 +453,11 @@ pd.DataFrame({
 
 ###
 
-The jaggedness of the result is due to the hard cutoff of the window. Notice too why `center=True` matters: the trailing `30`-day window delays the `4,938.2` summer peak by `14` days from `2019-08-06` to `2019-08-20`, whereas **[SciPy](https://docs.scipy.org/doc/scipy/)**-backed Gaussian weights taper smoothly and align the peak at `2019-08-03` (`4,826.0` riders per day).
+The jaggedness of the result is due to the hard cutoff of the window. The trailing window puts the summer peak on August 20, 14 days after the centered window's peak on August 6.
 
 ### Exercise 10
 
-Replace the code in the working chunk to draw a rough multi-year line plot from `2012` through `2021` overlaying weekly total crossings (`bikes["Total"].resample("W").sum()`) and the centered `30`-day rolling rate scaled to crossings per week (`daily_total.rolling(30, center=True, min_periods=15).mean() * 7`). Render.
+Plot the weekly total crossings from 2012 through 2021, together with a centered 30-day rolling mean of the daily totals, scaled to crossings per week. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -463,7 +465,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: indexing-resampling-and-rolling-windows-10
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough multi-year line plot from 2012 through 2021 overlaying weekly total crossings (bikes[\"Total\"].resample(\"W\").sum()) and the centered 30-day rolling rate scaled to crossings per week (daily_total.rolling(30, center=True, min_periods=15).mean() * 7). Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Plot the weekly total crossings from 2012 through 2021, together with a centered 30-day rolling mean of the daily totals, scaled to crossings per week. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -497,11 +499,11 @@ plt.show()
 
 ###
 
-Plotting weekly sums alongside the `7`-day-scaled rolling curve puts weather-driven week-to-week swings and the smooth seasonal cycle on the exact same vertical scale, peaking at `35,684` weekly crossings in June `2019` before plunging in spring `2020`.
+Multiplying the daily rolling mean by 7 puts both lines on the same scale. Weekly traffic peaked at 35,684 crossings in June 2019.
 
 ### Exercise 11
 
-Polish the graphic in that working chunk for publication: add a vertical dashed reference line at `"2020-03-23"` for Washington's stay-at-home order, comma-formatted y-axis ticks, a clear Title-Case title, a subtitle stating the pre-2020 summer peak and 2020 drop, human-readable axis labels, a `Source:` caption noting the `81,024` deduplicated hours, a light grid, and hidden top and right spines. Render.
+Make the plot presentable. Mark Washington's stay-at-home order of March 23, 2020, put commas in the y-axis numbers, and add a title, a subtitle that states the takeaway, axis labels, a caption, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -509,7 +511,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: indexing-resampling-and-rolling-windows-11
 #| echo: false
 learnr2::question(
-  "Polish the graphic in that working chunk for publication: add a vertical dashed reference line at \"2020-03-23\" for Washington's stay-at-home order, comma-formatted y-axis ticks, a clear Title-Case title, a subtitle stating the pre-2020 summer peak and 2020 drop, human-readable axis labels, a Source: caption noting the 81,024 deduplicated hours, a light grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Make the plot presentable. Mark Washington's stay-at-home order of March 23, 2020, put commas in the y-axis numbers, and add a title, a subtitle that states the takeaway, axis labels, a caption, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -553,17 +555,17 @@ plt.show()
 
 ###
 
-Resampling `81,024` noisy hourly counts to weekly totals and a centered `30`-day curve turns an unreadable cloud of points into nine crisp seasonal waves: winter troughs near `8,000`–`10,000` weekly riders, summer crests rising past `34,000` in `2019`, and a structural step down to roughly `21,000` summer riders per week in `2020` and `2021`.
+Resampling 81,024 hourly counts to weeks reveals nine seasonal waves. Summer weeks reached more than 34,000 riders in 2019, but only about 21,000 in 2020 and 2021.
 
 ### Exercise 12
 
-Look at your finished multi-year Fremont Bridge graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
 #| label: indexing-resampling-and-rolling-windows-12
 #| echo: false
 learnr2::question(
-  "Look at your finished multi-year Fremont Bridge graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -574,11 +576,11 @@ learnr2::question(
 
 ###
 
-This line chart shows weekly total bicycle crossings and the centered `30`-day rolling weekly rate on Seattle's Fremont Bridge from October `2012` through December `2021`. Traffic follows a strong annual wave that peaked above `34,000` weekly riders in summer `2019` before dropping sharply after the March `2020` stay-at-home order to summer highs near `21,000` in `2020` and `2021`.
+The plot shows weekly bicycle crossings on the Fremont Bridge from 2012 to 2021, with a smooth rolling mean. Traffic rises every summer and falls every winter, and it dropped sharply after the stay-at-home order in March 2020.
 
 ###
 
-Pair a lightly shaded high-frequency series with a bold centered rolling mean whenever you want readers to see both short-term weather volatility and long-term structural shifts on one axis.
+A faint raw series under a bold rolling mean lets a reader see both the week-to-week swings and the long-term shifts on one axis.
 
 ### Exercise 13
 
@@ -612,15 +614,15 @@ working-with-time-series $ git log --oneline -3
 
 ###
 
-Saving a clean commit after finishing the multi-year trend graphic gives you a stable checkpoint before exploring within-day commuter structure.
+A `Timestamp` is a single moment, while a `Timedelta` is a length of time, such as 3 days. Subtracting one timestamp from another gives a timedelta.
 
 ## Hourly and weekday commuting patterns
 
-Weekly and `30`-day windows reveal seasonal and multi-year shifts, yet they average away everything that happens inside a single `24`-hour day. This section groups `bikes` by clock time, day of week, season, and pandemic era to separate directional rush-hour commuting from weekend leisure riding.
+Weekly and 30-day windows average away everything that happens within a day. This section groups `bikes` by hour, weekday, season, and era to separate rush-hour commuting from weekend riding.
 
 ### Exercise 1
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that groups `bikes` by `bikes.index.time`, computes mean hourly counts, and displays the five busiest clock times sorted by `Total` from highest to lowest, rounded to `2` decimal places. Render.
+Start a new chunk that shows the mean counts for each time of day, and list the five busiest times. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -628,7 +630,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: hourly-and-weekday-commuting-patterns-1
 #| echo: false
 learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that groups bikes by bikes.index.time, computes mean hourly counts, and displays the five busiest clock times sorted by Total from highest to lowest, rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new chunk that shows the mean counts for each time of day, and list the five busiest times. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -650,11 +652,11 @@ learnr2::question(
 
 ###
 
-The hourly traffic is a strongly bimodal sequence, with peaks around 8:00 a.m. and 5:00 p.m. Across all nine years, `17:00:00` leads at `361.34` riders per hour and `08:00:00` ranks second at `290.44` riders per hour.
+The hourly traffic is a strongly bimodal sequence, with peaks around 8:00 a.m. and 5:00 p.m. The busiest hour, 17:00, averages 361.34 riders.
 
 ### Exercise 2
 
-Inspect how sidewalk direction flips between morning and evening rush hours. Replace the code in this second chunk to group `bikes` by `bikes.index.hour`, select hours `[7, 8, 9, 16, 17, 18]`, and add an `east_share_pct` column (`East / Total * 100`, rounded to `1` decimal place). Render.
+Show, for the rush hours 7, 8, 9, 16, 17, and 18, the mean counts and the share of riders on the East sidewalk. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -662,7 +664,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: hourly-and-weekday-commuting-patterns-2
 #| echo: false
 learnr2::question(
-  "Inspect how sidewalk direction flips between morning and evening rush hours. Replace the code in this second chunk to group bikes by bikes.index.hour, select hours [7, 8, 9, 16, 17, 18], and add an east_share_pct column (East / Total * 100, rounded to 1 decimal place). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Show, for the rush hours 7, 8, 9, 16, 17, and 18, the mean counts and the share of riders on the East sidewalk. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -684,11 +686,11 @@ rush.assign(east_share_pct=(rush["East"] / rush["Total"] * 100).round(1))
 
 ###
 
-Morning commuters favor the East Sidewalk (`60.6%` at `07:00` and `57.6%` at `08:00`) heading toward downtown Seattle, whereas `70.3%` of `17:00` riders (`253.92` of `361.34`, leaving just `29.7%` on East) return northward on the West Sidewalk!
+In the morning, most riders use the East sidewalk, 60.6% of them at 07:00. At 17:00, 70.3% use the West sidewalk instead.
 
 ### Exercise 3
 
-Replace the code in that chunk to group `bikes` by `bikes.index.dayofweek`, relabel the seven rows `"Mon"` through `"Sun"`, and print mean hourly crossings for `Total`, `East`, and `West` rounded to `2` decimal places. Render.
+Show the mean hourly crossings for each day of the week, labeled Mon through Sun. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -696,7 +698,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: hourly-and-weekday-commuting-patterns-3
 #| echo: false
 learnr2::question(
-  "Replace the code in that chunk to group bikes by bikes.index.dayofweek, relabel the seven rows \"Mon\" through \"Sun\", and print mean hourly crossings for Total, East, and West rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Show the mean hourly crossings for each day of the week, labeled Mon through Sun. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -714,11 +716,11 @@ by_dow
 
 ###
 
-Tuesday (`131.78` riders per hour) and Wednesday (`131.63`) carry roughly double the average hourly volume of Saturday (`67.07`) and Sunday (`63.86`), with Friday (`113.24`) easing slightly ahead of the weekend.
+Tuesday averages 131.78 riders per hour, roughly double Sunday's 63.86.
 
 ### Exercise 4
 
-Combine day-of-week and clock-hour groupings in one step. Replace the code in that chunk to label each row `"Weekday"` (`bikes.index.dayofweek < 5`) or `"Weekend"`, group by `[day_type, bikes.index.hour]`, and display hours `[8, 12, 14, 17]` for both groups rounded to `2` decimal places. Render.
+Label each hour as a weekday or a weekend hour, and show the mean counts at 08:00, 12:00, 14:00, and 17:00 for each. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -726,7 +728,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: hourly-and-weekday-commuting-patterns-4
 #| echo: false
 learnr2::question(
-  "Combine day-of-week and clock-hour groupings in one step. Replace the code in that chunk to label each row \"Weekday\" (bikes.index.dayofweek < 5) or \"Weekend\", group by [day_type, bikes.index.hour], and display hours [8, 12, 14, 17] for both groups rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Label each hour as a weekday or a weekend hour, and show the mean counts at 08:00, 12:00, 14:00, and 17:00 for each. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -748,11 +750,11 @@ day_type = np.where(bikes.index.dayofweek < 5, "Weekday", "Weekend")
 
 ###
 
-The result shows a bimodal commuting pattern during the work week, and a unimodal recreational pattern during the weekends. On weekdays, traffic surges to `382.45` at `08:00` and `460.33` at `17:00`, whereas weekends peak at `14:00` with `153.98` riders split identically (`76.99` East and `76.99` West) across both sidewalks!
+The result shows a bimodal commuting pattern during the work week, and a unimodal recreational pattern during the weekends. Weekend traffic peaks at 14:00, with riders split evenly between the two sidewalks.
 
 ### Exercise 5
 
-Test how remote work reshaped those two curves after `2019`. Replace the code in that chunk to slice full years `"2013":"2021"`, split timestamps into `"2013-2019"` versus `"2020-2021"` and `"Weekday"` versus `"Weekend"`, and print a four-row DataFrame comparing overall `mean_hourly` alongside mean `Total` crossings at `08:00`, `14:00`, and `17:00`, rounded to `1` decimal place. Render.
+Compare 2013 to 2019 with 2020 to 2021, separately for weekdays and weekends. Show the overall mean hourly count and the means at 08:00, 14:00, and 17:00. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -760,7 +762,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: hourly-and-weekday-commuting-patterns-5
 #| echo: false
 learnr2::question(
-  "Test how remote work reshaped those two curves after 2019. Replace the code in that chunk to slice full years \"2013\":\"2021\", split timestamps into \"2013-2019\" versus \"2020-2021\" and \"Weekday\" versus \"Weekend\", and print a four-row DataFrame comparing overall mean_hourly alongside mean Total crossings at 08:00, 14:00, and 17:00, rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Compare 2013 to 2019 with 2020 to 2021, separately for weekdays and weekends. Show the overall mean hourly count and the means at 08:00, 14:00, and 17:00. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -791,44 +793,19 @@ pd.DataFrame([
 
 ###
 
-Look at that divergence: in `2020-2021`, weekday `08:00` rush-hour traffic fell by `60%` (from `445.2` to `176.5`) and `17:00` fell by `46%` (from `517.3` to `279.8`), while weekend `14:00` recreational riding jumped by `43%` from `142.5` to `203.3` riders per hour!
+In 2020 and 2021, weekday traffic at 08:00 fell by 60%, while weekend traffic at 14:00 rose by 43%. Total traffic fell because commuting collapsed, even as weekend riding grew.
 
 ### Exercise 6
 
-Look at the four-row era-and-day-type table on your rendered page. Describe what changed between `2013-2019` and `2020-2021` on weekdays versus weekends.
+Compare summer (June to August) with winter (December to February), separately for weekdays and weekends. Show the share of its summer traffic that each keeps in winter. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
 #| label: hourly-and-weekday-commuting-patterns-6
 #| echo: false
 learnr2::question(
-  "Look at the four-row era-and-day-type table on your rendered page. Describe what changed between 2013-2019 and 2020-2021 on weekdays versus weekends.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-Between `2013-2019` and `2020-2021`, weekday commuter peaks dropped sharply, falling from `445.2` to `176.5` riders per hour at `8` AM and from `517.3` to `279.8` at `5` PM. Over the same period, weekend ridership actually grew from `63.3` to `77.0` riders per hour overall and rose from `142.5` to `203.3` at `2` PM.
-
-###
-
-Total bridge volume fell in `2020` purely because five commuter weekdays lost heavy office traffic, masking a simultaneous boom in outdoor recreational cycling.
-
-### Exercise 7
-
-Compare how resilient commuters and weekend riders are to Seattle's wet winters. Replace the code in that chunk to filter `bikes` to summer (`June`–`August`) and winter (`December`–`February`), group by `day_type` and season, unstack the seasonal `Total` means, and compute `winter_retention_pct` (`Winter / Summer * 100`), rounding all columns to `1` decimal place. Render.
-
-In the R Terminal, run `show_file("work.qmd")`. CP/CR.
-
-```{r}
-#| label: hourly-and-weekday-commuting-patterns-7
-#| echo: false
-learnr2::question(
-  "Compare how resilient commuters and weekend riders are to Seattle's wet winters. Replace the code in that chunk to filter bikes to summer (June-August) and winter (December-February), group by day_type and season, unstack the seasonal Total means, and compute winter_retention_pct (Winter / Summer * 100), rounding all columns to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Compare summer (June to August) with winter (December to February), separately for weekdays and weekends. Show the share of its summer traffic that each keeps in winter. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -837,7 +814,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: hourly-and-weekday-commuting-patterns-7-answer
+#| label: hourly-and-weekday-commuting-patterns-6-answer
 #| echo: true
 season_sub = bikes[bikes.index.month.isin([6, 7, 8, 12, 1, 2])]
 season = np.where(season_sub.index.month.isin([6, 7, 8]), "Summer (Jun-Aug)", "Winter (Dec-Feb)")
@@ -853,19 +830,19 @@ day_type = np.where(season_sub.index.dayofweek < 5, "Weekday", "Weekend")
 
 ###
 
-Nearly half (`48.1%`) of summer weekday riders keep pedaling through December–February (`80.7` versus `167.9` per hour), whereas discretionary weekend traffic drops to `35.2%` of its summer rate (`34.9` versus `99.1` per hour).
+Weekday riding keeps 48.1% of its summer level in winter, while weekend riding keeps only 35.2%.
 
-### Exercise 8
+### Exercise 7
 
-Before plotting all `24` hours, find every clock hour where weekend crossings exceed weekday crossings! Replace the code in that chunk to unstack the `[day_type, bikes.index.hour]` mean `Total` counts and filter to rows where `"Weekend"` is strictly greater than `"Weekday"`, rounded to `2` decimal places. Render.
+Find every hour of the day when weekend traffic is higher than weekday traffic. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: hourly-and-weekday-commuting-patterns-8
+#| label: hourly-and-weekday-commuting-patterns-7
 #| echo: false
 learnr2::question(
-  "Before plotting all 24 hours, find every clock hour where weekend crossings exceed weekday crossings! Replace the code in that chunk to unstack the [day_type, bikes.index.hour] mean Total counts and filter to rows where \"Weekend\" is strictly greater than \"Weekday\", rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Find every hour of the day when weekend traffic is higher than weekday traffic. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -874,7 +851,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: hourly-and-weekday-commuting-patterns-8-answer
+#| label: hourly-and-weekday-commuting-patterns-7-answer
 #| echo: true
 day_type = np.where(bikes.index.dayofweek < 5, "Weekday", "Weekend")
 hourly_comp = (
@@ -888,19 +865,19 @@ hourly_comp[hourly_comp["Weekend"] > hourly_comp["Weekday"]]
 
 ###
 
-Even though weekdays carry nearly twice as much daily traffic overall, weekends win `10` of the `24` clock hours: four late-night nightlife hours (`00:00`–`03:00`, such as `15.07` vs. `8.73` at midnight) and six midday leisure hours (`10:00`–`15:00`)!
+Weekends win 10 of the 24 hours: four late-night hours from 00:00 to 03:00 and six midday hours from 10:00 to 15:00.
 
-### Exercise 9
+### Exercise 8
 
-Replace the code in that working chunk to draw a rough two-panel side-by-side line plot (`sharey=True`) comparing mean hourly crossings (`Total`, `East`, and `West`) across hours `0` through `23` for `Weekdays` in the left panel and `Weekends` in the right panel. Render.
+Plot the mean hourly counts for `Total`, `East`, and `West` over the 24 hours of the day, with weekdays in one panel and weekends in another. Use the same y-axis for both. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: hourly-and-weekday-commuting-patterns-9
+#| label: hourly-and-weekday-commuting-patterns-8
 #| echo: false
 learnr2::question(
-  "Replace the code in that working chunk to draw a rough two-panel side-by-side line plot (sharey=True) comparing mean hourly crossings (Total, East, and West) across hours 0 through 23 for Weekdays in the left panel and Weekends in the right panel. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Plot the mean hourly counts for Total, East, and West over the 24 hours of the day, with weekdays in one panel and weekends in another. Use the same y-axis for both. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -911,7 +888,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: hourly-and-weekday-commuting-patterns-9-answer
+#| label: hourly-and-weekday-commuting-patterns-8-answer
 #| echo: true
 #| fig-alt: "Rough two-panel line plot sharing a vertical axis that compares hourly Total, East, and West bicycle counts on weekdays (sharp 8 AM and 5 PM peaks) and weekends (single midday curve peaking near 2 PM)."
 day_type = np.where(bikes.index.dayofweek < 5, "Weekday", "Weekend")
@@ -926,19 +903,19 @@ plt.show()
 
 ###
 
-Sharing the vertical axis across both panels immediately shows how towering the `08:00` and `17:00` weekday spikes are relative to the broad, symmetric weekend curve.
+A shared y-axis shows how much taller the weekday spikes at 08:00 and 17:00 are than the broad weekend curve.
 
-### Exercise 10
+### Exercise 9
 
-Polish that two-panel figure in your working chunk for publication: format clock ticks as `"12 AM"`, `"4 AM"`, `"8 AM"`, `"12 PM"`, `"4 PM"`, and `"8 PM"`, give the three lines clear labels (`"Total"`, `"East Sidewalk"`, `"West Sidewalk"`), place a clean single legend in the open upper-right space of the weekend panel, add a Title-Case suptitle, a takeaway subtitle, human-readable axis labels, a `Source:` caption, light grids, and hidden top and right spines. Render.
+Make the figure presentable. Label the hours as clock times, such as 8 AM, use a single legend, and add a title, a subtitle that states the takeaway, axis labels, a caption, light grids, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: hourly-and-weekday-commuting-patterns-10
+#| label: hourly-and-weekday-commuting-patterns-9
 #| echo: false
 learnr2::question(
-  "Polish that two-panel figure in your working chunk for publication: format clock ticks as \"12 AM\", \"4 AM\", \"8 AM\", \"12 PM\", \"4 PM\", and \"8 PM\", give the three lines clear labels (\"Total\", \"East Sidewalk\", \"West Sidewalk\"), place a clean single legend in the open upper-right space of the weekend panel, add a Title-Case suptitle, a takeaway subtitle, human-readable axis labels, a Source: caption, light grids, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Make the figure presentable. Label the hours as clock times, such as 8 AM, use a single legend, and add a title, a subtitle that states the takeaway, axis labels, a caption, light grids, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -949,7 +926,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: hourly-and-weekday-commuting-patterns-10-answer
+#| label: hourly-and-weekday-commuting-patterns-9-answer
 #| echo: true
 #| fig-alt: "Finished two-panel line chart comparing mean hourly bicycle crossings on Seattle's Fremont Bridge on weekdays versus weekends for Total, East Sidewalk, and West Sidewalk, showing East-heavy 8 AM (382 riders/hr) and West-heavy 5 PM (460 riders/hr) weekday commuter peaks alongside a symmetric 2 PM weekend peak (154 riders/hr)."
 day_type = np.where(bikes.index.dayofweek < 5, "Weekday", "Weekend")
@@ -988,17 +965,17 @@ plt.show()
 
 ###
 
-On the weekend panel, the dashed `East Sidewalk` and dotted `West Sidewalk` curves trace almost the exact same path all afternoon (`76.99` each at `2` PM), confirming round-trip recreational rides in both directions rather than one-way rush-hour tidal flow.
+On weekends, the East and West lines nearly overlap all afternoon. That suggests round trips in both directions, unlike the one-way flows of rush hour.
 
-### Exercise 11
+### Exercise 10
 
-Look at your finished two-panel weekday-versus-weekend graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
-#| label: hourly-and-weekday-commuting-patterns-11
+#| label: hourly-and-weekday-commuting-patterns-10
 #| echo: false
 learnr2::question(
-  "Look at your finished two-panel weekday-versus-weekend graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -1009,17 +986,15 @@ learnr2::question(
 
 ###
 
-This two-panel line chart compares mean hourly bicycle crossings across the `24` hours of the day on weekdays on the left and weekends on the right, split into `Total`, `East Sidewalk`, and `West Sidewalk`. Weekdays display two steep commuter spikes at `8` AM (`382` riders, led by the East Sidewalk) and `5` PM (`460` riders, led by the West Sidewalk), whereas weekends form a single afternoon dome peaking near `154` riders at `2` PM with equal traffic on both sidewalks.
+The plot shows the mean number of bicycle crossings in each hour of the day, on weekdays and on weekends. Weekdays have two sharp peaks, at 8 AM and 5 PM, while weekends have one broad peak in the early afternoon.
 
 ###
 
-Grouping a `DatetimeIndex` by `.hour` and `.dayofweek` acts like a digital prism, separating mixed sensor streams into distinct human behaviors without needing rider surveys.
+Grouping the timestamps by hour and by day of the week separated two kinds of riders, commuters and weekend riders, without any survey.
 
 ## Summary
 
-This tutorial covered [Working with Time Series](https://jakevdp.github.io/PythonDataScienceHandbook/03.11-working-with-time-series.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **pandas** and **NumPy** parse timestamps, generate regular date grids, slice chronological indices, and summarize multi-year bicycle sensor counts through resampling, rolling windows, and calendar groupings in **Matplotlib**.
-
-For further reading, consult the [pandas Time Series and Date Functionality User Guide](https://pandas.pydata.org/docs/user_guide/timeseries.html) for frequency aliases, time zones, and window operations, and the [NumPy Datetimes and Timedeltas Reference](https://numpy.org/doc/stable/reference/arrays.datetime.html) for low-level `datetime64` and `timedelta64` precision rules.
+This tutorial covered [Working with Time Series](https://jakevdp.github.io/PythonDataScienceHandbook/03.11-working-with-time-series.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You used **pandas** and **NumPy** to parse, slice, resample, and smooth nine years of hourly bicycle counts, and **Matplotlib** to plot them. For more, see the [pandas Time Series and Date Functionality User Guide](https://pandas.pydata.org/docs/user_guide/timeseries.html) and the [NumPy Datetimes and Timedeltas Reference](https://numpy.org/doc/stable/reference/arrays.datetime.html).
 
 Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
 

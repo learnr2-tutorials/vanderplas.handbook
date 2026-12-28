@@ -38,7 +38,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [Three-Dimensional Plotting in Matplotlib](https://jakevdp.github.io/PythonDataScienceHandbook/04.12-three-dimensional-plotting.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[Matplotlib](https://matplotlib.org/stable/)** renders three-dimensional helices, scattered point clouds, contour reliefs, wireframes, shaded surfaces, and triangulated Möbius meshes with **[NumPy](https://numpy.org/doc/stable/)** and **[pandas](https://pandas.pydata.org/docs/)**. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+This tutorial covers [Three-Dimensional Plotting in Matplotlib](https://jakevdp.github.io/PythonDataScienceHandbook/04.12-three-dimensional-plotting.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will use **[Matplotlib](https://matplotlib.org/stable/)** to draw lines, points, and surfaces in three dimensions, with **[NumPy](https://numpy.org/doc/stable/)** and **[pandas](https://pandas.pydata.org/docs/)**. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -76,7 +76,7 @@ work_files
 
 ###
 
-Matplotlib was initially designed with only two-dimensional plotting in mind. Keeping `work_files` in `.gitignore` leaves Quarto's generated HTML assets out of Git while you iterate on `work.qmd`.
+Matplotlib was initially designed with only two-dimensional plotting in mind.
 
 ### Exercise 2
 
@@ -106,15 +106,15 @@ from matplotlib.tri import Triangulation
 
 ###
 
-Requesting `projection="3d"` when adding a subplot creates a three-dimensional axes container that projects `(x, y, z)` coordinates onto a two-dimensional canvas. Importing `Triangulation` alongside **NumPy** and **pandas** prepares `work.qmd` for both structured grids and unstructured meshes.
+A three-dimensional plot starts from axes with a three-dimensional projection, which draw `(x, y, z)` points on a flat page. `Triangulation` builds meshes from points that do not lie on a grid.
 
 ## Helices, contours, and gridded surfaces
 
-Three-dimensional curves and scatter clouds take one-dimensional coordinate arrays, whereas relief contours, wireframes, and shaded surfaces project two-dimensional coordinate grids into space. This section builds a three-dimensional helix with noisy observations, tests how grid parity and camera orientation affect a radial sine wave, and finishes a cutaway polar surface plot.
+Lines and points in three dimensions need one array per coordinate, while contours and surfaces need two-dimensional grids. This section draws a helix, a radial wave, and a cutaway surface.
 
 ### Exercise 1
 
-Add a new Python code chunk to `work.qmd` that constructs a smooth helix of `1,000` points with `zline` evenly spaced from `0` to `15`, `xline = sin(zline)`, and `yline = cos(zline)`. Using a reproducible random generator with seed `42`, also draw `100` noisy points with `zdata` uniform on `[0, 15)` and `xdata` and `ydata` offset from `sin(zdata)` and `cos(zdata)` by standard normal noise scaled by `0.1`. Print a two-row DataFrame comparing point count, minimum and maximum horizontal radius $\sqrt{x^2 + y^2}$ (rounded to `3` decimals), and vertical `z` span (rounded to `2` decimals). Render.
+Add a new Python chunk that builds a helix of 1,000 points, with `z` from 0 to 15, `x` the sine of `z`, and `y` its cosine. Using seed 42, add 100 points scattered near the helix with noise of 0.1. Compare the radius and height span of the two in a table. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -122,7 +122,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: helices-contours-and-gridded-surfaces-1
 #| echo: false
 learnr2::question(
-  "Add a new Python code chunk to work.qmd that constructs a smooth helix of 1,000 points with zline evenly spaced from 0 to 15, xline = sin(zline), and yline = cos(zline). Using a reproducible random generator with seed 42, also draw 100 noisy points with zdata uniform on [0, 15) and xdata and ydata offset from sin(zdata) and cos(zdata) by standard normal noise scaled by 0.1. Print a two-row DataFrame comparing point count, minimum and maximum horizontal radius sqrt(x^2 + y^2) (rounded to 3 decimals), and vertical z span (rounded to 2 decimals). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a new Python chunk that builds a helix of 1,000 points, with z from 0 to 15, x the sine of z, and y its cosine. Using seed 42, add 100 points scattered near the helix with noise of 0.1. Compare the radius and height span of the two in a table. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -155,11 +155,11 @@ pd.DataFrame({
 
 ###
 
-The most basic three-dimensional plot is a line or collection of scatter plots created from sets of (x, y, z) triples. Every point on the noiseless helix stays locked at radius `1.000`, whereas the Gaussian perturbations scatter the `100` observations across radii from `0.742` to `1.262`.
+The most basic three-dimensional plot is a line or collection of scatter plots created from sets of (x, y, z) triples. The helix stays at radius 1, while the noisy points range from 0.742 to 1.262.
 
 ### Exercise 2
 
-Replace the code in that working chunk to plot the `1,000`-point gray helix curve and the `100` noisy scattered points colored by `zdata` with the `"Greens"` colormap on a single three-dimensional subplot, labeling the `x`, `y`, and `z` axes. Render.
+Replace the code so that it plots the helix as a gray line and the 100 noisy points colored by height, on one three-dimensional plot with labeled axes. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -167,7 +167,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: helices-contours-and-gridded-surfaces-2
 #| echo: false
 learnr2::question(
-  "Replace the code in that working chunk to plot the 1,000-point gray helix curve and the 100 noisy scattered points colored by zdata with the \"Greens\" colormap on a single three-dimensional subplot, labeling the x, y, and z axes. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code so that it plots the helix as a gray line and the 100 noisy points colored by height, on one three-dimensional plot with labeled axes. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -201,11 +201,11 @@ plt.show()
 
 ###
 
-Notice that scatter points have their transparency adjusted to give a sense of depth on the page. Climbing `15` radians carries the spiral through `2.39` complete revolutions around the vertical cylinder.
+Notice that scatter points have their transparency adjusted to give a sense of depth on the page. Climbing 15 units in `z` carries the helix through about 2.39 full turns.
 
 ### Exercise 3
 
-Now evaluate the two-dimensional radial wave $z = \sin(\sqrt{x^2 + y^2})$ over square grids spanning `[-6, 6]` on both `x` and `y`. Replace the code in the working chunk to compare grid resolutions `15` by `15`, `30` by `30`, and `61` by `61` in a three-row DataFrame reporting grid label, total node count, minimum radius `r_min`, wave height at `r_min`, overall `z_min`, and overall `z_max` (all decimals rounded to `3` places). Render.
+Replace the code so that it computes the wave `z` = sin(`r`), where `r` is the distance from the origin, on square grids from -6 to 6 with 15, 30, and 61 points per side. Show each grid's size, smallest `r`, and range of `z` in a table. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -213,7 +213,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: helices-contours-and-gridded-surfaces-3
 #| echo: false
 learnr2::question(
-  "Now evaluate the two-dimensional radial wave z = sin(sqrt(x^2 + y^2)) over square grids spanning [-6, 6] on both x and y. Replace the code in the working chunk to compare grid resolutions 15 by 15, 30 by 30, and 61 by 61 in a three-row DataFrame reporting grid label, total node count, minimum radius r_min, wave height at r_min, overall z_min, and overall z_max (all decimals rounded to 3 places). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it computes the wave z = sin(r), where r is the distance from the origin, on square grids from -6 to 6 with 15, 30, and 61 points per side. Show each grid's size, smallest r, and range of z in a table. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -243,44 +243,19 @@ pd.DataFrame(rows)
 
 ###
 
-Look closely at the `30x30` row: because `30` is an even count on a symmetric `[-6, 6]` interval, no grid point lands on `(0, 0)`! Its nearest nodes sit at radius `0.293` where `z = 0.288`, truncating the bottom of the central cone, whereas odd grids like `15x15` and `61x61` hit `r_min = 0.000` and `z = 0.000` exactly.
+With 30 points per side, no grid point lands on the origin, so the smallest radius is 0.293 instead of 0. An odd number of points on a range centered at 0 always includes 0.
 
 ### Exercise 4
 
-Look at the three-row grid comparison table on your rendered page. Describe what this table shows.
+Replace the code so that it draws two three-dimensional contour plots of the wave on a 51 by 51 grid, side by side. Keep the default camera angle on the left, and view the right one from 60 degrees elevation and 35 degrees azimuth. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
 #| label: helices-contours-and-gridded-surfaces-4
 #| echo: false
 learnr2::question(
-  "Look at the three-row grid comparison table on your rendered page. Describe what this table shows.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-This table compares `15x15`, `30x30`, and `61x61` square grids over `[-6, 6]` for the radial wave $z = \sin(r)$, showing node counts from `225` to `3,721` along with minimum radius and wave height bounds. Odd-sized grids (`15x15` and `61x61`) reach `r_min = 0.000` and `z = 0.000` at the origin, whereas the even `30x30` grid misses the origin and stops at `r_min = 0.293` and `z = 0.288`.
-
-###
-
-Choosing an odd sample count on any symmetric interval `[-L, L]` guarantees a grid point right on `0` without increasing memory cost.
-
-### Exercise 5
-
-Replace the code in the working chunk to render side-by-side (`1` by `2`) three-dimensional contour plots (`35` contour levels with `"viridis"`) of the `51` by `51` radial wave grid: keep the left subplot at the default camera angle (`30` degrees elevation, `-60` degrees azimuth) and rotate the right subplot to `60` degrees elevation and `35` degrees azimuth. Render.
-
-Take a screenshot of the plot in your rendered page and paste it below.
-
-```{r}
-#| label: helices-contours-and-gridded-surfaces-5
-#| echo: false
-learnr2::question(
-  "Replace the code in the working chunk to render side-by-side (1 by 2) three-dimensional contour plots (35 contour levels with \"viridis\") of the 51 by 51 radial wave grid: keep the left subplot at the default camera angle (30 degrees elevation, -60 degrees azimuth) and rotate the right subplot to 60 degrees elevation and 35 degrees azimuth. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code so that it draws two three-dimensional contour plots of the wave on a 51 by 51 grid, side by side. Keep the default camera angle on the left, and view the right one from 60 degrees elevation and 35 degrees azimuth. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -291,7 +266,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: helices-contours-and-gridded-surfaces-5-answer
+#| label: helices-contours-and-gridded-surfaces-4-answer
 #| echo: true
 #| fig-alt: "Side-by-side three-dimensional contour plots of sin(sqrt(x^2 + y^2)), showing the central dip partially hidden behind the circular ridge at 30 degrees elevation on the left and clearly visible from 60 degrees elevation on the right."
 grid = np.linspace(-6, 6, 51)
@@ -316,19 +291,19 @@ plt.show()
 
 ###
 
-At the default `30`-degree elevation, the circular crest at radius `1.57` blocks the view into the central funnel around `(0, 0)`. Raising the camera to `60` degrees above the `x`-`y` plane reveals the concentric rings all the way down to the origin.
+At the default elevation of 30 degrees, the ring-shaped crest at radius 1.57 hides the center of the wave. Viewed from 60 degrees, the rings show all the way down to the origin.
 
-### Exercise 6
+### Exercise 5
 
-Replace the code in the working chunk to compare a wireframe mesh (`31` by `31` grid) on the left against a filled `"viridis"` surface (`51` by `51` grid with polygon edges turned off) on the right for the same radial wave, setting both subplots to `45` degrees elevation and `35` degrees azimuth. Render.
+Replace the code so that it shows the wave as a wireframe on a 31 by 31 grid on the left and as a filled surface on a 51 by 51 grid on the right, both viewed from 45 degrees elevation and 35 degrees azimuth. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: helices-contours-and-gridded-surfaces-6
+#| label: helices-contours-and-gridded-surfaces-5
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to compare a wireframe mesh (31 by 31 grid) on the left against a filled \"viridis\" surface (51 by 51 grid with polygon edges turned off) on the right for the same radial wave, setting both subplots to 45 degrees elevation and 35 degrees azimuth. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code so that it shows the wave as a wireframe on a 31 by 31 grid on the left and as a filled surface on a 51 by 51 grid on the right, both viewed from 45 degrees elevation and 35 degrees azimuth. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -339,7 +314,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: helices-contours-and-gridded-surfaces-6-answer
+#| label: helices-contours-and-gridded-surfaces-5-answer
 #| echo: true
 #| fig-alt: "Side-by-side three-dimensional plots of the radial wave sin(r) at 45 degrees elevation: an open blue wireframe mesh on the left and a solid viridis-colored polygon surface on the right."
 g_wire = np.linspace(-6, 6, 31)
@@ -367,17 +342,17 @@ plt.show()
 
 Two other types of three-dimensional plots that work on gridded data are wireframes and surface plots. A surface plot is like a wireframe plot, but each face of the wireframe is a filled polygon.
 
-### Exercise 7
+### Exercise 6
 
-Even at `45` degrees elevation, the outer wall of a full square surface hides part of its interior trough. Replace the code in the working chunk to build a partial polar grid with `25` radial steps from `0` to `6` and `45` angular steps from `-0.9 * pi` to `0.8 * pi`, map `(R, Theta)` to `X = R * sin(Theta)`, `Y = R * cos(Theta)`, and `Z = sin(R)`, and print a one-row DataFrame reporting the grid shape, covered angle in degrees, missing cutaway angle in degrees, `z` at the origin, `z_min`, and `z_max` (rounded to `3` decimals). Render.
+A square surface hides part of its inner trough. Replace the code so that it builds a polar grid of 25 radii from 0 to 6 and 45 angles from -0.9 pi to 0.8 pi, with `x` = `r` sin(`theta`) and `y` = `r` cos(`theta`). Show the grid's shape and the angles it covers and leaves out. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: helices-contours-and-gridded-surfaces-7
+#| label: helices-contours-and-gridded-surfaces-6
 #| echo: false
 learnr2::question(
-  "Even at 45 degrees elevation, the outer wall of a full square surface hides part of its interior trough. Replace the code in the working chunk to build a partial polar grid with 25 radial steps from 0 to 6 and 45 angular steps from -0.9 * pi to 0.8 * pi, map (R, Theta) to X = R * sin(Theta), Y = R * cos(Theta), and Z = sin(R), and print a one-row DataFrame reporting the grid shape, covered angle in degrees, missing cutaway angle in degrees, z at the origin, z_min, and z_max (rounded to 3 decimals). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "A square surface hides part of its inner trough. Replace the code so that it builds a polar grid of 25 radii from 0 to 6 and 45 angles from -0.9 pi to 0.8 pi, with x = r sin(theta) and y = r cos(theta). Show the grid's shape and the angles it covers and leaves out. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -386,7 +361,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: helices-contours-and-gridded-surfaces-7-answer
+#| label: helices-contours-and-gridded-surfaces-6-answer
 #| echo: true
 r = np.linspace(0, 6, 25)
 theta = np.linspace(-0.9 * np.pi, 0.8 * np.pi, 45)
@@ -408,19 +383,19 @@ pd.DataFrame({
 
 ###
 
-Though the grid of values for a surface plot needs to be two-dimensional, it need not be rectilinear. Spanning `306.0` degrees around the origin leaves a clean `54.0`-degree cutaway wedge while anchoring every angular ray right at $r = 0$ (`z = 0.000`).
+Though the grid of values for a surface plot needs to be two-dimensional, it need not be rectilinear. This grid covers 306 degrees and leaves out a wedge of 54 degrees.
 
-### Exercise 8
+### Exercise 7
 
-Before plotting the cutaway surface, list the exact wave features exposed along its radial cross-section from $r = 0$ to $r = 6$. Replace the code in the working chunk to print a five-row DataFrame for the origin (`0`), inner crest (`pi / 2`), zero node (`pi`), outer trough (`3 * pi / 2`), and outer rim (`6`), showing `radius_r` rounded to `2` decimals and `wave_height_z` rounded to `3` decimals. Render.
+Replace the code so that it shows a table of the wave's height at five radii: the origin, the crest at pi / 2, the zero at pi, the trough at 3 pi / 2, and the rim at 6. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: helices-contours-and-gridded-surfaces-8
+#| label: helices-contours-and-gridded-surfaces-7
 #| echo: false
 learnr2::question(
-  "Before plotting the cutaway surface, list the exact wave features exposed along its radial cross-section from r = 0 to r = 6. Replace the code in the working chunk to print a five-row DataFrame for the origin (0), inner crest (pi / 2), zero node (pi), outer trough (3 * pi / 2), and outer rim (6), showing radius_r rounded to 2 decimals and wave_height_z rounded to 3 decimals. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it shows a table of the wave's height at five radii: the origin, the crest at pi / 2, the zero at pi, the trough at 3 pi / 2, and the rim at 6. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -429,7 +404,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: helices-contours-and-gridded-surfaces-8-answer
+#| label: helices-contours-and-gridded-surfaces-7-answer
 #| echo: true
 radii = np.array([0.0, np.pi / 2, np.pi, 3 * np.pi / 2, 6.0])
 pd.DataFrame({
@@ -441,19 +416,19 @@ pd.DataFrame({
 
 ###
 
-Along every radial slice, height rises from `0.000` at the center to a crest of `1.000` at $r = 1.57$, crosses `0.000` at $r = 3.14$, plunges to `-1.000` at $r = 4.71$, and rebounds to `-0.279` at the $r = 6.00$ rim.
+Along every ray from the center, the wave peaks at radius 1.57 and bottoms out at radius 4.71. The cutaway lets a reader see both.
 
-### Exercise 9
+### Exercise 8
 
-Replace the code in the working chunk to draw a rough three-dimensional `"viridis"` surface plot of the `45` by `25` partial polar grid `(X_p, Y_p, Z_p)` with row and column strides of `1` and no polygon edge lines. Render.
+Replace the code so that it draws a rough surface plot of the cutaway polar grid, with no lines on the polygon edges. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: helices-contours-and-gridded-surfaces-9
+#| label: helices-contours-and-gridded-surfaces-8
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough three-dimensional \"viridis\" surface plot of the 45 by 25 partial polar grid (X_p, Y_p, Z_p) with row and column strides of 1 and no polygon edge lines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code so that it draws a rough surface plot of the cutaway polar grid, with no lines on the polygon edges. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -464,7 +439,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: helices-contours-and-gridded-surfaces-9-answer
+#| label: helices-contours-and-gridded-surfaces-8-answer
 #| echo: true
 #| fig-alt: "Rough three-dimensional surface plot of sin(r) on a partial polar grid with a 54-degree wedge removed in the foreground, exposing the central funnel, yellow crest ring, and purple outer trough."
 r = np.linspace(0, 6, 25)
@@ -482,19 +457,19 @@ plt.show()
 
 ###
 
-Because the missing wedge between `0.8 * pi` and `1.1 * pi` sits on the negative `y` side of the disk, the cutaway opens directly toward the foreground camera and exposes the full interior wave profile.
+The missing wedge sits on the negative `y` side, which faces the camera, so the cut exposes the inside of the wave.
 
-### Exercise 10
+### Exercise 9
 
-Polish that partial-polar surface plot in the working chunk into a finished graphic: trace the two cutaway edge profiles in dark ink so the radial cross-section stands out, orient the camera to `36` degrees elevation and `-72` degrees azimuth, attach a labeled colorbar (`Wave Height z = sin(r)`), label all three axes with units, and add a Title-Case title, a takeaway subtitle naming the $r = 1.57$ crest and $r = 4.71$ trough, and a bottom `Source:` caption. Render.
+Finish the plot. Trace the two cut edges in a dark line, view it from 36 degrees elevation and -72 degrees azimuth, and add a color bar. Add axis labels, a title, a subtitle that names the crest and the trough, and a source caption. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: helices-contours-and-gridded-surfaces-10
+#| label: helices-contours-and-gridded-surfaces-9
 #| echo: false
 learnr2::question(
-  "Polish that partial-polar surface plot in the working chunk into a finished graphic: trace the two cutaway edge profiles in dark ink so the radial cross-section stands out, orient the camera to 36 degrees elevation and -72 degrees azimuth, attach a labeled colorbar (Wave Height z = sin(r)), label all three axes with units, and add a Title-Case title, a takeaway subtitle naming the r = 1.57 crest and r = 4.71 trough, and a bottom Source: caption. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the plot. Trace the two cut edges in a dark line, view it from 36 degrees elevation and -72 degrees azimuth, and add a color bar. Add axis labels, a title, a subtitle that names the crest and the trough, and a source caption. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -505,7 +480,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: helices-contours-and-gridded-surfaces-10-answer
+#| label: helices-contours-and-gridded-surfaces-9-answer
 #| echo: true
 #| fig-alt: "Finished three-dimensional viridis surface plot of z = sin(r) on a 45 by 25 partial polar grid with dark cross-section edges along a 54-degree cutaway wedge, showing the inner crest of z = 1.00 at r = 1.57 and outer trough of z = -1.00 at r = 4.71."
 r = np.linspace(0, 6, 25)
@@ -535,17 +510,17 @@ plt.show()
 
 ###
 
-Outlining the two cutaway edges turns a solid three-dimensional surface into a simultaneous global view and exact radial cross-section. Viewers can read both rotational symmetry and interior depth without rotating the figure interactively.
+The dark edges show the wave's profile from the center to the rim, so a reader sees both the whole surface and a cross-section in one still image.
 
-### Exercise 11
+### Exercise 10
 
-Look at your finished cutaway polar surface graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
-#| label: helices-contours-and-gridded-surfaces-11
+#| label: helices-contours-and-gridded-surfaces-10
 #| echo: false
 learnr2::question(
-  "Look at your finished cutaway polar surface graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -556,13 +531,13 @@ learnr2::question(
 
 ###
 
-This three-dimensional surface plot displays the radial wave $z = \sin(r)$ from $r = 0$ to $r = 6$ on a `45` by `25` polar mesh with a `54`-degree wedge removed in front. Dark edge lines trace the cutaway cross-section from `z = 0.00` at the center up to the yellow crest of `z = 1.00` at $r = 1.57$ and down into the purple trough of `z = -1.00` at $r = 4.71$.
+The plot shows the wave z = sin(r) as a surface from the center out to radius 6, with a wedge cut out in front. The cut edges show the yellow crest of 1 at radius 1.57 and the purple trough of -1 at radius 4.71.
 
 ###
 
-Polar, cylindrical, and spherical parameter grids follow the exact same `np.meshgrid()` pattern whenever a physical system has rotational symmetry.
+A polar grid like this one suits any surface that looks the same in every direction around its center.
 
-### Exercise 12
+### Exercise 11
 
 Stage `work.qmd`, commit with the message below, and push to GitHub:
 
@@ -575,7 +550,7 @@ In the bash Terminal, run `git log --oneline -3`.
 CP/CR.
 
 ```{r}
-#| label: helices-contours-and-gridded-surfaces-12
+#| label: helices-contours-and-gridded-surfaces-11
 #| echo: false
 learnr2::question(
   "Stage work.qmd, commit with the message \"Add cutaway 3D polar wave surface\", and push to GitHub. In the bash Terminal, run git log --oneline -3. CP/CR.",
@@ -594,15 +569,15 @@ three-dimensional-plots $ git log --oneline -3
 
 ###
 
-Saving a clean commit after finishing Topic 1 protects your polar surface graphic before you add triangulated meshes in a second chunk.
+Contour, wireframe, and surface plots all need `z` values on a two-dimensional grid of `x` and `y`.
 
 ## Surface triangulations and the Möbius strip
 
-Irregular point clouds and twisted manifolds cannot be represented as simple rectangular height maps over `(x, y)`. This section triangulates scattered samples, parameterizes a three-dimensional Möbius strip, diagnoses why triangulating in `(x, y)` fails on a twisted loop, and builds a finished Möbius graphic highlighting its single continuous edge.
+Scattered points and twisted shapes do not fit on a rectangular grid. This section joins points into triangles, first for a random sample and then for a Möbius strip.
 
 ### Exercise 1
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that draws `600` random polar samples using seed `42`, with `theta` uniform on `[0, 2 * pi)` and `r` uniform on `[0, 6)`. Print a two-row DataFrame comparing the inner disk ($r < 3$) against the outer ring (`3 <= r < 6`) on point count, percentage of sampled points (rounded to `1` decimal), and percentage of geometric disk area (`25.0` vs `75.0`). Render.
+Start a new Python chunk below the first one. Using seed 42, draw 600 random angles `theta` around the circle and then 600 random radii `r` from 0 to 6. Compare the inner disk, `r` below 3, with the outer ring on their shares of points and of area. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -610,7 +585,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: surface-triangulations-and-the-mobius-strip-1
 #| echo: false
 learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that draws 600 random polar samples using seed 42, with theta uniform on [0, 2 * pi) and r uniform on [0, 6). Print a two-row DataFrame comparing the inner disk (r < 3) against the outer ring (3 <= r < 6) on point count, percentage of sampled points (rounded to 1 decimal), and percentage of geometric disk area (25.0 vs 75.0). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new Python chunk below the first one. Using seed 42, draw 600 random angles theta around the circle and then 600 random radii r from 0 to 6. Compare the inner disk, r below 3, with the outer ring on their shares of points and of area. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -635,11 +610,11 @@ pd.DataFrame({
 
 ###
 
-Drawing `r` uniformly on `[0, 6)` crowds `50.3%` of the `600` points (`302` points) into the inner half-radius $r < 3$, even though $\pi \cdot 3^2 / (\pi \cdot 6^2)$ is only `25.0%` of the disk's area! That leaves the outer ring three times sparser per unit area.
+Half of the points, 50.3%, land in the inner disk, which covers only 25% of the area. Drawing the radius uniformly crowds points toward the center.
 
 ### Exercise 2
 
-Replace the code in this second chunk to convert those `600` random draws (seed `42`) to flat coordinate arrays `x = r * sin(theta)`, `y = r * cos(theta)`, and `z = sin(r)`, and display side-by-side (`1` by `2`) three-dimensional subplots comparing a scattered point cloud on the left against a triangulated `"viridis"` surface on the right at `45` degrees elevation and `35` degrees azimuth. Render.
+Replace the code so that it turns those points into `x` = `r` sin(`theta`), `y` = `r` cos(`theta`), and `z` = sin(`r`). Plot them side by side, as a point cloud and as a triangulated surface, both from 45 degrees elevation and 35 degrees azimuth. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -647,7 +622,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: surface-triangulations-and-the-mobius-strip-2
 #| echo: false
 learnr2::question(
-  "Replace the code in this second chunk to convert those 600 random draws (seed 42) to flat coordinate arrays x = r * sin(theta), y = r * cos(theta), and z = sin(r), and display side-by-side (1 by 2) three-dimensional subplots comparing a scattered point cloud on the left against a triangulated \"viridis\" surface on the right at 45 degrees elevation and 35 degrees azimuth. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code so that it turns those points into x = r sin(theta), y = r cos(theta), and z = sin(r). Plot them side by side, as a point cloud and as a triangulated surface, both from 45 degrees elevation and 35 degrees azimuth. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -683,11 +658,11 @@ plt.show()
 
 ###
 
-Connecting adjacent `(x, y)` points into planar triangles turns a hard-to-read point cloud into a recognizable wave surface, while the sparser outer ring produces noticeably larger, rougher boundary facets around $r = 6$.
+Joining neighboring points into triangles turns the cloud into a surface you can read. The sparse outer ring gives larger, rougher triangles near the rim.
 
 ### Exercise 3
 
-Now parameterize a Möbius strip using loop angle `theta` (`0` to `2 * pi`), strip width coordinate `w` (`-0.25` to `0.25`), half-twist angle `phi = 0.5 * theta`, planar radius $r = 1 + w \cos(\phi)$, and three-dimensional coordinates `x = r * cos(theta)`, `y = r * sin(theta)`, and `z = w * sin(phi)`. Replace the code in the working chunk to print a four-row DataFrame comparing the two strip edges (`w = -0.25` and `w = 0.25`) at `theta = 0` versus after one full revolution at `theta = 2 * pi`, rounding `phi_rad`, `x`, `y`, and `z` to `2` decimals. Render.
+Replace the code so that it defines a Möbius strip by its loop angle `theta`, from 0 to 2 pi, and its width `w`, from -0.25 to 0.25. With `phi` = `theta` / 2 and `r` = 1 + `w` cos(`phi`), set `x` = `r` cos(`theta`), `y` = `r` sin(`theta`), and `z` = `w` sin(`phi`). Show both edges at the start and after one full loop. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -695,7 +670,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: surface-triangulations-and-the-mobius-strip-3
 #| echo: false
 learnr2::question(
-  "Now parameterize a Möbius strip using loop angle theta (0 to 2 * pi), strip width coordinate w (-0.25 to 0.25), half-twist angle phi = 0.5 * theta, planar radius r = 1 + w * cos(phi), and three-dimensional coordinates x = r * cos(theta), y = r * sin(theta), and z = w * sin(phi). Replace the code in the working chunk to print a four-row DataFrame comparing the two strip edges (w = -0.25 and w = 0.25) at theta = 0 versus after one full revolution at theta = 2 * pi, rounding phi_rad, x, y, and z to 2 decimals. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it defines a Möbius strip by its loop angle theta, from 0 to 2 pi, and its width w, from -0.25 to 0.25. With phi = theta / 2 and r = 1 + w cos(phi), set x = r cos(theta), y = r sin(theta), and z = w sin(phi). Show both edges at the start and after one full loop. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -724,11 +699,11 @@ pd.DataFrame(rows_m)
 
 ###
 
-A Möbius strip is similar to a strip of paper glued into a loop with a half-twist, resulting in an object with only a single side! At `theta = 0`, `w = -0.25` sits at `x = 0.75` and `w = 0.25` sits at `x = 1.25`, whereas after one `2 * pi` loop (`phi = 3.14` radians) the two margins swap places (`x = 1.25` and `x = 0.75`).
+A Möbius strip is similar to a strip of paper glued into a loop with a half-twist, resulting in an object with only a single side! After one loop, the two edges swap places, so the edge that started at an `x` of 0.75 ends at 1.25.
 
 ### Exercise 4
 
-Build the full `30` by `8` parameter grid (`30` `theta` values from `0` to `2 * pi` and `8` `w` values from `-0.25` to `0.25`), compute the flattened `240`-element coordinate arrays `x`, `y`, `z`, and `planar_r`, and print the vertex count alongside a four-row DataFrame showing each array's minimum and maximum rounded to `3` decimal places. Render.
+Replace the code so that it builds the strip on a grid of 30 values of `theta` and 8 values of `w`, flattened into 240 points. Show the minimum and maximum of `x`, `y`, `z`, and the radius `r`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -736,7 +711,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: surface-triangulations-and-the-mobius-strip-4
 #| echo: false
 learnr2::question(
-  "Build the full 30 by 8 parameter grid (30 theta values from 0 to 2 * pi and 8 w values from -0.25 to 0.25), compute the flattened 240-element coordinate arrays x, y, z, and planar_r, and print the vertex count alongside a four-row DataFrame showing each array's minimum and maximum rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it builds the strip on a grid of 30 values of theta and 8 values of w, flattened into 240 points. Show the minimum and maximum of x, y, z, and the radius r. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -767,11 +742,11 @@ pd.DataFrame({
 
 ###
 
-Notice the left-right asymmetry in `x` (`-1.008` to `1.250`): at `theta = 0` on the right (`x > 0`), the strip lies flat horizontally out to `x = 1.250`, whereas halfway around near `theta = pi` on the left (`x = -1.000`), `phi` reaches `pi / 2` so the strip stands vertically across `z` from `-0.250` to `0.250`!
+Notice that `x` runs from -1.008 to 1.250, so the strip reaches farther on the right. At a `theta` of 0 the strip lies flat, and halfway around it stands on edge, spanning the full range of `z`.
 
 ### Exercise 5
 
-Test what happens if you triangulate those `240` vertices directly in `(x, y)` coordinates instead of triangulating inside the flat `(w, theta)` parameter rectangle. Replace the code in the working chunk to construct both `Triangulation` objects and print a two-row DataFrame comparing triangle count, mean longest 3D triangle edge, overall longest 3D edge (rounded to `3` decimals), and the count of triangles with a 3D chord exceeding `0.5` units. Render.
+Replace the code so that it triangulates the 240 points twice, once in `(x, y)` and once in the flat `(w, theta)` parameter rectangle. Compare the two by number of triangles, edge lengths in three dimensions, and number of edges longer than 0.5. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -779,7 +754,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: surface-triangulations-and-the-mobius-strip-5
 #| echo: false
 learnr2::question(
-  "Test what happens if you triangulate those 240 vertices directly in (x, y) coordinates instead of triangulating inside the flat (w, theta) parameter rectangle. Replace the code in the working chunk to construct both Triangulation objects and print a two-row DataFrame comparing triangle count, mean longest 3D triangle edge, overall longest 3D edge (rounded to 3 decimals), and the count of triangles with a 3D chord exceeding 0.5 units. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it triangulates the 240 points twice, once in (x, y) and once in the flat (w, theta) parameter rectangle. Compare the two by number of triangles, edge lengths in three dimensions, and number of edges longer than 0.5. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -823,17 +798,17 @@ pd.DataFrame(comp_rows)
 
 ###
 
-Triangulating inside `(w, theta)` produces `406` compact triangles whose longest 3D edge is `0.273` units (`0` long chords). Triangulating in `(x, y)` creates `433` triangles, including `27` false chords up to `1.698` units that bridge straight across the central hole and scramble the vertical fold near `x = -1`!
+Triangulating in `(x, y)` makes 27 long triangles, up to 1.698 units, that cut across the strip's central hole. Triangulating in `(w, theta)` joins only neighbors on the strip, so its longest edge is 0.273.
 
 ### Exercise 6
 
-In your own words, explain why triangulating the Möbius strip in `(w, theta)` parameter space works better than triangulating directly in `(x, y)` coordinates.
+In your own words, what goes wrong when you triangulate the Möbius strip in `(x, y)`?
 
 ```{r}
 #| label: surface-triangulations-and-the-mobius-strip-6
 #| echo: false
 learnr2::question(
-  "In your own words, explain why triangulating the Möbius strip in (w, theta) parameter space works better than triangulating directly in (x, y) coordinates.",
+  "In your own words, what goes wrong when you triangulate the Möbius strip in (x, y)?",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -844,15 +819,15 @@ learnr2::question(
 
 ###
 
-Triangulating directly in `(x, y)` ignores vertical height `z` and stretches `27` long triangles across the strip's central hole and vertical twist, with edges up to `1.698` units long. Triangulating in `(w, theta)` connects true neighbors on the flat parameter sheet before mapping the `406` local triangles into three-dimensional space.
+Triangulating in (x, y) makes long triangles that cut across the strip's central hole. Triangulating in (w, theta) does not, because it joins only points that are neighbors on the strip.
 
 ###
 
-Any parametric surface that folds over itself or wraps around a cavity—such as a torus, tube, or seashell—needs its mesh connectivity defined in intrinsic parameter coordinates rather than projected `(x, y)` coordinates.
+Any surface that wraps around a hole or folds over itself, such as a torus or a tube, should be triangulated in its own parameters, not in `(x, y)`.
 
 ### Exercise 7
 
-See that triangulation difference directly in space. Replace the code in the working chunk to render side-by-side (`1` by `2`) three-dimensional Möbius plots on the `30` by `8` vertices: pass the `(x, y)` triangles on the left and the `(w, theta)` parameter triangles on the right. Render.
+Replace the code so that it draws the strip twice, side by side, with the `(x, y)` triangles on the left and the `(w, theta)` triangles on the right. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -860,7 +835,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: surface-triangulations-and-the-mobius-strip-7
 #| echo: false
 learnr2::question(
-  "See that triangulation difference directly in space. Replace the code in the working chunk to render side-by-side (1 by 2) three-dimensional Möbius plots on the 30 by 8 vertices: pass the (x, y) triangles on the left and the (w, theta) parameter triangles on the right. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code so that it draws the strip twice, side by side, with the (x, y) triangles on the left and the (w, theta) triangles on the right. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -903,11 +878,11 @@ plt.show()
 
 ###
 
-Planar Delaunay triangulation always triangulates the convex hull of `(x, y)`, papering right over the donut hole in the middle, whereas parameter-space triangulation preserves the open loop and vertical half-twist cleanly.
+Triangulating in `(x, y)` fills the whole outline of the points, so it covers over the hole in the middle. The parameter triangles keep the loop open and show the half-twist.
 
 ### Exercise 8
 
-Verify numerically that the Möbius strip has only one continuous boundary edge. Replace the code in the working chunk to measure the 3D polyline arc length and start-to-end distance gap (both rounded to `3` decimals) for three curves: the centerline (`w = 0`, `theta` from `0` to `2 * pi` with `200` steps), the `w = 0.25` margin over one revolution (`0` to `2 * pi`, `200` steps), and the `w = 0.25` margin traced over **two** revolutions (`0` to `4 * pi`, `400` steps). Render.
+Check that the strip has only one edge. Replace the code so that it measures the length of three curves, and the gap between each one's start and end: the centerline over one loop, the edge at `w` = 0.25 over one loop, and that edge over two loops. Use 200 steps per loop. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -915,7 +890,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: surface-triangulations-and-the-mobius-strip-8
 #| echo: false
 learnr2::question(
-  "Verify numerically that the Möbius strip has only one continuous boundary edge. Replace the code in the working chunk to measure the 3D polyline arc length and start-to-end distance gap (both rounded to 3 decimals) for three curves: the centerline (w = 0, theta from 0 to 2 * pi with 200 steps), the w = 0.25 margin over one revolution (0 to 2 * pi, 200 steps), and the w = 0.25 margin traced over two revolutions (0 to 4 * pi, 400 steps). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Check that the strip has only one edge. Replace the code so that it measures the length of three curves, and the gap between each one's start and end: the centerline over one loop, the edge at w = 0.25 over one loop, and that edge over two loops. Use 200 steps per loop. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -952,11 +927,11 @@ pd.DataFrame({
 
 ###
 
-After one `2 * pi` turn, the centerline closes (`gap = 0.000`, circumference `6.283`), whereas the `w = 0.25` edge ends `0.500` units away—the exact full width of the strip—on the opposite margin! Continuing to `4 * pi` closes the loop completely (`gap = 0.000`) with a single continuous perimeter of `12.667` units.
+After one loop, the edge ends 0.5 units from where it started, the full width of the strip. After two loops it closes, so the strip's single edge is 12.667 units long.
 
 ### Exercise 9
 
-Check how parameter grid resolution affects smoothness and total 3D facet area before drawing the final figure. Replace the code in the working chunk to compare `(15, 5)`, `(30, 8)`, and `(65, 15)` `(theta, w)` grids in a three-row DataFrame showing vertex count, triangle count, and total 3D triangle area (computed from half the cross-product norm of each triangle's edge vectors, rounded to `3` decimals). Render.
+Replace the code so that it compares parameter grids of 15 by 5, 30 by 8, and 65 by 15 values of `theta` and `w`. Show each grid's number of points, number of triangles, and total triangle area. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -964,7 +939,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: surface-triangulations-and-the-mobius-strip-9
 #| echo: false
 learnr2::question(
-  "Check how parameter grid resolution affects smoothness and total 3D facet area before drawing the final figure. Replace the code in the working chunk to compare (15, 5), (30, 8), and (65, 15) (theta, w) grids in a three-row DataFrame showing vertex count, triangle count, and total 3D triangle area (computed from half the cross-product norm of each triangle's edge vectors, rounded to 3 decimals). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it compares parameter grids of 15 by 5, 30 by 8, and 65 by 15 values of theta and w. Show each grid's number of points, number of triangles, and total triangle area. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -1001,11 +976,11 @@ pd.DataFrame(area_rows)
 
 ###
 
-Refining the parameter mesh from `15x5` (`112` triangles) to `65x15` (`1,792` triangles) raises the faceted area from `3.086` to `3.147` square units, slightly exceeding an untwisted cylinder of width `0.5` and circumference `2 * pi` (`3.142`) because the half-twist stretches the outer filaments.
+The finest grid, with 1,792 triangles, gives an area of 3.147, a little more than the 3.142 of a plain band of the same width. The half-twist stretches the outer parts of the strip.
 
 ### Exercise 10
 
-Replace the code in the working chunk to draw a rough three-dimensional Möbius strip on the smooth `65` by `15` `(theta, w)` parameter triangulation with `"Greys"` shading and symmetric `z` limits from `-0.6` to `0.6` so the vertical twist is not exaggerated. Render.
+Replace the code so that it draws a rough plot of the strip on the 65 by 15 grid, in gray, with the `z` axis running from -0.6 to 0.6. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -1013,7 +988,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: surface-triangulations-and-the-mobius-strip-10
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough three-dimensional Möbius strip on the smooth 65 by 15 (theta, w) parameter triangulation with \"Greys\" shading and symmetric z limits from -0.6 to 0.6 so the vertical twist is not exaggerated. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code so that it draws a rough plot of the strip on the 65 by 15 grid, in gray, with the z axis running from -0.6 to 0.6. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1048,11 +1023,11 @@ plt.show()
 
 ###
 
-Without explicit `z` limits, auto-scaling stretches `[-0.25, 0.25]` to fill the entire vertical box and distorts the ribbon into a tall collar. Widening `z` to `[-0.60, 0.60]` restores realistic geometry.
+Left to itself, **Matplotlib** stretches the `z` range of -0.25 to 0.25 to fill the box, which makes the strip look like a tall collar. A wider `z` axis keeps the proportions realistic.
 
 ### Exercise 11
 
-Polish that Möbius strip plot in the working chunk into a finished graphic: shade the `1,792` parameter-space triangles with `"viridis"` and a labeled colorbar (`Vertical Height z (units)`), overlay the single continuous `0` to `4 * pi` crimson boundary curve (`w = 0.25`, length `12.67` units) with a clean legend, set the camera to `28` degrees elevation and `-55` degrees azimuth, label all three axes with units, and add a Title-Case title, a takeaway subtitle highlighting how the half-twist merges opposite margins into one `12.67`-unit edge, and a bottom `Source:` caption. Render.
+Finish the plot. Shade the strip by height with a color bar, draw its edge over two loops in red with a legend, and view it from 28 degrees elevation and -55 degrees azimuth. Add axis labels, a title, a subtitle about its single 12.67-unit edge, and a source caption. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -1060,7 +1035,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: surface-triangulations-and-the-mobius-strip-11
 #| echo: false
 learnr2::question(
-  "Polish that Möbius strip plot in the working chunk into a finished graphic: shade the 1,792 parameter-space triangles with \"viridis\" and a labeled colorbar (Vertical Height z (units)), overlay the single continuous 0 to 4 * pi crimson boundary curve (w = 0.25, length 12.67 units) with a clean legend, set the camera to 28 degrees elevation and -55 degrees azimuth, label all three axes with units, and add a Title-Case title, a takeaway subtitle highlighting how the half-twist merges opposite margins into one 12.67-unit edge, and a bottom Source: caption. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the plot. Shade the strip by height with a color bar, draw its edge over two loops in red with a legend, and view it from 28 degrees elevation and -55 degrees azimuth. Add axis labels, a title, a subtitle about its single 12.67-unit edge, and a source caption. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1110,17 +1085,17 @@ plt.show()
 
 ###
 
-Tracing the single crimson `4 * pi` edge over the `"viridis"` height field makes the non-orientable topology unmistakable: following one rim around the loop carries your eye onto the opposite rim before returning to the start.
+Following the red edge once around the loop carries it onto the opposite side of the strip. A second loop brings it back to the start.
 
 ### Exercise 12
 
-Look at your finished Möbius strip graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
 #| label: surface-triangulations-and-the-mobius-strip-12
 #| echo: false
 learnr2::question(
-  "Look at your finished Möbius strip graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -1131,17 +1106,17 @@ learnr2::question(
 
 ###
 
-This three-dimensional triangulated plot displays a Möbius strip built from `1,792` parameter-space triangles shaded by vertical height `z` from `-0.25` to `0.25` units. A crimson curve traces the strip's single continuous boundary edge over two full revolutions (`12.67` units), showing how the half-twist joins opposite margins into one loop.
+The plot shows a Möbius strip made of 1,792 triangles, shaded by height from -0.25 to 0.25. A red curve traces its single edge, 12.67 units long, which runs twice around the loop.
 
 ###
 
-Dedicated GPU renderers such as **[PyVista](https://docs.pyvista.org/)** and **[Plotly](https://plotly.com/python/3d-charts/)** use the exact same vertex-and-triangle array structure when scaling interactive three-dimensional meshes to millions of faces.
+Other tools, such as **[PyVista](https://docs.pyvista.org/)** and **[Plotly](https://plotly.com/python/3d-charts/)**, store meshes the same way, as arrays of points and triangles, and let readers rotate them.
 
 ## Summary
 
-This tutorial covered [Three-Dimensional Plotting in Matplotlib](https://jakevdp.github.io/PythonDataScienceHandbook/04.12-three-dimensional-plotting.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **Matplotlib** renders three-dimensional helices, scattered point clouds, contour reliefs, wireframes, shaded surfaces, and triangulated Möbius meshes with **NumPy** and **pandas**.
+This tutorial covered [Three-Dimensional Plotting in Matplotlib](https://jakevdp.github.io/PythonDataScienceHandbook/04.12-three-dimensional-plotting.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You used **Matplotlib** to draw lines, points, surfaces, and triangulated meshes in three dimensions.
 
-For further reading, consult the [Matplotlib 3D Plotting Guide](https://matplotlib.org/stable/users/explain/toolkits/mplot3d.html) for projection settings, camera controls, and surface options, and the [Matplotlib Triangulation API Reference](https://matplotlib.org/stable/api/tri_api.html) for unstructured Delaunay meshes and refinement tools.
+For more, see the [Matplotlib 3D Plotting Guide](https://matplotlib.org/stable/users/explain/toolkits/mplot3d.html) and the [Matplotlib Triangulation API Reference](https://matplotlib.org/stable/api/tri_api.html).
 
 Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
 
@@ -1169,7 +1144,7 @@ https://github.com/your-username/three-dimensional-plots/blob/main/work.qmd
 
 ###
 
-Linking directly to `work.qmd` on GitHub preserves the reproducible parametric equations and triangulation code behind both three-dimensional figures.
+Every figure in this tutorial comes from formulas or seeded random draws, so rerunning `work.qmd` gives the same plots.
 
 ### Exercise 2
 
@@ -1199,7 +1174,7 @@ https://your-username.github.io/three-dimensional-plots/work.html
 
 ###
 
-Publishing `work.qmd` shares your cutaway polar wave and triangulated Möbius strip graphics as a standalone web page anyone can open in a browser.
+The published page shows each three-dimensional plot as a still image, from the camera angle you chose.
 
 ## Your Answers
 

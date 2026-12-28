@@ -39,7 +39,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [Vectorized String Operations](https://jakevdp.github.io/PythonDataScienceHandbook/03.10-working-with-strings.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[pandas](https://pandas.pydata.org/docs/)** vectorizes text cleaning, token splitting, and regular-expression matching across missing-value-prone columns alongside **[NumPy](https://numpy.org/doc/stable/)** and Python's standard `re` module, and how **[Matplotlib](https://matplotlib.org/stable/)** visualizes text-length distributions and ingredient pairings in scraped web recipes. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+This tutorial covers [Vectorized String Operations](https://jakevdp.github.io/PythonDataScienceHandbook/03.10-working-with-strings.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will use **[pandas](https://pandas.pydata.org/docs/)**, **[NumPy](https://numpy.org/doc/stable/)**, Python's `re` module, and **[Matplotlib](https://matplotlib.org/stable/)** to clean, search, and plot the text of messy web recipes. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -77,7 +77,7 @@ work_files
 
 ###
 
-One strength of Python is its relative ease in handling and manipulating string data. Keeping `work_files` out of Git prevents generated HTML assets from cluttering your commit history while you refine `work.qmd`.
+One strength of Python is its relative ease in handling and manipulating string data.
 
 ### Exercise 2
 
@@ -106,7 +106,7 @@ import matplotlib.pyplot as plt
 
 ###
 
-Pandas builds on this and provides a comprehensive set of *vectorized string operations* that are an important part of the type of munging required when working with (read: cleaning up) real-world data. Importing Python's standard `re` library alongside **NumPy**, **pandas**, and **Matplotlib** lets later chunks pass case-sensitivity flags to regular-expression searches.
+Pandas builds on this and provides a comprehensive set of *vectorized string operations* that are an important part of the type of munging required when working with (read: cleaning up) real-world data.
 
 ### Exercise 3
 
@@ -133,11 +133,11 @@ data  work.html  work.qmd  work_files
 
 ###
 
-Storing downloaded files inside `data/` keeps raw inputs separate from `work.qmd` and ensures relative paths work identically across environments.
+Each recipe in the OpenRecipes database was scraped from a cooking website, such as allrecipes or epicurious.
 
 ## Exploring recipe text with string methods
 
-These vectorized string operations become most useful in the process of cleaning up messy, real-world data. This section works with `data/recipes_sample.json.gz`, a reproducible `3,000`-recipe random sample of the chapter's `173,278`-line OpenRecipes JSON-lines dump chosen so it downloads and renders quickly while preserving the messy text, missing fields, and scraping glitches of the full archive.
+These vectorized string operations become most useful in the process of cleaning up messy, real-world data. This section uses `recipes_sample.json.gz`, a random sample of 3,000 recipes from the chapter's 173,278-line OpenRecipes file.
 
 ### Exercise 1
 
@@ -168,7 +168,7 @@ Each line inside `recipes_sample.json.gz` is an independent JSON record compress
 
 ### Exercise 2
 
-Add a new Python code chunk to `work.qmd` that reads `data/recipes_sample.json.gz` with `pd.read_json("data/recipes_sample.json.gz", lines=True)`, prints its shape, prints a table of the columns that have missing values along with their missing row counts, and displays the first `3` rows of `name`, `source`, `recipeYield`, and `description`. Render.
+Add a chunk that reads `data/recipes_sample.json.gz` into a DataFrame called `recipes`. Show its size and the number of missing values in each column that has any. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -176,7 +176,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: exploring-recipe-text-with-string-methods-2
 #| echo: false
 learnr2::question(
-  "Add a new Python code chunk to work.qmd that reads data/recipes_sample.json.gz with pd.read_json(\"data/recipes_sample.json.gz\", lines=True), prints its shape, prints a table of the columns that have missing values along with their missing row counts, and displays the first 3 rows of name, source, recipeYield, and description. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a chunk that reads data/recipes_sample.json.gz into a DataFrame called recipes. Show its size and the number of missing values in each column that has any. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -196,11 +196,11 @@ recipes[["name", "source", "recipeYield", "description"]].head(3)
 
 ###
 
-There is a lot of information there, but much of it is in a very messy form, as is typical of data scraped from the web. Across the `3,000` recipes and `16` columns, core fields like `name`, `ingredients`, and `source` have zero nulls, whereas `description` is missing in `257` rows and `cookTime` is missing in `937` rows.
+There is a lot of information there, but much of it is in a very messy form, as is typical of data scraped from the web. The `description` column is missing in 257 rows and `cookTime` in 937.
 
 ### Exercise 3
 
-See what happens when plain Python loops hit those `257` missing descriptions. Replace the code in the working chunk to catch the `AttributeError` raised when a Python list comprehension tries to lowercase every item in `recipes["description"]`, then lowercase `recipes["description"]` with **pandas**'s vectorized string tools and print a one-row DataFrame comparing the caught error message with the valid and missing counts of the lowercased Series. Render.
+Lowercase every `description` twice: once with a plain Python loop, and once with the string methods of **pandas**. Show what happens each way. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -208,7 +208,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: exploring-recipe-text-with-string-methods-3
 #| echo: false
 learnr2::question(
-  "See what happens when plain Python loops hit those 257 missing descriptions. Replace the code in the working chunk to catch the AttributeError raised when a Python list comprehension tries to lowercase every item in recipes[\"description\"], then lowercase recipes[\"description\"] with pandas's vectorized string tools and print a one-row DataFrame comparing the caught error message with the valid and missing counts of the lowercased Series. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Lowercase every description twice: once with a plain Python loop, and once with the string methods of pandas. Show what happens each way. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -236,17 +236,17 @@ pd.DataFrame({
 
 ###
 
-Pandas includes features to address both this need for vectorized string operations and the need for correctly handling missing data via the `str` attribute of Pandas `Series` and `Index` objects containing strings. Because row `1`'s missing `description` is stored as a `float` `NaN`, a naive list comprehension crashes immediately, whereas `.str.lower()` converts all `2,743` text entries and leaves all `257` missing slots untouched.
+A plain loop crashes at the first missing description, because a missing value is not a string. The **pandas** string methods lowercased all 2,743 text entries and left the 257 missing ones missing.
 
 ### Exercise 4
 
-In your own words, explain why a Python list comprehension crashes on a string column with missing values while **pandas** string operations succeed.
+In your own words, how do **pandas** string methods treat missing values?
 
 ```{r}
 #| label: exploring-recipe-text-with-string-methods-4
 #| echo: false
 learnr2::question(
-  "In your own words, explain why a Python list comprehension crashes on a string column with missing values while pandas string operations succeed.",
+  "In your own words, how do pandas string methods treat missing values?",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -257,7 +257,7 @@ learnr2::question(
 
 ###
 
-Missing entries in an object-dtype string column are stored as `None` or floating-point `NaN` values, which do not have Python string methods like `lower()`. A plain list comprehension raises an `AttributeError` when it reaches a missing entry unless you add explicit null checks, whereas **pandas** `Series.str` operations automatically skip missing values and preserve `NaN`.
+They skip a missing value and leave it missing. A plain Python loop crashes instead when it reaches one.
 
 ###
 
@@ -265,7 +265,7 @@ Nearly all of Python's built-in string methods are mirrored by a Pandas vectoriz
 
 ### Exercise 5
 
-Audit the character length of `recipes["ingredients"]` before trusting it. Replace the code in the working chunk to build a two-row comparison DataFrame of minimum, median, mean, maximum, and zero-length row counts for raw `ingredients` strings versus whitespace-trimmed `ingredients` strings, and also print the longest recipe's name, source, and character count alongside three recipes whose trimmed length is `0`. Render.
+Compare the lengths of the `ingredients` strings before and after trimming whitespace. Show a few recipes whose trimmed ingredients are empty. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -273,7 +273,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: exploring-recipe-text-with-string-methods-5
 #| echo: false
 learnr2::question(
-  "Audit the character length of recipes[\"ingredients\"] before trusting it. Replace the code in the working chunk to build a two-row comparison DataFrame of minimum, median, mean, maximum, and zero-length row counts for raw ingredients strings versus whitespace-trimmed ingredients strings, and also print the longest recipe's name, source, and character count alongside three recipes whose trimmed length is 0. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Compare the lengths of the ingredients strings before and after trimming whitespace. Show a few recipes whose trimmed ingredients are empty. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -304,11 +304,11 @@ pd.DataFrame({
 
 ###
 
-Raw character counts report `0` empty rows (`min = 1` up to `1,448` characters for `Lamb Bulgogi with Asian Pear Dipping Sauce`), hiding `73` scraped `epicurious` entries whose `ingredients` field consists solely of newline characters like `"\n\n"`! Trimming whitespace before measuring text length catches blank records disguised as formatting characters.
+Before trimming, no `ingredients` string is empty. After trimming, 73 recipes from epicurious turn out to hold nothing but newline characters.
 
 ### Exercise 6
 
-Filter to the `2,927` non-empty trimmed recipes in the working chunk, split each trimmed `ingredients` block on newline characters (`"\n"`), print summary statistics (`count`, `mean`, `median`, `max`) of line counts per recipe, and display a `4`-row DataFrame with each recipe's name, line count, first ingredient line, and last ingredient line. Render.
+Split each non-empty `ingredients` block into its lines. Summarize the number of lines per recipe, and show the first and last line of a few recipes. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -316,7 +316,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: exploring-recipe-text-with-string-methods-6
 #| echo: false
 learnr2::question(
-  "Filter to the 2,927 non-empty trimmed recipes in the working chunk, split each trimmed ingredients block on newline characters (\"\\n\"), print summary statistics (count, mean, median, max) of line counts per recipe, and display a 4-row DataFrame with each recipe's name, line count, first ingredient line, and last ingredient line. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Split each non-empty ingredients block into its lines. Summarize the number of lines per recipe, and show the first and last line of a few recipes. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -347,11 +347,11 @@ pd.DataFrame({
 
 ###
 
-These indexing methods also let you access elements of arrays returned by `split`. Across the `2,927` non-empty recipes, ingredient lists contain a median of `9.0` newline-separated entries (mean `9.7`, maximum `35`), and `.str[0]` and `.str[-1]` pull out the first and last lines from every list at once.
+These indexing methods also let you access elements of arrays returned by `split`. The 2,927 non-empty recipes have a median of 9 ingredient lines and a maximum of 35.
 
 ### Exercise 7
 
-Use regular-expression searches in the working chunk to count how many sampled recipes match `[Bb]reakfast` in `description`, `[Bb]reakfast` in `name`, correctly spelled `[Cc]innamon` in `ingredients`, and the single-`n` typo `[Cc]inamon` in `ingredients`, displaying a `4`-row summary DataFrame and printing the name and source of any recipe with the typo. Render.
+Count the recipes that mention breakfast in `description` and in `name`, in either capitalization. Then count the recipes whose `ingredients` spell cinnamon correctly or with a single n, and show the recipes with the typo. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -359,7 +359,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: exploring-recipe-text-with-string-methods-7
 #| echo: false
 learnr2::question(
-  "Use regular-expression searches in the working chunk to count how many sampled recipes match [Bb]reakfast in description, [Bb]reakfast in name, correctly spelled [Cc]innamon in ingredients, and the single-n typo [Cc]inamon in ingredients, displaying a 4-row summary DataFrame and printing the name and source of any recipe with the typo. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Count the recipes that mention breakfast in description and in name, in either capitalization. Then count the recipes whose ingredients spell cinnamon correctly or with a single n, and show the recipes with the typo. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -392,11 +392,11 @@ pd.DataFrame({
 
 ###
 
-The ability to concisely apply regular expressions across `Series` or `DataFrame` entries opens up many possibilities for analysis and cleaning of data. Character classes like `[Bb]` match `57` breakfast descriptions and `17` breakfast titles regardless of capitalization, while checking `[Cc]inamon` catches `Binkie's Banana Bread` (`bbcgoodfood`), which a literal search for `cinnamon` misses.
+The ability to concisely apply regular expressions across `Series` or `DataFrame` entries opens up many possibilities for analysis and cleaning of data. A search for the misspelling "cinamon" finds Binkie's Banana Bread, which a search for "cinnamon" misses.
 
 ### Exercise 8
 
-Extract structured numbers from messy text columns using regular-expression capture groups. Replace the code in the working chunk to pull the first integer out of `recipeYield` (such as `"6-8 servings"` or `"Makes 5 jars"`) and pull optional hours and minutes out of ISO-8601 `cookTime` strings (such as `"PT45M"` or `"PT4H"`), printing match counts alongside a `6`-row preview of raw and extracted values. Render.
+Pull the first number out of each `recipeYield`, and the hours and minutes out of each `cookTime` code, such as PT45M. Show how many values you parsed. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -404,7 +404,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: exploring-recipe-text-with-string-methods-8
 #| echo: false
 learnr2::question(
-  "Extract structured numbers from messy text columns using regular-expression capture groups. Replace the code in the working chunk to pull the first integer out of recipeYield (such as \"6-8 servings\" or \"Makes 5 jars\") and pull optional hours and minutes out of ISO-8601 cookTime strings (such as \"PT45M\" or \"PT4H\"), printing match counts alongside a 6-row preview of raw and extracted values. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Pull the first number out of each recipeYield, and the hours and minutes out of each cookTime code, such as PT45M. Show how many values you parsed. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -433,11 +433,11 @@ pd.DataFrame({
 
 ###
 
-Parenthesized capture groups pull `2,855` numeric yields out of `2,863` non-null `recipeYield` strings and split `1,880` of `2,063` non-null `cookTime` codes into separate hour and minute columns without writing a custom parser loop.
+A capture group, the part of a regular expression inside parentheses, returns the text it matched as a new column. Our pattern parsed 1,880 of the 2,063 recorded cook times.
 
 ### Exercise 9
 
-Replace the code in the working chunk to draw a rough histogram of trimmed `ingredients` character lengths across the `2,927` non-empty recipes. Render.
+Plot a histogram of the trimmed `ingredients` lengths of the 2,927 non-empty recipes. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -445,7 +445,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: exploring-recipe-text-with-string-methods-9
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough histogram of trimmed ingredients character lengths across the 2,927 non-empty recipes. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Plot a histogram of the trimmed ingredients lengths of the 2,927 non-empty recipes. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -472,11 +472,11 @@ plt.show()
 
 ###
 
-Most recipes cluster between `100` and `350` characters, while multi-part marinades, pastry fillings, and dipping sauces create a long right tail stretching past `1,400` characters.
+Most recipes fall between 100 and 350 characters, and a long right tail stretches past 1,400.
 
 ### Exercise 10
 
-Polish the histogram in that working chunk into a finished graphic: use `50`-character bins from `0` to `1,500`, overlay vertical reference lines at the `25`th percentile (`155`), median (`224`), and `75`th percentile (`313`), add a Title-Case title, a concise subtitle stating the interquartile range, median, and `n = 2,927`, human-readable axis labels with units, a bottom `Source:` caption noting the `3,000`-recipe OpenRecipes sample and `73` excluded whitespace-only rows, subtle horizontal grid lines, and hidden top and right spines. Render.
+Make the histogram presentable. Mark the median and the quartiles, and add a title, a subtitle that states the takeaway, axis labels, a caption, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -484,7 +484,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: exploring-recipe-text-with-string-methods-10
 #| echo: false
 learnr2::question(
-  "Polish the histogram in that working chunk into a finished graphic: use 50-character bins from 0 to 1,500, overlay vertical reference lines at the 25th percentile (155), median (224), and 75th percentile (313), add a Title-Case title, a concise subtitle stating the interquartile range, median, and n = 2,927, human-readable axis labels with units, a bottom Source: caption noting the 3,000-recipe OpenRecipes sample and 73 excluded whitespace-only rows, subtle horizontal grid lines, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Make the histogram presentable. Mark the median and the quartiles, and add a title, a subtitle that states the takeaway, axis labels, a caption, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -522,17 +522,17 @@ plt.show()
 
 ###
 
-Removing the `73` newline-only `epicurious` records lifts the `25`th percentile from `149` to `155` characters and the median from `221` to `224` characters while giving readers an exact `n = 2,927` denominator.
+Dropping the 73 blank records moved the median from 221 to 224 characters.
 
 ### Exercise 11
 
-Look at your finished ingredient-length histogram in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
 #| label: exploring-recipe-text-with-string-methods-11
 #| echo: false
 learnr2::question(
-  "Look at your finished ingredient-length histogram in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -543,11 +543,11 @@ learnr2::question(
 
 ###
 
-This histogram displays trimmed ingredient-list lengths in `50`-character bins across `2,927` non-empty web recipes. Half of the recipes fall between `155` and `313` characters around a median of `224` characters, while a right-skewed tail reaches `1,448` characters.
+The histogram shows the lengths of the ingredient lists of 2,927 recipes. Half fall between 155 and 313 characters, around a median of 224, with a long tail to the right.
 
 ###
 
-Summarizing right-skewed text lengths with the median (`224`) and interquartile bounds (`155` to `313`) avoids upward pull from compound recipes that exceed `1,000` characters.
+The median and the quartiles suit a skewed distribution like this one, because a few very long recipes barely move them.
 
 ### Exercise 12
 
@@ -581,15 +581,15 @@ e91b4c2 Add recipe text cleaning and length distribution
 
 ###
 
-Saving a clean commit after Topic 1 locks in your finished length-distribution chunk before you build an ingredient indicator matrix below it.
+The **pandas** string methods that search or extract text accept regular expressions, the same pattern language that Python's `re` module uses.
 
 ## Ingredient indicators and pairing frequencies
 
-Because unstructured web recipes mix fractions, units, brand names, and preparation notes on every line, searching for known ingredients across `recipes["ingredients"]` turns messy text into a clean boolean feature table. This section builds the chapter's case-insensitive indicator DataFrame, uncovers two subtle pitfalls in scraped text and substring searches, and plots individual ingredient prevalence alongside top two-ingredient pairings.
+Searching every recipe's `ingredients` for a list of common ingredients turns messy text into a table of `True` and `False` values. This section builds that table and plots which ingredients, and which pairs of them, appear most often.
 
 ### Exercise 1
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that builds a boolean indicator DataFrame `ind_df` across all `3,000` recipes for `10` common ingredients and spices — `salt`, `pepper`, `sugar`, `butter`, `onion`, `garlic`, `olive oil`, `parsley`, `cinnamon`, and `oregano` — using case-insensitive matching (`re.IGNORECASE`), and prints its shape and first `5` rows. Render.
+Start a new chunk that builds `ind_df`, a table with one `True` or `False` column for each of 10 ingredients: salt, pepper, sugar, butter, onion, garlic, olive oil, parsley, cinnamon, and oregano. Ignore capitalization. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -597,7 +597,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: ingredient-indicators-and-pairing-frequencies-1
 #| echo: false
 learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that builds a boolean indicator DataFrame ind_df across all 3,000 recipes for 10 common ingredients and spices — salt, pepper, sugar, butter, onion, garlic, olive oil, parsley, cinnamon, and oregano — using case-insensitive matching (re.IGNORECASE), and prints its shape and first 5 rows. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new chunk that builds ind_df, a table with one True or False column for each of 10 ingredients: salt, pepper, sugar, butter, onion, garlic, olive oil, parsley, cinnamon, and oregano. Ignore capitalization. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -623,11 +623,11 @@ ind_df.head(5)
 
 ###
 
-One dictionary comprehension converts `3,000` free-text ingredient strings into a `3,000` by `10` `True`/`False` matrix, matching `"Salt"`, `"SALT"`, and `"salt"` alike via `re.IGNORECASE`.
+`ind_df` has one row for each of the 3,000 recipes. Python treats `True` as 1 and `False` as 0, so the sum of a column counts the recipes that mention that ingredient, and its mean gives their share.
 
 ### Exercise 2
 
-Replace the code in that second working chunk to summarize all `10` columns of `ind_df` into a prevalence DataFrame sorted from highest to lowest, showing the recipe count and percentage of the `3,000` sampled recipes rounded to `1` decimal place. Render.
+Show, for each ingredient in `ind_df`, the number and percentage of recipes that mention it, from most to least common. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -635,7 +635,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: ingredient-indicators-and-pairing-frequencies-2
 #| echo: false
 learnr2::question(
-  "Replace the code in that second working chunk to summarize all 10 columns of ind_df into a prevalence DataFrame sorted from highest to lowest, showing the recipe count and percentage of the 3,000 sampled recipes rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Show, for each ingredient in ind_df, the number and percentage of recipes that mention it, from most to least common. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -668,44 +668,19 @@ ind_df = pd.DataFrame({
 
 ###
 
-`salt` leads at `1,058` recipes (`35.3%`), followed by `pepper` (`779`, `26.0%`), `sugar` (`744`, `24.8%`), and `butter` (`678`, `22.6%`), yet it is surprising that nearly two-thirds of web recipes appear to omit `salt` altogether!
+Salt leads, at 35.3% of recipes, followed by pepper at 26.0%. It is odd that nearly two-thirds of recipes seem to have no salt.
 
 ### Exercise 3
 
-Look at the ten-row ingredient prevalence table on your rendered page. Describe what this table shows.
+Show, for each of the four biggest sites (tastykitchen, allrecipes, bbcgoodfood, and epicurious), the percentage of recipes that mention salt, sugar, butter, garlic, and olive oil. Print a few tastykitchen ingredient lists too. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
 #| label: ingredient-indicators-and-pairing-frequencies-3
 #| echo: false
 learnr2::question(
-  "Look at the ten-row ingredient prevalence table on your rendered page. Describe what this table shows.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-This table ranks `10` common kitchen ingredients and spices by how often they appear across `3,000` sampled recipes. `salt` (`35.3%`), `pepper` (`26.0%`), `sugar` (`24.8%`), and `butter` (`22.6%`) appear most frequently, while herbs and spices like `parsley` (`6.3%`), `cinnamon` (`5.6%`), and `oregano` (`2.4%`) appear in smaller subsets of dishes.
-
-###
-
-Treating `True` as `1` and `False` as `0` means summing a boolean column counts matches and taking its mean computes the proportion directly.
-
-### Exercise 4
-
-Investigate why overall `salt` prevalence is only `35.3%`! Replace the code in the working chunk to compute the percentage of recipes mentioning `salt`, `sugar`, `butter`, `garlic`, and `olive oil` across the four largest recipe websites (`tastykitchen`, `allrecipes`, `bbcgoodfood`, and `epicurious`), and print the `ingredients` text of the first `3` `tastykitchen` recipes. Render.
-
-In the R Terminal, run `show_file("work.qmd")`. CP/CR.
-
-```{r}
-#| label: ingredient-indicators-and-pairing-frequencies-4
-#| echo: false
-learnr2::question(
-  "Investigate why overall salt prevalence is only 35.3%! Replace the code in the working chunk to compute the percentage of recipes mentioning salt, sugar, butter, garlic, and olive oil across the four largest recipe websites (tastykitchen, allrecipes, bbcgoodfood, and epicurious), and print the ingredients text of the first 3 tastykitchen recipes. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Show, for each of the four biggest sites (tastykitchen, allrecipes, bbcgoodfood, and epicurious), the percentage of recipes that mention salt, sugar, butter, garlic, and olive oil. Print a few tastykitchen ingredient lists too. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -714,7 +689,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: ingredient-indicators-and-pairing-frequencies-4-answer
+#| label: ingredient-indicators-and-pairing-frequencies-3-answer
 #| echo: true
 recipes = pd.read_json("data/recipes_sample.json.gz", lines=True)
 cols = ["salt", "sugar", "butter", "garlic", "olive oil"]
@@ -741,19 +716,19 @@ for _, row in tk_examples.iterrows():
 
 ###
 
-Mystery solved: `allrecipes` (`805` rows) mentions `salt` in `49.8%` of recipes and `bbcgoodfood` (`308` rows) mentions `olive oil` in `31.5%`, whereas `tastykitchen` (`1,167` rows, `38.9%` of the sample) drops to `12.6%` `salt` because `918` of its HTML scrapes captured duplicated quantities like `'1 package 1 package\n1 box 1 box'` with the food nouns missing! Stratifying text indicators by source exposes scraper failures that aggregate averages hide.
+Only 12.6% of tastykitchen recipes mention salt, against 49.8% on allrecipes. Most tastykitchen scrapes kept the quantities but lost the food names, as in "1 package 1 package."
 
-### Exercise 5
+### Exercise 4
 
-Check a second text-mining subtlety: substring matches versus word boundaries. Replace the code in the working chunk to compare plain substring counts, exact word-boundary counts (`\b...\b`), and plural-aware word-boundary counts (`\b...s?\b`) for `salt`, `pepper`, `butter`, and `onion`, and print `3` example ingredient lines that match `"salt"` as a substring without matching `\bsalt\b`. Render.
+Count the recipes with salt, pepper, butter, and onion in three ways: any match, a whole-word match, and a whole-word match that also allows a plural. Print a few lines where "salt" sits inside another word. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: ingredient-indicators-and-pairing-frequencies-5
+#| label: ingredient-indicators-and-pairing-frequencies-4
 #| echo: false
 learnr2::question(
-  "Check a second text-mining subtlety: substring matches versus word boundaries. Replace the code in the working chunk to compare plain substring counts, exact word-boundary counts (\\b...\\b), and plural-aware word-boundary counts (\\b...s?\\b) for salt, pepper, butter, and onion, and print 3 example ingredient lines that match \"salt\" as a substring without matching \\bsalt\\b. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Count the recipes with salt, pepper, butter, and onion in three ways: any match, a whole-word match, and a whole-word match that also allows a plural. Print a few lines where \"salt\" sits inside another word. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -762,7 +737,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: ingredient-indicators-and-pairing-frequencies-5-answer
+#| label: ingredient-indicators-and-pairing-frequencies-4-answer
 #| echo: true
 recipes = pd.read_json("data/recipes_sample.json.gz", lines=True)
 false_salt = (
@@ -792,19 +767,19 @@ pd.DataFrame({
 
 ###
 
-Plain `"salt"` inflates matches from `996` to `1,058` by counting `62` `"unsalted butter"` recipes, and `"butter"` counts `25` `"buttermilk"` or `"butternut"` recipes! Conversely, naive `\bonion\b` drops `152` valid recipes (`472` vs. `624`) by missing plural `"onions"`, showing why word boundaries need plural suffixes (`\bonions?\b`).
+A plain search for salt also counts the 62 recipes with "unsalted butter." A whole-word search for onion misses "onions," so the count that allows a plural is higher.
 
-### Exercise 6
+### Exercise 5
 
-Test the chapter's recipe recommender approach on `ind_df` (keeping the chapter's `re.IGNORECASE` substring table for direct comparison). Replace the code in the working chunk to filter `ind_df` for two contrasting three-ingredient combinations — savory `garlic`, `olive oil`, and `oregano` versus sweet `butter`, `sugar`, and `cinnamon` — printing the match count and first `4` recipe names for each group. Render.
+Find the recipes in `ind_df` that contain garlic, olive oil, and oregano, and those that contain butter, sugar, and cinnamon. Show how many there are of each and a few of their names. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: ingredient-indicators-and-pairing-frequencies-6
+#| label: ingredient-indicators-and-pairing-frequencies-5
 #| echo: false
 learnr2::question(
-  "Test the chapter's recipe recommender approach on ind_df (keeping the chapter's re.IGNORECASE substring table for direct comparison). Replace the code in the working chunk to filter ind_df for two contrasting three-ingredient combinations — savory garlic, olive oil, and oregano versus sweet butter, sugar, and cinnamon — printing the match count and first 4 recipe names for each group. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Find the recipes in ind_df that contain garlic, olive oil, and oregano, and those that contain butter, sugar, and cinnamon. Show how many there are of each and a few of their names. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -813,7 +788,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: ingredient-indicators-and-pairing-frequencies-6-answer
+#| label: ingredient-indicators-and-pairing-frequencies-5-answer
 #| echo: true
 recipes = pd.read_json("data/recipes_sample.json.gz", lines=True)
 items = [
@@ -833,19 +808,19 @@ print(f"Sweet trio ({len(sweet)} recipes):", recipes.loc[sweet.index, "name"].he
 
 ###
 
-Boolean queries narrow `3,000` recipes down to `34` Mediterranean-style savory dishes (such as `Grilled Marinated Eggplant` and `Herbed turkey meatballs`) and `72` spiced baked goods (such as `Drunken Monkey Bread Recipe` and `Eve's pudding`) in milliseconds.
+Combining indicator columns with "and" narrows 3,000 recipes to 34 savory dishes and 72 spiced baked goods.
 
-### Exercise 7
+### Exercise 6
 
-Compute pairwise ingredient co-occurrence across all `45` pairs of the `10` ingredients in `ind_df`. Replace the code in the working chunk to multiply the integer indicator matrix by its transpose, print how many recipes contain both `cinnamon` and `oregano`, and display a `10`-row DataFrame of the top `10` two-ingredient pairings ranked by recipe count and percentage of the `3,000` recipes. Render.
+Count, for every pair of the 10 ingredients, the recipes that contain both. Show the 10 most common pairs and the number of recipes with both cinnamon and oregano. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: ingredient-indicators-and-pairing-frequencies-7
+#| label: ingredient-indicators-and-pairing-frequencies-6
 #| echo: false
 learnr2::question(
-  "Compute pairwise ingredient co-occurrence across all 45 pairs of the 10 ingredients in ind_df. Replace the code in the working chunk to multiply the integer indicator matrix by its transpose, print how many recipes contain both cinnamon and oregano, and display a 10-row DataFrame of the top 10 two-ingredient pairings ranked by recipe count and percentage of the 3,000 recipes. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Count, for every pair of the 10 ingredients, the recipes that contain both. Show the 10 most common pairs and the number of recipes with both cinnamon and oregano. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -854,7 +829,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: ingredient-indicators-and-pairing-frequencies-7-answer
+#| label: ingredient-indicators-and-pairing-frequencies-6-answer
 #| echo: true
 recipes = pd.read_json("data/recipes_sample.json.gz", lines=True)
 items = [
@@ -882,19 +857,19 @@ pd.DataFrame(pairs).sort_values("recipes", ascending=False).head(10).reset_index
 
 ###
 
-`salt + pepper` tops every pairing at `603` recipes (`20.1%`), ahead of `salt + butter` (`433`, `14.4%`) and `pepper + onion` (`401`, `13.4%`), while `cinnamon` (`169` recipes) and `oregano` (`73` recipes) overlap in `0` out of `3,000` recipes!
+Salt and pepper is the most common pair, in 603 recipes. Cinnamon and oregano never appear together in any of the 3,000 recipes.
 
-### Exercise 8
+### Exercise 7
 
-Quantify that culinary divide before plotting. Replace the code in the working chunk to compare the percentage of `cinnamon` recipes (`n = 169`) versus `oregano` recipes (`n = 73`) that also include `sugar`, `butter`, `garlic`, `onion`, and `olive oil`, rounding percentages to `1` decimal place. Render.
+Compare the cinnamon recipes with the oregano recipes. Show the percentage of each that also include sugar, butter, garlic, onion, and olive oil. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: ingredient-indicators-and-pairing-frequencies-8
+#| label: ingredient-indicators-and-pairing-frequencies-7
 #| echo: false
 learnr2::question(
-  "Quantify that culinary divide before plotting. Replace the code in the working chunk to compare the percentage of cinnamon recipes (n = 169) versus oregano recipes (n = 73) that also include sugar, butter, garlic, onion, and olive oil, rounding percentages to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Compare the cinnamon recipes with the oregano recipes. Show the percentage of each that also include sugar, butter, garlic, onion, and olive oil. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -903,7 +878,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: ingredient-indicators-and-pairing-frequencies-8-answer
+#| label: ingredient-indicators-and-pairing-frequencies-7-answer
 #| echo: true
 recipes = pd.read_json("data/recipes_sample.json.gz", lines=True)
 items = ["sugar", "butter", "garlic", "onion", "olive oil", "cinnamon", "oregano"]
@@ -925,19 +900,19 @@ pd.DataFrame({
 
 ###
 
-Three-quarters (`74.6%`) of `cinnamon` recipes include `sugar` and nearly half (`49.1%`) include `butter`, whereas `oregano` recipes pair heavily with `onion` (`68.5%`), `garlic` (`67.1%`), and `olive oil` (`63.0%`).
+Sugar appears in 74.6% of cinnamon recipes, and onion in 68.5% of oregano recipes. Cinnamon belongs to sweet baking, and oregano to savory cooking.
 
-### Exercise 9
+### Exercise 8
 
-Replace the code in the working chunk to draw a rough two-panel horizontal bar chart showing individual prevalence (`%` of `3,000` recipes) for all `10` ingredients on the left and the top `10` two-ingredient pairing frequencies (`%` of `3,000` recipes) on the right. Render.
+Plot two bar charts side by side: the share of recipes with each of the 10 ingredients, and the share with each of the 10 most common pairs. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: ingredient-indicators-and-pairing-frequencies-9
+#| label: ingredient-indicators-and-pairing-frequencies-8
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough two-panel horizontal bar chart showing individual prevalence (% of 3,000 recipes) for all 10 ingredients on the left and the top 10 two-ingredient pairing frequencies (% of 3,000 recipes) on the right. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Plot two bar charts side by side: the share of recipes with each of the 10 ingredients, and the share with each of the 10 most common pairs. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -948,7 +923,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: ingredient-indicators-and-pairing-frequencies-9-answer
+#| label: ingredient-indicators-and-pairing-frequencies-8-answer
 #| echo: true
 #| fig-alt: "Rough two-panel horizontal bar chart comparing individual prevalence of 10 ingredients on the left with the top 10 two-ingredient pairing percentages on the right across 3,000 web recipes."
 recipes = pd.read_json("data/recipes_sample.json.gz", lines=True)
@@ -978,19 +953,19 @@ plt.show()
 
 ###
 
-Placing individual base rates beside joint pairing rates shows that `salt + pepper` (`20.1%`) occurs in nearly four-fifths of all `pepper` recipes (`26.0%`), whereas `sugar + butter` (`12.2%`) anchors baking recipes independently of savory aromatics.
+Salt and pepper appear together in 20.1% of recipes, and pepper appears in 26.0%. So most recipes that mention pepper also mention salt.
 
-### Exercise 10
+### Exercise 9
 
-Polish that two-panel horizontal bar chart in the working chunk into a finished graphic: format all ingredient and pair names in Title Case, sort highest values to the top of both panels, add a Title-Case overall title, concise takeaway subtitles on both panels, human-readable `"Share of Recipes (%)"` horizontal axis labels, a bottom `Source:` caption naming the `3,000`-recipe OpenRecipes sample and `re.IGNORECASE` matching, light vertical grid lines, and hidden top and right spines. Render.
+Make the two bar charts presentable. Use Title Case names, put the largest bars on top, and add a title, a takeaway subtitle on each panel, axis labels, a caption, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: ingredient-indicators-and-pairing-frequencies-10
+#| label: ingredient-indicators-and-pairing-frequencies-9
 #| echo: false
 learnr2::question(
-  "Polish that two-panel horizontal bar chart in the working chunk into a finished graphic: format all ingredient and pair names in Title Case, sort highest values to the top of both panels, add a Title-Case overall title, concise takeaway subtitles on both panels, human-readable \"Share of Recipes (%)\" horizontal axis labels, a bottom Source: caption naming the 3,000-recipe OpenRecipes sample and re.IGNORECASE matching, light vertical grid lines, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Make the two bar charts presentable. Use Title Case names, put the largest bars on top, and add a title, a takeaway subtitle on each panel, axis labels, a caption, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1001,7 +976,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: ingredient-indicators-and-pairing-frequencies-10-answer
+#| label: ingredient-indicators-and-pairing-frequencies-9-answer
 #| echo: true
 #| fig-alt: "Polished two-panel horizontal bar chart across 3,000 sampled web recipes showing Salt (35.3%) and Pepper (26.0%) leading individual ingredients on the left, and Salt + Pepper (20.1%) and Salt + Butter (14.4%) leading top two-ingredient pairings on the right."
 recipes = pd.read_json("data/recipes_sample.json.gz", lines=True)
@@ -1059,17 +1034,17 @@ plt.show()
 
 ###
 
-Noting the `re.IGNORECASE` substring rule directly in the `Source:` caption tells readers that `Salt` (`35.3%`) reflects raw substring matching across all `3,000` sampled rows, including `tastykitchen`'s incomplete scrapes and `"unsalted butter"` phrases.
+The caption says that these shares come from substring matches that ignore capitalization. A reader then knows that "unsalted butter" counts as salt, and that a broken scrape counts as a recipe without salt.
 
-### Exercise 11
+### Exercise 10
 
-Look at your finished ingredient prevalence and pairing graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
-#| label: ingredient-indicators-and-pairing-frequencies-11
+#| label: ingredient-indicators-and-pairing-frequencies-10
 #| echo: false
 learnr2::question(
-  "Look at your finished ingredient prevalence and pairing graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -1080,17 +1055,15 @@ learnr2::question(
 
 ###
 
-This two-panel horizontal bar chart shows the percentage of `3,000` web recipes mentioning `10` individual ingredients on the left and the top `10` two-ingredient pairs on the right. `Salt` (`35.3%`), `Pepper` (`26.0%`), `Sugar` (`24.8%`), and `Butter` (`22.6%`) lead single ingredients, while `Salt + Pepper` (`20.1%`) and `Salt + Butter` (`14.4%`) are the most common pairings.
+The left panel shows that salt (35.3%) and pepper (26.0%) are the most common single ingredients in 3,000 recipes. The right panel shows that salt with pepper, in 20.1% of recipes, is the most common pair.
 
 ###
 
-Vectorized indicator columns bridge unstructured text cleaning and downstream machine learning, forming a domain-specific bag-of-words representation before fitting classifiers in **[Scikit-Learn](https://scikit-learn.org/stable/)**.
+A table of word indicators like `ind_df` is a simple bag-of-words representation of text. Machine-learning tools such as **[Scikit-Learn](https://scikit-learn.org/stable/)** take tables like this as input.
 
 ## Summary
 
-This tutorial covered [Vectorized String Operations](https://jakevdp.github.io/PythonDataScienceHandbook/03.10-working-with-strings.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **pandas** vectorizes text cleaning, token splitting, and regular-expression matching across missing-value-prone columns alongside **NumPy** and Python's standard `re` module, and how **Matplotlib** visualizes text-length distributions and ingredient pairings in scraped web recipes.
-
-For further reading, consult the [pandas Working with Text Data User Guide](https://pandas.pydata.org/docs/user_guide/text.html) for the complete `Series.str` API and nullable `StringDtype` behavior, and the [Python `re` Module Documentation](https://docs.python.org/3/library/re.html) for regular-expression syntax, flags, and capture groups.
+This tutorial covered [Vectorized String Operations](https://jakevdp.github.io/PythonDataScienceHandbook/03.10-working-with-strings.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You used **pandas** string methods and regular expressions to clean, split, and search the text of 3,000 web recipes, and **Matplotlib** to plot what you found. For more, see the [pandas Working with Text Data User Guide](https://pandas.pydata.org/docs/user_guide/text.html) and the [Python `re` Module Documentation](https://docs.python.org/3/library/re.html).
 
 Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
 

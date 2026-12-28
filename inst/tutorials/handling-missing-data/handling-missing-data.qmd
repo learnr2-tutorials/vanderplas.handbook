@@ -43,7 +43,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [Handling Missing Data](https://jakevdp.github.io/PythonDataScienceHandbook/03.04-missing-values.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[NumPy](https://numpy.org/doc/stable/)** and **[pandas](https://pandas.pydata.org/docs/)** represent missing entries through sentinel values and nullable data types, how `isna()`, `notna()`, `dropna()`, and `fillna()` filter or impute incomplete tables, and how **[Matplotlib](https://matplotlib.org/stable/)** exposes observational bias in exoplanet surveys. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+This tutorial covers [Handling Missing Data](https://jakevdp.github.io/PythonDataScienceHandbook/03.04-missing-values.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will use **[NumPy](https://numpy.org/doc/stable/)** and **[pandas](https://pandas.pydata.org/docs/)** to find, drop, and fill missing values in a catalog of exoplanets, and **[Matplotlib](https://matplotlib.org/stable/)** to show which planets the missing values hide. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -81,7 +81,7 @@ work_files
 
 ###
 
-The difference between data found in many tutorials and data in the real world is that real-world data is rarely clean and homogeneous. Ignoring `work_files` keeps Quarto's generated HTML support directory out of Git while you iterate on `work.qmd`.
+The difference between data found in many tutorials and data in the real world is that real-world data is rarely clean and homogeneous.
 
 ### Exercise 2
 
@@ -109,7 +109,7 @@ import matplotlib.pyplot as plt
 
 ###
 
-The way in which Pandas handles missing values is constrained by its reliance on the NumPy package, which does not have a built-in notion of NA values for non-floating-point data types. Importing **NumPy**, **pandas**, and **Matplotlib** once at the top makes all three libraries available across every later chunk in `work.qmd`.
+The way in which Pandas handles missing values is constrained by its reliance on the NumPy package, which does not have a built-in notion of NA values for non-floating-point data types.
 
 ### Exercise 3
 
@@ -136,11 +136,11 @@ data  work.html  work.qmd  work_files
 
 ###
 
-Storing downloaded CSV files inside `data/` separates raw inputs from `work.qmd` so relative paths stay consistent across machines.
+In particular, many interesting datasets will have some amount of data missing.
 
 ## Sentinel values and missingness in exoplanets
 
-Missing entries can be tracked either with special sentinel values embedded in the array (`None` or IEEE `NaN`) or with a separate boolean mask attached to a nullable **pandas** dtype (`pd.NA`). This section contrasts those representations, downloads `planets.csv`, audits missing measurements across `1,035` confirmed exoplanets, and visualizes what complete-case filtering removes.
+A missing value is marked either with a special value, such as `None` or `NaN`, or with a separate mask, as in the nullable types of **pandas**. This section compares those markers and then audits the missing values in a catalog of 1,035 exoplanets.
 
 ### Exercise 1
 
@@ -167,11 +167,11 @@ planets.csv
 
 ###
 
-`planets.csv` contains NASA Exoplanet Archive records for `1,035` exoplanets discovered between `1989` and `2014`.
+`planets.csv` holds NASA Exoplanet Archive records for 1,035 exoplanets discovered between 1989 and 2014.
 
 ### Exercise 2
 
-Add a new Python code chunk to `work.qmd` that creates a **NumPy** array `arr_obj` from `[1, None, 2, 3]` and a **NumPy** array `arr_nan` from `[1, np.nan, 3, 4]`. Display a two-row DataFrame comparing each array's `dtype`, the outcome of calling `.sum()` (catching any `TypeError` as `"TypeError"`), and the `NaN`-safe sum where supported. Render.
+Add a new Python chunk that builds one **NumPy** array from `[1, None, 2, 3]` and another from `[1, np.nan, 3, 4]`. Compare each array's type, what happens when you sum it, and its sum ignoring missing values. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -179,7 +179,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: sentinel-values-and-missingness-in-exoplanets-2
 #| echo: false
 learnr2::question(
-  "Add a new Python code chunk to work.qmd that creates a NumPy array arr_obj from [1, None, 2, 3] and a NumPy array arr_nan from [1, np.nan, 3, 4]. Display a two-row DataFrame comparing each array's dtype, the outcome of calling .sum() (catching any TypeError as \"TypeError\"), and the NaN-safe sum where supported. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a new Python chunk that builds one NumPy array from [1, None, 2, 3] and another from [1, np.nan, 3, 4]. Compare each array's type, what happens when you sum it, and its sum ignoring missing values. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -208,11 +208,11 @@ pd.DataFrame({
 
 ###
 
-Keep in mind that `NaN` is a bit like a data virus—it infects any other object it touches. Placing `None` forces slow Python `object` pointers that raise `TypeError` during addition, whereas `np.nan` stays in native `float64` memory where `np.nansum()` skips the missing slot and returns `8.0`.
+Keep in mind that `NaN` is a bit like a data virus—it infects any other object it touches. The array with `None` has type `object` and cannot be summed, while the `NaN` array stays numeric, with a missing-safe sum of 8.0.
 
 ### Exercise 3
 
-Replace the code in that working chunk to compare four **pandas** `Series` built with missing entries: `[10, 20, None]` with default typing, `[True, False, None]` with default typing, `[10, np.nan, None, pd.NA]` with nullable `'Int64'` dtype, and `[True, False, pd.NA]` with nullable `'boolean'` dtype. Display a four-row DataFrame showing each Series's resulting `dtype`, string-formatted values list, and detected null count. Render.
+Replace the code so that it compares four **pandas** Series with missing entries: `[10, 20, None]`, `[True, False, None]`, `[10, np.nan, None, pd.NA]` as `Int64`, and `[True, False, pd.NA]` as `boolean`. Show each one's type, values, and null count. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -220,7 +220,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: sentinel-values-and-missingness-in-exoplanets-3
 #| echo: false
 learnr2::question(
-  "Replace the code in that working chunk to compare four pandas Series built with missing entries: [10, 20, None] with default typing, [True, False, None] with default typing, [10, np.nan, None, pd.NA] with nullable 'Int64' dtype, and [True, False, pd.NA] with nullable 'boolean' dtype. Display a four-row DataFrame showing each Series's resulting dtype, string-formatted values list, and detected null count. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it compares four pandas Series with missing entries: [10, 20, None], [True, False, None], [10, np.nan, None, pd.NA] as Int64, and [True, False, pd.NA] as boolean. Show each one's type, values, and null count. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -250,17 +250,17 @@ pd.DataFrame([
 
 ###
 
-For types that don't have an available sentinel value, Pandas automatically typecasts when NA values are present. Requesting capitalized `'Int64'` or `'boolean'` opts into a companion mask array that converts `None` and `np.nan` into `<NA>` without promoting integers to `float64` or booleans to `object`.
+For types that don't have an available sentinel value, Pandas automatically typecasts when NA values are present. The nullable `Int64` and `boolean` types keep a separate mask instead, so integers stay integers.
 
 ### Exercise 4
 
-In your own words, explain how `None` in an `object` array, `np.nan` in a `float64` array, and `pd.NA` in a nullable `'Int64'` Series differ when storing missing integers.
+In your own words, how do `None`, `np.nan`, and `pd.NA` differ when they mark a missing integer?
 
 ```{r}
 #| label: sentinel-values-and-missingness-in-exoplanets-4
 #| echo: false
 learnr2::question(
-  "In your own words, explain how None in an object array, np.nan in a float64 array, and pd.NA in a nullable 'Int64' Series differ when storing missing integers.",
+  "In your own words, how do None, np.nan, and pd.NA differ when they mark a missing integer?",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -271,15 +271,15 @@ learnr2::question(
 
 ###
 
-Storing `None` turns an integer array into slow Python `object` references that raise `TypeError` on arithmetic, while `np.nan` keeps fast compiled math by upcasting the integers to `64`-bit floats. A nullable `'Int64'` Series pairs true `64`-bit integers with a separate boolean mask and displays missing slots as `<NA>`.
+`None` turns the array into slow Python objects that fail on arithmetic. `np.nan` keeps fast math but turns the integers into floats. `pd.NA` in an `Int64` Series keeps true integers and marks the missing slots with a separate mask.
 
 ###
 
-Preserving true integer dtypes matters for 64-bit database IDs above $2^{53}$, where upcasting to `float64` loses exact integer precision.
+A true integer type matters for large ID numbers, because a float cannot store every integer above $2^{53}$ exactly.
 
 ### Exercise 5
 
-Replace the code in the working chunk to read `data/planets.csv` into `planets`, print its `(rows, columns)` shape, and display its first `8` rows so you can inspect the columns and locate the earliest missing measurement. Render.
+Replace the code so that it reads `data/planets.csv` into `planets` and shows its size and its first 8 rows. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -287,7 +287,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: sentinel-values-and-missingness-in-exoplanets-5
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to read data/planets.csv into planets, print its (rows, columns) shape, and display its first 8 rows so you can inspect the columns and locate the earliest missing measurement. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it reads data/planets.csv into planets and shows its size and its first 8 rows. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -305,11 +305,11 @@ planets.head(8)
 
 ###
 
-`planets` contains `1,035` rows and `6` columns, and index `7` (a `1996` Radial Velocity planet orbiting every `798.5` days at `21.41` parsecs) already shows `NaN` in the `mass` column.
+`planets` has 1,035 rows and 6 columns. Row 7 already shows `NaN` in the `mass` column.
 
 ### Exercise 6
 
-Replace the code in the working chunk to audit column-wise completeness across `planets` using boolean null-detection methods, returning a DataFrame indexed by column name with `dtype`, `non_null` count, `missing` count, and `missing_pct` rounded to `2` decimal places. Render.
+Replace the code so that it shows, for each column of `planets`, its type and how many of its values are present and missing. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -317,7 +317,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: sentinel-values-and-missingness-in-exoplanets-6
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to audit column-wise completeness across planets using boolean null-detection methods, returning a DataFrame indexed by column name with dtype, non_null count, missing count, and missing_pct rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it shows, for each column of planets, its type and how many of its values are present and missing. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -339,11 +339,11 @@ pd.DataFrame({
 
 ###
 
-`method`, `number`, and `year` have zero missing entries, whereas `orbital_period` misses `43` values (`4.15%`), `distance` misses `227` values (`21.93%`), and `mass` misses `522` values (`50.43%`) — over half the entire catalog!
+`mass` is missing for 522 planets, over half the catalog, and `distance` for 227. `method`, `number`, and `year` are complete.
 
 ### Exercise 7
 
-Before dropping rows, count how many columns are missing *within each row*. Replace the code in the working chunk to sum row-wise missing indicators (`axis=1`), tabulate how many planets miss `0`, `1`, `2`, or `3` fields, and include a cumulative planet count column. Render.
+Replace the code so that it counts how many fields each planet is missing, and tabulates how many planets miss 0, 1, 2, or 3 fields. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -351,7 +351,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: sentinel-values-and-missingness-in-exoplanets-7
 #| echo: false
 learnr2::question(
-  "Before dropping rows, count how many columns are missing within each row. Replace the code in the working chunk to sum row-wise missing indicators (axis=1), tabulate how many planets miss 0, 1, 2, or 3 fields, and include a cumulative planet count column. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it counts how many fields each planet is missing, and tabulates how many planets miss 0, 1, 2, or 3 fields. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -374,11 +374,11 @@ pd.DataFrame({
 
 ###
 
-Only `498` exoplanets have all `6` fields recorded (`0` missing), while another `293` miss just `1` field (`5` valid fields, bringing the cumulative total to `791`) and `233` miss `2` fields.
+Only 498 planets have all 6 fields. Another 293 miss just one field.
 
 ### Exercise 8
 
-Replace the code in the working chunk to compare five table-level `dropna()` strategies on `planets` — unfiltered, default row-wise dropping, row-wise `how="all"`, row-wise `thresh=5` (at least `5` non-null values), and column-wise `axis="columns"` — reporting resulting `rows`, `cols`, and `rows_retained_pct` rounded to `2` decimal places. Render.
+Replace the code so that it compares five ways of dropping missing values from `planets`: none, rows with any missing value, rows with every value missing, rows with fewer than 5 values, and columns with any missing value. Show the rows and columns left. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -386,7 +386,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: sentinel-values-and-missingness-in-exoplanets-8
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to compare five table-level dropna() strategies on planets — unfiltered, default row-wise dropping, row-wise how=\"all\", row-wise thresh=5 (at least 5 non-null values), and column-wise axis=\"columns\" — reporting resulting rows, cols, and rows_retained_pct rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it compares five ways of dropping missing values from planets: none, rows with any missing value, rows with every value missing, rows with fewer than 5 values, and columns with any missing value. Show the rows and columns left. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -418,11 +418,11 @@ pd.DataFrame([
 
 ###
 
-The default is `how='any'`, such that any row or column containing a null value will be dropped. Default `dropna()` discards more than half the catalog (`498` of `1,035` rows left, `48.12%`) and `axis="columns"` discards all three physical measurements (`3` columns left), whereas `thresh=5` keeps `791` planets (`76.43%`).
+The default is `how='any'`, such that any row or column containing a null value will be dropped. Dropping every row with a missing value leaves only 498 of the 1,035 planets.
 
 ### Exercise 9
 
-Check whether default `dropna()` removes exoplanets evenly across discovery techniques. Replace the code in the working chunk to group `planets` by `method`, sort by total planets descending, and display `total`, `mass_missing`, surviving rows under `dropna()`, surviving rows under `dropna(thresh=5)`, and default `retained_pct` rounded to `2` decimal places. Render.
+Replace the code so that it shows, for each discovery `method`, how many planets survive the default drop and the drop that keeps rows with at least 5 values. Sort the methods from largest to smallest. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -430,7 +430,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: sentinel-values-and-missingness-in-exoplanets-9
 #| echo: false
 learnr2::question(
-  "Check whether default dropna() removes exoplanets evenly across discovery techniques. Replace the code in the working chunk to group planets by method, sort by total planets descending, and display total, mass_missing, surviving rows under dropna(), surviving rows under dropna(thresh=5), and default retained_pct rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it shows, for each discovery method, how many planets survive the default drop and the drop that keeps rows with at least 5 values. Sort the methods from largest to smallest. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -461,11 +461,11 @@ planets = pd.read_csv("data/planets.csv")
 
 ###
 
-Naive `planets.dropna()` keeps `497` of `553` Radial Velocity planets (`89.87%`) yet wipes out `396` of `397` Transit planets (`0.25%` retained) and every single planet from the other `8` methods! Transit photometry measures a star's brightness dip (giving planet radius and period) rather than its gravitational wobble (giving planet mass).
+The default drop keeps 497 of 553 Radial Velocity planets but only 1 of 397 Transit planets. Transit surveys measure a planet's size and period, not its mass.
 
 ### Exercise 10
 
-Replace the code in the working chunk to draw a rough grouped horizontal bar chart comparing `total`, `after_thresh5`, and `after_dropna` planet counts across the top `5` discovery methods. Render.
+Replace the code so that it draws a rough grouped horizontal bar chart of planet counts for the top 5 methods, before dropping, after keeping rows with at least 5 values, and after the default drop. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -473,7 +473,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: sentinel-values-and-missingness-in-exoplanets-10
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough grouped horizontal bar chart comparing total, after_thresh5, and after_dropna planet counts across the top 5 discovery methods. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code so that it draws a rough grouped horizontal bar chart of planet counts for the top 5 methods, before dropping, after keeping rows with at least 5 values, and after the default drop. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -515,11 +515,11 @@ plt.show()
 
 ###
 
-Placing the three filtering rules side by side shows how `dropna()` turns a multi-survey catalog into a `99.8%` Radial Velocity sample (`497` of `498` rows), whereas `thresh=5` rescues `224` Transit worlds.
+After the default drop, 497 of the 498 remaining planets are Radial Velocity planets. Keeping rows with at least 5 values rescues 224 Transit planets.
 
 ### Exercise 11
 
-Polish that grouped horizontal bar chart into a finished graphic: add a Title-Case title, a subtitle stating the `396` of `397` Transit loss under default `dropna()`, human-readable axis labels, legend labels carrying total `n` for each rule, a `Source:` caption citing the NASA Exoplanet Archive (`1989`–`2014`), subtle vertical grid lines, and hidden top and right spines. Render.
+Improve the chart. Add a title, a subtitle stating the takeaway, axis labels, legend labels with each rule's total, a caption citing the NASA Exoplanet Archive, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -527,7 +527,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: sentinel-values-and-missingness-in-exoplanets-11
 #| echo: false
 learnr2::question(
-  "Polish that grouped horizontal bar chart into a finished graphic: add a Title-Case title, a subtitle stating the 396 of 397 Transit loss under default dropna(), human-readable axis labels, legend labels carrying total n for each rule, a Source: caption citing the NASA Exoplanet Archive (1989–2014), subtle vertical grid lines, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Improve the chart. Add a title, a subtitle stating the takeaway, axis labels, legend labels with each rule's total, a caption citing the NASA Exoplanet Archive, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -576,17 +576,17 @@ plt.show()
 
 ###
 
-Filtering on `dropna(subset=["orbital_period", "distance"])` or `dropna(thresh=5)` restricts completeness checks to the variables an analysis actually uses rather than letting an unmeasured column like `mass` erase entire survey families.
+Check for missing values only in the columns an analysis uses. Otherwise a column like `mass` can erase whole survey methods.
 
 ### Exercise 12
 
-Look at your finished discovery-method filtering graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
 #| label: sentinel-values-and-missingness-in-exoplanets-12
 #| echo: false
 learnr2::question(
-  "Look at your finished discovery-method filtering graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -597,11 +597,11 @@ learnr2::question(
 
 ###
 
-This horizontal bar chart compares exoplanet counts across the five largest discovery methods before filtering (`1,035` total), after `dropna(thresh=5)` (`791` total), and after default `dropna()` (`498` total). Default `dropna()` retains `497` of `553` Radial Velocity planets (`89.87%`) while eliminating `396` of `397` Transit planets and every Imaging, Microlensing, and Eclipse Timing Variations planet.
+The chart compares planet counts for the five largest discovery methods before filtering, after keeping rows with at least 5 values, and after the default drop. The default drop keeps most Radial Velocity planets but removes 396 of 397 Transit planets.
 
 ###
 
-Whenever missingness depends on how observations were collected, complete-case filtering biases every downstream summary toward the best-instrumented subgroup.
+When missingness depends on how the data were collected, dropping incomplete rows biases every later summary toward the best-measured group.
 
 ### Exercise 13
 
@@ -635,15 +635,15 @@ handling-missing-data $ git log --oneline -3
 
 ###
 
-Saving a clean commit after Topic 1 preserves your missingness audit and bar chart before you add imputation tests and a second graphic below it.
+`isnull()` and `notnull()` are older names for `isna()` and `notna()`, so AI-written code may use either pair.
 
 ## Imputing missing values and mapping selection bias
 
-Sometimes rather than dropping NA values, you'd like to replace them with a valid value. In **pandas**, `fillna()`, `ffill()`, and `bfill()` replace missing slots using constants, group statistics, or neighboring ordered observations. This section tests those strategies on ordered annual series and exoplanet `mass`, uncovers why group-median imputation breaks on `Transit` and `Imaging`, and maps the physical divide between planets with observed versus missing `mass`.
+Sometimes rather than dropping NA values, you'd like to replace them with a valid value. This section fills gaps in yearly counts and in planet masses, and then shows which planets lack a mass.
 
 ### Exercise 1
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that counts exoplanet discoveries per `year` in `planets`, reindexes across `1988` through `1996` as a nullable `'Int64'` Series so years without cataloged discoveries become `<NA>`, and displays a DataFrame comparing raw counts against `fillna(0)`, `ffill()`, and `bfill()`. Render.
+Start a new Python chunk at the bottom of `work.qmd`. Count discoveries per `year` from 1988 to 1996, leaving years with none as missing. Compare filling the gaps with 0, with the previous value, and with the next value. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -651,7 +651,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: imputing-missing-values-and-mapping-selection-bias-1
 #| echo: false
 learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that counts exoplanet discoveries per year in planets, reindexes across 1988 through 1996 as a nullable 'Int64' Series so years without cataloged discoveries become <NA>, and displays a DataFrame comparing raw counts against fillna(0), ffill(), and bfill(). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new Python chunk at the bottom of work.qmd. Count discoveries per year from 1988 to 1996, leaving years with none as missing. Compare filling the gaps with 0, with the previous value, and with the next value. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -679,11 +679,11 @@ pd.DataFrame({
 
 ###
 
-Notice that if a previous value is not available during a forward fill, the NA value remains. Year `1988` stays `<NA>` under `ffill()` because the first discovery in the table occurred in `1989`, whereas `fillna(0)` records zero cataloged discoveries in `1988`, `1990`, `1991`, and `1993`.
+Notice that if a previous value is not available during a forward fill, the NA value remains. Here 1988 stays missing because the first discovery came in 1989.
 
 ### Exercise 2
 
-See when zero-fill makes physical sense versus forward-fill. Replace the code in this second chunk to compute annual discovery counts and annual median `orbital_period` from `1989` through `1996` (reindexed to include `1990`, `1991`, and `1993`), displaying cumulative discoveries via zero-fill alongside annual median `orbital_period` filled with `0` versus `ffill()`, rounded to `2` decimal places. Render.
+Replace the code so that, for 1989 to 1996, it shows the cumulative number of discoveries and the median `orbital_period` each year. Fill the missing medians once with 0 and once with the previous value. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -691,7 +691,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: imputing-missing-values-and-mapping-selection-bias-2
 #| echo: false
 learnr2::question(
-  "See when zero-fill makes physical sense versus forward-fill. Replace the code in this second chunk to compute annual discovery counts and annual median orbital_period from 1989 through 1996 (reindexed to include 1990, 1991, and 1993), displaying cumulative discoveries via zero-fill alongside annual median orbital_period filled with 0 versus ffill(), rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that, for 1989 to 1996, it shows the cumulative number of discoveries and the median orbital_period each year. Fill the missing medians once with 0 and once with the previous value. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -719,11 +719,11 @@ pd.DataFrame({
 
 ###
 
-Zero-filling missing annual counts keeps cumulative discoveries flat at `1` across `1990`–`1991` and `3` in `1993`, whereas zero-filling `median_period_d` fabricates impossible `0.00`-day orbits instead of carrying forward the most recent `83.89`-day or `45.90`-day benchmark via `ffill()`.
+A zero is right for a year with no discoveries, but a 0-day orbit is impossible. Carrying the last median forward is the better fill for the periods.
 
 ### Exercise 3
 
-Now test scalar and group-based imputation on `planets["mass"]` (measured in Jupiter masses). Replace the code in that chunk to compare four Series — observed `mass` only, `fillna(0)`, `fillna()` with the overall median (`1.26` Jupiter masses), and `fillna()` with each discovery `method`'s median `mass` — printing `non_null`, `still_missing`, `mean_jup`, `median_jup`, and `sd_jup` rounded to `2` decimal places. Render.
+Replace the code so that it compares `mass` as observed with three fills: 0, the overall median, and each discovery `method`'s median. Show the count, mean, median, and spread of each. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -731,7 +731,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: imputing-missing-values-and-mapping-selection-bias-3
 #| echo: false
 learnr2::question(
-  "Now test scalar and group-based imputation on planets[\"mass\"] (measured in Jupiter masses). Replace the code in that chunk to compare four Series — observed mass only, fillna(0), fillna() with the overall median (1.26 Jupiter masses), and fillna() with each discovery method's median mass — printing non_null, still_missing, mean_jup, median_jup, and sd_jup rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it compares mass as observed with three fills: 0, the overall median, and each discovery method's median. Show the count, mean, median, and spread of each. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -767,11 +767,11 @@ pd.DataFrame([
 
 ###
 
-Every imputation distorts the original distribution (`mean = 2.64`, `median = 1.26`, `SD = 3.82` across `513` planets): `fillna(0)` collapses the median to `0.00`, overall-median fill shrinks the standard deviation to `2.77`, and method-median fill mysteriously leaves `76` nulls while jumping the median to `1.47`!
+Every fill changes the distribution, whose observed median is 1.26 Jupiter masses. Filling with each method's median still leaves 76 values missing.
 
 ### Exercise 4
 
-Diagnose both anomalies in `Method-median fillna` (`76` remaining nulls and the jump to a `1.47` Jupiter-mass median). Replace the code in that chunk to group `planets` by `method`, sorted by total rows descending, and display `total_rows`, `observed_mass_n`, `method_median` rounded to `3` decimal places, and `after_impute_n`. Render.
+Replace the code so that it shows, for each discovery `method`, the number of planets, the number with a measured `mass`, and the method's median `mass`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -779,7 +779,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: imputing-missing-values-and-mapping-selection-bias-4
 #| echo: false
 learnr2::question(
-  "Diagnose both anomalies in Method-median fillna (76 remaining nulls and the jump to a 1.47 Jupiter-mass median). Replace the code in that chunk to group planets by method, sorted by total rows descending, and display total_rows, observed_mass_n, method_median rounded to 3 decimal places, and after_impute_n. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it shows, for each discovery method, the number of planets, the number with a measured mass, and the method's median mass. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -807,44 +807,19 @@ imputed = planets["mass"].fillna(planets.groupby("method")["mass"].transform("me
 
 ###
 
-Look at what happened: `7` discovery methods totaling `76` rows (including all `38` `Imaging` and `23` `Microlensing` worlds) have `0` observed masses so their group median is `NaN`, while `Transit` has just **one** measured planet (`1.470` Jupiter masses) that got stamped onto all `396` other Transit planets!
+Seven methods have no measured masses, so their median is missing and their 76 rows stay empty. Transit has one measured planet, whose mass was copied onto 396 others.
 
 ### Exercise 5
 
-Look at the method-level mass imputation table on your rendered page. Explain why filling missing `mass` with each discovery method's median fails for `Transit` and `Imaging` planets.
+Replace the code so that it keeps the planets with both `orbital_period` and `distance`, labels each one in `mass_status` by whether its `mass` is observed or missing, and counts each label by `method`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
 #| label: imputing-missing-values-and-mapping-selection-bias-5
 #| echo: false
 learnr2::question(
-  "Look at the method-level mass imputation table on your rendered page. Explain why filling missing mass with each discovery method's median fails for Transit and Imaging planets.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-In `Imaging`, `0` of the `38` planets have a recorded mass, so the group median is `NaN` and all `38` rows remain missing after imputation. In `Transit`, only `1` of the `397` planets has a recorded mass (`1.470` Jupiter masses), so group-median imputation copies a single planet's mass onto `396` unmeasured worlds, many of which are small rocky or Neptune-sized planets.
-
-###
-
-Group-wise `fillna()` requires checking `count()` per group first so a sample size of `0` or `1` never masquerades as a reliable benchmark.
-
-### Exercise 6
-
-Instead of inventing missing masses, treat missingness itself as an informative label (`"Mass observed"` versus `"Mass missing"`) among the `776` exoplanets that have both `orbital_period` and `distance` recorded. Replace the code in that chunk to filter `planets` to non-null `orbital_period` and `distance`, create `mass_status`, and display a cross-tabulation of `method` against `mass_status` sorted by `total` descending. Render.
-
-In the R Terminal, run `show_file("work.qmd")`. CP/CR.
-
-```{r}
-#| label: imputing-missing-values-and-mapping-selection-bias-6
-#| echo: false
-learnr2::question(
-  "Instead of inventing missing masses, treat missingness itself as an informative label (\"Mass observed\" versus \"Mass missing\") among the 776 exoplanets that have both orbital_period and distance recorded. Replace the code in that chunk to filter planets to non-null orbital_period and distance, create mass_status, and display a cross-tabulation of method against mass_status sorted by total descending. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it keeps the planets with both orbital_period and distance, labels each one in mass_status by whether its mass is observed or missing, and counts each label by method. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -853,7 +828,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: imputing-missing-values-and-mapping-selection-bias-6-answer
+#| label: imputing-missing-values-and-mapping-selection-bias-5-answer
 #| echo: true
 planets = pd.read_csv("data/planets.csv")
 orbit_dist = (
@@ -869,19 +844,19 @@ orbit_dist = (
 
 ###
 
-Among the `776` planets with complete orbital period and stellar distance, `497` of the `498` `"Mass observed"` worlds come from Radial Velocity, whereas `223` of the `278` `"Mass missing"` worlds come from Transit surveys (`33` Radial Velocity, `10` Imaging, and `12` from timing or astrometry surveys).
+Of the 776 planets kept, 497 of the 498 with a mass come from Radial Velocity. Most of those without one, 223 of 278, come from Transit surveys.
 
-### Exercise 7
+### Exercise 6
 
-Quantify how sharply orbital period and stellar distance differ between those two groups before plotting. Replace the code in that chunk to group those `776` rows by `mass_status` and display `planets` count, median `orbital_period` (days), `25`th and `75`th `orbital_period` percentiles, median `distance` (parsecs), and maximum `distance`, rounded to `2` decimal places. Render.
+Replace the code so that it compares the `orbital_period` and `distance` of planets with and without a measured mass. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: imputing-missing-values-and-mapping-selection-bias-7
+#| label: imputing-missing-values-and-mapping-selection-bias-6
 #| echo: false
 learnr2::question(
-  "Quantify how sharply orbital period and stellar distance differ between those two groups before plotting. Replace the code in that chunk to group those 776 rows by mass_status and display planets count, median orbital_period (days), 25th and 75th orbital_period percentiles, median distance (parsecs), and maximum distance, rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it compares the orbital_period and distance of planets with and without a measured mass. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -890,7 +865,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: imputing-missing-values-and-mapping-selection-bias-7-answer
+#| label: imputing-missing-values-and-mapping-selection-bias-6-answer
 #| echo: true
 planets = pd.read_csv("data/planets.csv")
 orbit_dist = (
@@ -912,19 +887,19 @@ orbit_dist = (
 
 ###
 
-Planets missing `mass` (`n = 278`) orbit `80` times faster at the median (`4.45` days vs. `357.00` days) around stars `7.5` times farther away (`300.00` parsecs vs. `39.94` parsecs, reaching `8,500.0` parsecs)!
+Planets with no mass have a median orbit of 4.45 days, against 357.00 days for the rest. Their stars are also much farther away.
 
-### Exercise 8
+### Exercise 7
 
-Replace the code in that chunk to draw a rough log-log scatter plot of `distance` (vertical axis) against `orbital_period` (horizontal axis) for those `776` exoplanets, colored by `mass_status`. Render.
+Replace the code so that it draws a rough scatter plot of `distance` against `orbital_period`, both on log scales, colored by `mass_status`. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: imputing-missing-values-and-mapping-selection-bias-8
+#| label: imputing-missing-values-and-mapping-selection-bias-7
 #| echo: false
 learnr2::question(
-  "Replace the code in that chunk to draw a rough log-log scatter plot of distance (vertical axis) against orbital_period (horizontal axis) for those 776 exoplanets, colored by mass_status. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code so that it draws a rough scatter plot of distance against orbital_period, both on log scales, colored by mass_status. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -935,7 +910,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: imputing-missing-values-and-mapping-selection-bias-8-answer
+#| label: imputing-missing-values-and-mapping-selection-bias-7-answer
 #| echo: true
 #| fig-alt: "Log-log scatter plot of stellar distance in parsecs versus orbital period in days for 776 exoplanets colored by whether planet mass was observed or missing, showing missing-mass planets concentrated at short periods and large distances."
 planets = pd.read_csv("data/planets.csv")
@@ -958,19 +933,19 @@ plt.show()
 
 ###
 
-Even on a rough scatter plot, the two clouds occupy distinct regions of astronomical parameter space, plus a small cluster of ultra-wide-orbit Imaging planets (`orbital_period > 10,000` days) that also lack Doppler mass measurements.
+The two groups occupy different parts of the plot. A small group of Imaging planets with very long orbits also lacks masses.
 
-### Exercise 9
+### Exercise 8
 
-Polish that log-log scatter plot into a finished graphic: use distinct colors and marker shapes for `"Mass observed (n = 498)"` and `"Mass missing (n = 278)"`, add a Title-Case title, a subtitle reporting the median orbital periods (`4.45` days vs. `357.00` days) and median distances (`300.00` pc vs. `39.94` pc), human-readable axis labels with units and log-scale notes, a `Source:` caption stating `n = 776` (`259` rows lacked period or distance), a light major grid, and hidden top and right spines. Render.
+Improve the plot. Give the two groups distinct colors and markers, with counts in the legend. Add a title, a subtitle stating the takeaway, axis labels with units, a caption, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: imputing-missing-values-and-mapping-selection-bias-9
+#| label: imputing-missing-values-and-mapping-selection-bias-8
 #| echo: false
 learnr2::question(
-  "Polish that log-log scatter plot into a finished graphic: use distinct colors and marker shapes for \"Mass observed (n = 498)\" and \"Mass missing (n = 278)\", add a Title-Case title, a subtitle reporting the median orbital periods (4.45 days vs. 357.00 days) and median distances (300.00 pc vs. 39.94 pc), human-readable axis labels with units and log-scale notes, a Source: caption stating n = 776 (259 rows lacked period or distance), a light major grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Improve the plot. Give the two groups distinct colors and markers, with counts in the legend. Add a title, a subtitle stating the takeaway, axis labels with units, a caption, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -981,7 +956,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: imputing-missing-values-and-mapping-selection-bias-9-answer
+#| label: imputing-missing-values-and-mapping-selection-bias-8-answer
 #| echo: true
 #| fig-alt: "Finished log-log scatter plot of stellar distance in parsecs against orbital period in days for 776 exoplanets, distinguishing 498 mass-observed worlds (blue circles, median 357.00 days and 39.94 parsecs) from 278 mass-missing worlds (orange triangles, median 4.45 days and 300.00 parsecs)."
 planets = pd.read_csv("data/planets.csv")
@@ -1023,17 +998,17 @@ plt.show()
 
 ###
 
-Encoding missingness as a visual aesthetic (`color` and `marker`) preserves all `776` coordinate pairs and explains *why* `mass` is absent: space-based Transit telescopes detect tight, rapid orbits around faint stars hundreds of parsecs away that are too dim for ground-based Doppler spectroscopy, while direct `Imaging` detects young giants on `10,000`+ day orbits too slow to track over a single human career.
+Transit telescopes find close-in planets around faint, distant stars, too dim for the ground-based method that measures mass. Coloring by missingness keeps all 776 planets in view.
 
-### Exercise 10
+### Exercise 9
 
-Look at your finished orbital-period versus stellar-distance graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
-#| label: imputing-missing-values-and-mapping-selection-bias-10
+#| label: imputing-missing-values-and-mapping-selection-bias-9
 #| echo: false
 learnr2::question(
-  "Look at your finished orbital-period versus stellar-distance graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -1044,23 +1019,23 @@ learnr2::question(
 
 ###
 
-This log-log scatter plot displays stellar distance in parsecs on the vertical axis against orbital period in days on the horizontal axis for `776` exoplanets split by whether planet `mass` was observed (`498` blue circles) or missing (`278` orange triangles). Worlds with observed `mass` sit around nearby stars (median `39.94` parsecs) on wider orbits (median `357.00` days), whereas worlds missing `mass` concentrate at short orbits (median `4.45` days) around distant stars (median `300.00` parsecs) with a secondary group of ultra-wide-orbit imaged planets.
+The plot shows stellar distance against orbital period for 776 exoplanets, split by whether mass was observed. Planets with a mass orbit nearby stars on wider orbits, while planets without one have short orbits around distant stars.
 
 ###
 
-Plotting observed coordinates colored by missingness status is one of the fastest ways to test whether values are missing completely at random before choosing between `dropna()` and `fillna()`.
+Coloring observed values by whether another value is missing is a quick test of whether the values are missing at random.
 
 ## Summary
 
-This tutorial covered [Handling Missing Data](https://jakevdp.github.io/PythonDataScienceHandbook/03.04-missing-values.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **NumPy** and **pandas** represent missing entries through sentinel values and nullable data types, how `isna()`, `notna()`, `dropna()`, and `fillna()` filter or impute incomplete tables, and how **Matplotlib** exposes observational bias in exoplanet surveys.
+This tutorial covered [Handling Missing Data](https://jakevdp.github.io/PythonDataScienceHandbook/03.04-missing-values.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You compared ways of marking missing values, audited and dropped them in an exoplanet catalog, filled them in several ways, and showed which planets lack a mass.
 
-For further reading, consult the [pandas Working with Missing Data User Guide](https://pandas.pydata.org/docs/user_guide/missing_data.html) for nullable dtypes, `pd.NA` propagation rules, and interpolation options, and the [pandas Nullable Integer Data Type Guide](https://pandas.pydata.org/docs/user_guide/integer_na.html) for masked integer arrays.
+The **pandas** guides to [missing data](https://pandas.pydata.org/docs/user_guide/missing_data.html) and [nullable integers](https://pandas.pydata.org/docs/user_guide/integer_na.html) cover these tools in more detail.
 
 Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
 
 ### Exercise 1
 
-Render `work.qmd` one last time and inspect `work.html` in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub.
+Render `work.qmd` one last time and check that both finished graphics look clean. Commit and push.
 
 Open your `handling-missing-data` repo on GitHub, click `work.qmd`, and paste the URL of that page below.
 
@@ -1068,7 +1043,7 @@ Open your `handling-missing-data` repo on GitHub, click `work.qmd`, and paste th
 #| label: summary-1
 #| echo: false
 learnr2::question(
-  "Render work.qmd one last time and inspect work.html in Live Server to make sure both finished graphics look clean. Commit and push all changes to GitHub. Open your handling-missing-data repo on GitHub, click work.qmd, and paste the URL of that page below.",
+  "Render work.qmd one last time and check that both finished graphics look clean. Commit and push. Open your handling-missing-data repo on GitHub, click work.qmd, and paste the URL of that page below.",
   type = "reflection_editable",
   show_text = FALSE
 )
@@ -1082,7 +1057,7 @@ https://github.com/your-username/handling-missing-data/blob/main/work.qmd
 
 ###
 
-Sharing the GitHub link to `work.qmd` documents the full filtering and imputation workflow behind both exoplanet graphics.
+As we have seen, Pandas treats `None`, `NaN`, and `NA` as essentially interchangeable for indicating missing or null values.
 
 ### Exercise 2
 
@@ -1112,7 +1087,7 @@ https://your-username.github.io/handling-missing-data/work.html
 
 ###
 
-Publishing `work.qmd` creates a self-contained HTML report of your **pandas** missing-data analysis that anyone can view in a browser.
+Missing data is tracked either with a *mask*, a separate record of which entries are missing, or with a *sentinel*, a special value such as `NaN` stored in the data itself.
 
 ## Your Answers
 

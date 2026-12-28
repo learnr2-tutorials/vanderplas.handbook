@@ -64,7 +64,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [In-Depth: Kernel Density Estimation](https://jakevdp.github.io/PythonDataScienceHandbook/05.13-kernel-density-estimation.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[Scikit-Learn](https://scikit-learn.org/stable/)** estimates continuous probability distributions with `KernelDensity()`, selects optimal smoothing bandwidths via cross-validation, and powers a custom generative classifier built with **[NumPy](https://numpy.org/doc/stable/)**, **[SciPy](https://scipy.org/)**, **[pandas](https://pandas.pydata.org/docs/)**, and **[Matplotlib](https://matplotlib.org/stable/)** on `64`-dimensional handwritten digit scans. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+This tutorial covers [In-Depth: Kernel Density Estimation](https://jakevdp.github.io/PythonDataScienceHandbook/05.13-kernel-density-estimation.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will use **[Scikit-Learn](https://scikit-learn.org/stable/)** to estimate a density with kernels, choose its bandwidth by cross-validation, and build a classifier for handwritten digits, with **[NumPy](https://numpy.org/doc/stable/)**, **[SciPy](https://scipy.org/)**, **[pandas](https://pandas.pydata.org/docs/)**, and **[Matplotlib](https://matplotlib.org/stable/)**. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -104,7 +104,7 @@ work_files
 
 ###
 
-A histogram divides the data into discrete bins, counts the number of points that fall in each bin, and then visualizes the results in an intuitive manner. Listing `work_files` in `.gitignore` keeps Quarto's generated HTML support folder out of version control while you iterate on `work.qmd`.
+A histogram divides the data into discrete bins, counts the number of points that fall in each bin, and then visualizes the results in an intuitive manner.
 
 ### Exercise 2
 
@@ -150,15 +150,15 @@ digits = load_digits()
 
 ###
 
-Bundled offline inside **Scikit-Learn**, `load_digits()` supplies `1,797` grayscale `8` by `8` scans of handwritten numerals (`0` through `9`) with zero network requests at render time.
+**Scikit-Learn** ships the digits data with the package, so `load_digits()` needs no download. It holds 1,797 handwritten digits, each an 8 by 8 grid of pixels.
 
 ## From histograms to cross-validated kernel density
 
-One of the issues with using a histogram as a density estimator is that the choice of bin size and location can lead to representations that have qualitatively different features. This section demonstrates how a small bin-edge shift flips an apparent distribution from bimodal to unimodal, replaces fixed bins with point-centered boxcar and Gaussian kernels, and tunes smoothing bandwidth via leave-one-out cross-validation.
+One of the issues with using a histogram as a density estimator is that the choice of bin size and location can lead to representations that have qualitatively different features. This section replaces the bins with a smooth curve and lets cross-validation choose how smooth it is.
 
 ### Exercise 1
 
-Add a new Python code chunk to `work.qmd` that defines `make_data(N, f=0.3, rseed=1)` — drawing `N` standard normal values via `np.random.RandomState(rseed)` and adding `5` to the slice starting at index `int(f * N)` — then generates `1,000` observations, computes a `30`-bin normalized density histogram, and displays a one-row DataFrame verifying the sample count, fraction of points below `2.5`, bin width, peak bin density, and total bar area (`sum(density * widths)`) rounded to `4` decimal places (`3` places for the lower-mode share). Render.
+Add a new Python chunk that defines `make_data(N, f=0.3, rseed=1)`: `N` standard normal values from seed `rseed`, with 5 added to all but the first fraction `f`. Draw 1,000 values, make a 30-bin density histogram, and show the total area of its bars in a table. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -168,7 +168,7 @@ CP/CR.
 #| label: from-histograms-to-cross-validated-kernel-density-1
 #| echo: false
 learnr2::question(
-  "Add a new Python code chunk to work.qmd that defines make_data(N, f=0.3, rseed=1) — drawing N standard normal values via np.random.RandomState(rseed) and adding 5 to the slice starting at index int(f * N) — then generates 1,000 observations, computes a 30-bin normalized density histogram, and displays a one-row DataFrame verifying the sample count, fraction of points below 2.5, bin width, peak bin density, and total bar area (sum(density * widths)) rounded to 4 decimal places (3 places for the lower-mode share). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a new Python chunk that defines make_data(N, f=0.3, rseed=1): N standard normal values from seed rseed, with 5 added to all but the first fraction f. Draw 1,000 values, make a 30-bin density histogram, and show the total area of its bars in a table. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -193,11 +193,11 @@ pd.DataFrame({
 
 ###
 
-Dividing raw bin counts by `N * bin_width` (`1000 * 0.3917`) rescales the vertical axis to probability per unit `x` so the `30` bar areas sum to `1.0` while preserving the `30%` / `70%` split (`0.306` below `2.5`) between modes at `0` and `5`.
+A density histogram divides each count by the number of points times the bin width. That makes the bar areas add up to 1, so a bar's height is probability per unit of `x`.
 
 ### Exercise 2
 
-See how fragile fixed bin edges become on a small sample. Replace the code in that working chunk to draw `x = make_data(20)` and histogram those exact `20` observations across `9` equal-width bins spanning `[-5, 10]` (`np.linspace(-5, 10, 10)`) shifted by `offset = 0.0` versus `offset = 0.6`, displaying a two-row DataFrame with each offset's integer bin counts, number of interior local count peaks, and peak bin centers rounded to `2` decimal places. Render.
+Replace the code so that it counts the points of `make_data(20)` in 9 equal bins from -5 to 10, and again with the bins shifted right by 0.6. Show each version's counts and peaks in a table. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -207,7 +207,7 @@ CP/CR.
 #| label: from-histograms-to-cross-validated-kernel-density-2
 #| echo: false
 learnr2::question(
-  "See how fragile fixed bin edges become on a small sample. Replace the code in that working chunk to draw x = make_data(20) and histogram those exact 20 observations across 9 equal-width bins spanning [-5, 10] (np.linspace(-5, 10, 10)) shifted by offset = 0.0 versus offset = 0.6, displaying a two-row DataFrame with each offset's integer bin counts, number of interior local count peaks, and peak bin centers rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it counts the points of make_data(20) in 9 equal bins from -5 to 10, and again with the bins shifted right by 0.6. Show each version's counts and peaks in a table. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -238,11 +238,11 @@ pd.DataFrame(shift_rows)
 
 ###
 
-Sliding the `1.67`-unit bin grid right by `0.6` without changing a single observation turns `2` clear peaks at `-0.83` and `4.17` (`[0, 1, 3, 2, 1, 7, 5, 1, 0]`) into `1` unimodal right-skewed peak at `4.77` (`[0, 2, 2, 2, 2, 9, 3, 0, 0]`).
+Shifting the bins, without changing a single point, turns two peaks into one. The same 20 points look bimodal or unimodal, depending only on where the bin edges fall.
 
 ### Exercise 3
 
-Eliminate arbitrary bin boundaries by centering a unit-width (`1.0`) block directly on each of the `20` observations. Replace the code in the working chunk to evaluate the raw point-centered block sum (`|xi - x_d| < 0.5`) across `1,000` grid points on `[-4, 8]` alongside a normalized **Scikit-Learn** `tophat` kernel density estimator with half-width `bandwidth = 0.5`, displaying a one-row DataFrame comparing raw peak height, raw trapezoidal area, KDE peak density, KDE area, and the peak ratio (`raw / kde`). Render.
+Replace the code so that, instead of using bins, it stacks a block of width 1 on each of the 20 points. Compare that raw stack with a **Scikit-Learn** tophat kernel density estimate of bandwidth 0.5, showing the peak and area of each. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -252,7 +252,7 @@ CP/CR.
 #| label: from-histograms-to-cross-validated-kernel-density-3
 #| echo: false
 learnr2::question(
-  "Eliminate arbitrary bin boundaries by centering a unit-width (1.0) block directly on each of the 20 observations. Replace the code in the working chunk to evaluate the raw point-centered block sum (|xi - x_d| < 0.5) across 1,000 grid points on [-4, 8] alongside a normalized Scikit-Learn tophat kernel density estimator with half-width bandwidth = 0.5, displaying a one-row DataFrame comparing raw peak height, raw trapezoidal area, KDE peak density, KDE area, and the peak ratio (raw / kde). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that, instead of using bins, it stacks a block of width 1 on each of the 20 points. Compare that raw stack with a Scikit-Learn tophat kernel density estimate of bandwidth 0.5, showing the peak and area of each. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -279,11 +279,11 @@ pd.DataFrame({
 
 ###
 
-In **Scikit-Learn**, a `tophat` kernel with `bandwidth = 0.5` spans `[xi - 0.5, xi + 0.5]` (full width `1.0`) and divides the `20.0`-unit raw block stack by `N = 20`, scaling the `7.0` overlap peak down to `0.35` so the total curve area equals `0.999` (`~1.0`).
+The free parameters of kernel density estimation are the *kernel*, which specifies the shape of the distribution placed at each point, and the *kernel bandwidth*, which controls the size of the kernel at each point. Here the kernel is a tophat block and the bandwidth is 0.5.
 
 ### Exercise 4
 
-Swap stair-step `tophat` blocks for smooth bell curves and inspect what `score_samples()` actually returns. Replace the code in the working chunk to fit `KernelDensity()` at `bandwidth = 1.0` on `x = make_data(20)` using both `"tophat"` and `"gaussian"` kernels across `x_d = np.linspace(-4, 8, 1000)`, displaying a two-row DataFrame with minimum and maximum raw `score_samples()` values (`3` decimals), peak exponentiated density (`4` decimals), and numerical area under the exponentiated curve (`4` decimals). Render.
+Replace the code so that it fits tophat and Gaussian kernel density estimates, both with bandwidth 1, to `make_data(20)`. On a grid from -4 to 8, show each model's lowest and highest scores and the area under its density curve. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -293,7 +293,7 @@ CP/CR.
 #| label: from-histograms-to-cross-validated-kernel-density-4
 #| echo: false
 learnr2::question(
-  "Swap stair-step tophat blocks for smooth bell curves and inspect what score_samples() actually returns. Replace the code in the working chunk to fit KernelDensity() at bandwidth = 1.0 on x = make_data(20) using both \"tophat\" and \"gaussian\" kernels across x_d = np.linspace(-4, 8, 1000), displaying a two-row DataFrame with minimum and maximum raw score_samples() values (3 decimals), peak exponentiated density (4 decimals), and numerical area under the exponentiated curve (4 decimals). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it fits tophat and Gaussian kernel density estimates, both with bandwidth 1, to make_data(20). On a grid from -4 to 8, show each model's lowest and highest scores and the area under its density curve. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -323,11 +323,11 @@ pd.DataFrame(kern_rows)
 
 ###
 
-The free parameters of kernel density estimation are the *kernel*, which specifies the shape of the distribution placed at each point, and the *kernel bandwidth*, which controls the size of the kernel at each point. Because `score_samples()` returns natural **log-densities** (`-5.278` to `-1.625` for `gaussian`, and `-inf` outside `tophat` support), plotting raw outputs directly would draw negative values unless you apply `np.exp()` first (`0.9870` area on `[-4, 8]`, with the remaining `0.0130` in Gaussian tails beyond `8`).
+The result here is normalized such that the area under the curve is equal to 1. The model's scores are log densities, so they must be exponentiated before they are plotted.
 
 ### Exercise 5
 
-Measure how bandwidth shifts the bias–variance balance against the exact generating distribution $0.3\,\mathcal{N}(0, 1) + 0.7\,\mathcal{N}(5, 1)$. Replace the code in the working chunk to evaluate Gaussian KDEs at `bandwidth` values `[0.20, 1.00, 3.00]` on `x = make_data(20)` across `x_d = np.linspace(-4, 8, 1000)`, displaying a three-row DataFrame with `bandwidth`, local interior peak count, peak density, and root-mean-square error (`true_pdf_rmse`) against the true bimodal density rounded to `4` decimal places. Render.
+Replace the code so that it fits Gaussian kernel density estimates with bandwidths 0.2, 1, and 3 to `make_data(20)`. On the same grid, show how many peaks each curve has and how far it is from the true density, 0.3 N(0, 1) + 0.7 N(5, 1). Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -337,7 +337,7 @@ CP/CR.
 #| label: from-histograms-to-cross-validated-kernel-density-5
 #| echo: false
 learnr2::question(
-  "Measure how bandwidth shifts the bias–variance balance against the exact generating distribution 0.3 N(0, 1) + 0.7 N(5, 1). Replace the code in the working chunk to evaluate Gaussian KDEs at bandwidth values [0.20, 1.00, 3.00] on x = make_data(20) across x_d = np.linspace(-4, 8, 1000), displaying a three-row DataFrame with bandwidth, local interior peak count, peak density, and root-mean-square error (true_pdf_rmse) against the true bimodal density rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it fits Gaussian kernel density estimates with bandwidths 0.2, 1, and 3 to make_data(20). On the same grid, show how many peaks each curve has and how far it is from the true density, 0.3 N(0, 1) + 0.7 N(5, 1). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -370,17 +370,17 @@ pd.DataFrame(bw_rows)
 
 ###
 
-The final estimate produced by a KDE procedure can be quite sensitive to the choice of bandwidth, which is the knob that controls the bias–variance trade-off in the estimate of density. Narrow `0.20` bells splinter `20` observations into `8` noisy spikes (`0.0552` RMSE), whereas wide `3.00` bells blur both modes into `1` flat mound (`0.0707` RMSE) compared with `2` clean modes at `1.00` (`0.0376` RMSE).
+The final estimate produced by a KDE procedure can be quite sensitive to the choice of bandwidth, which is the knob that controls the bias–variance trade-off in the estimate of density. Here 0.2 gives 8 noisy peaks and 3 gives a single flat mound.
 
 ### Exercise 6
 
-Look at the three-bandwidth comparison table on your rendered page. Describe what this table shows.
+In your own words, what does the bandwidth control in kernel density estimation?
 
 ```{r}
 #| label: from-histograms-to-cross-validated-kernel-density-6
 #| echo: false
 learnr2::question(
-  "Look at the three-bandwidth comparison table on your rendered page. Describe what this table shows.",
+  "In your own words, what does the bandwidth control in kernel density estimation?",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -391,15 +391,15 @@ learnr2::question(
 
 ###
 
-This table compares Gaussian kernel density estimates on `20` bimodal observations across bandwidths of `0.20`, `1.00`, and `3.00`. A narrow `0.20` bandwidth overfits into `8` local peaks with `0.0552` error and a wide `3.00` bandwidth underfits into `1` flat peak with `0.0707` error, while an intermediate `1.00` bandwidth recovers `2` peaks and cuts true-density RMSE to `0.0376`.
+The bandwidth sets the size of the kernel placed at each point. A narrow bandwidth gives a noisy estimate with many peaks, and a wide one blurs real features into a single mound.
 
 ###
 
-In real applications the true data-generating density is unknown, so bandwidth selection relies on held-out log-likelihood rather than ground-truth RMSE.
+In real applications the true data-generating density is unknown, so bandwidth selection relies on held-out log-likelihood rather than on the error against a true density.
 
 ### Exercise 7
 
-Select the bandwidth empirically using leave-one-out cross-validation (`LeaveOneOut()`), which fits `19` training points and scores log-density on the `1` held-out point across all `20` folds. Replace the code in the working chunk to search `20` log-spaced Gaussian bandwidths from `0.1` to `10.0` (`10 ** np.linspace(-1, 1, 20)`) via `GridSearchCV()`, displaying `5` representative rows (indices `0`, `4`, `grid_1d.best_index_`, `14`, and `19`) with `bandwidth` (`2` decimals), mean held-out log-likelihood (`4` decimals), and `true_pdf_rmse` (`4` decimals). Render.
+Replace the code so that it uses leave-one-out cross-validation to choose a Gaussian bandwidth for `make_data(20)`, from 20 values spaced evenly on a log scale between 0.1 and 10. Show a few of the candidates and their scores. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -409,7 +409,7 @@ CP/CR.
 #| label: from-histograms-to-cross-validated-kernel-density-7
 #| echo: false
 learnr2::question(
-  "Select the bandwidth empirically using leave-one-out cross-validation (LeaveOneOut()), which fits 19 training points and scores log-density on the 1 held-out point across all 20 folds. Replace the code in the working chunk to search 20 log-spaced Gaussian bandwidths from 0.1 to 10.0 (10 ** np.linspace(-1, 1, 20)) via GridSearchCV(), displaying 5 representative rows (indices 0, 4, grid_1d.best_index_, 14, and 19) with bandwidth (2 decimals), mean held-out log-likelihood (4 decimals), and true_pdf_rmse (4 decimals). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it uses leave-one-out cross-validation to choose a Gaussian bandwidth for make_data(20), from 20 values spaced evenly on a log scale between 0.1 and 10. Show a few of the candidates and their scores. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -449,11 +449,11 @@ pd.DataFrame(loo_rows)
 
 ###
 
-Because `KernelDensity` defines a built-in `.score()` method returning total log-likelihood, `GridSearchCV()` works out of the box without a target vector `y`, peaking at `bandwidth = 1.13` (`mean_loocv_loglik = -2.3401`, `true_pdf_rmse = 0.0416`) while severely penalizing spiky `0.10` (`-12.2531`).
+Cross-validation picks bandwidth 1.13, the one with the highest held-out log-likelihood. It needs no labels, because a density model is scored by how likely it finds each held-out point.
 
 ### Exercise 8
 
-Check how cross-validated bandwidth tightens as more observations arrive. Replace the code in the working chunk to run `5`-fold `GridSearchCV()` across `15` log-spaced Gaussian bandwidths on `[0.15, 2.5]` for sample sizes `N` in `[20, 200, 1000]`, displaying a three-row DataFrame with `n_samples`, `cv_bandwidth` (`2` decimals), `detected_peaks`, and `true_pdf_rmse` (`4` decimals). Render.
+Replace the code so that it repeats the search with 5-fold cross-validation for samples of 20, 200, and 1,000 points, choosing from 15 bandwidths spaced on a log scale between 0.15 and 2.5. Show the chosen bandwidth and its error for each sample. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -463,7 +463,7 @@ CP/CR.
 #| label: from-histograms-to-cross-validated-kernel-density-8
 #| echo: false
 learnr2::question(
-  "Check how cross-validated bandwidth tightens as more observations arrive. Replace the code in the working chunk to run 5-fold GridSearchCV() across 15 log-spaced Gaussian bandwidths on [0.15, 2.5] for sample sizes N in [20, 200, 1000], displaying a three-row DataFrame with n_samples, cv_bandwidth (2 decimals), detected_peaks, and true_pdf_rmse (4 decimals). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it repeats the search with 5-fold cross-validation for samples of 20, 200, and 1,000 points, choosing from 15 bandwidths spaced on a log scale between 0.15 and 2.5. Show the chosen bandwidth and its error for each sample. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -496,11 +496,11 @@ pd.DataFrame(scale_rows)
 
 ###
 
-Growing the dataset fiftyfold from `20` to `1,000` points lets `5`-fold cross-validation narrow the Gaussian kernel from `1.37` down to `0.41`, cutting true-density RMSE sixfold from `0.0485` to `0.0081` while consistently resolving `2` modes.
+With the largest sample, cross-validation narrows the bandwidth from 1.37 to 0.41. More data supports a narrower kernel and a closer fit to the true density.
 
 ### Exercise 9
 
-Keeping `x = make_data(20)`, `x_d`, `true_pdf`, and `grid_1d` (`best_h1 = float(grid_1d.best_params_["bandwidth"])`) at the top of your Topic 1 chunk, update the bottom of that chunk to draw a rough one-dimensional comparison plot over `[-4, 8]` showing the dashed true bimodal density, Gaussian KDE curves at narrow (`0.20`), LOOCV-optimal (`1.13`), and wide (`3.00`) bandwidths, and vertical rug ticks along the bottom for all `20` sample points, keeping default axes for now. Render.
+Replace the code so that it plots, for `make_data(20)`, the true density as a dashed line and Gaussian kernel density curves at bandwidths 0.2, 3, and the leave-one-out choice. Mark each data point with a tick along the bottom. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -508,7 +508,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: from-histograms-to-cross-validated-kernel-density-9
 #| echo: false
 learnr2::question(
-  "Keeping x = make_data(20), x_d, true_pdf, and grid_1d (best_h1 = float(grid_1d.best_params_[\"bandwidth\"])) at the top of your Topic 1 chunk, update the bottom of that chunk to draw a rough one-dimensional comparison plot over [-4, 8] showing the dashed true bimodal density, Gaussian KDE curves at narrow (0.20), LOOCV-optimal (1.13), and wide (3.00) bandwidths, and vertical rug ticks along the bottom for all 20 sample points, keeping default axes for now. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code so that it plots, for make_data(20), the true density as a dashed line and Gaussian kernel density curves at bandwidths 0.2, 3, and the leave-one-out choice. Mark each data point with a tick along the bottom. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -545,11 +545,11 @@ plt.show()
 
 ###
 
-Placing rug ticks directly beneath the three curves reveals why `h = 0.20` erupts into an isolated spike above lone observations near `-2.3` and `2.9` while `h = 1.13` bridges nearby points into two smooth bells.
+Too narrow a bandwidth leads to a high-variance estimate (i.e., overfitting), where the presence or absence of a single point makes a large difference. The ticks show this at 0.2, which raises a spike over each lone point.
 
 ### Exercise 10
 
-Polish that one-dimensional kernel density graphic in the working chunk for publication: shade the LOOCV-optimal curve (`h = 1.13`, `RMSE 0.0416`) softly behind the dashed true bimodal curve (`0.3 N(0, 1) + 0.7 N(5, 1)`), style the undersmoothed (`h = 0.20`, `8` peaks) and oversmoothed (`h = 3.00`, `1` peak) curves with distinct colors and line styles above the `n = 20` rug ticks, drop the numeric y-axis label, y-axis ticks, and left, top, and right spines, keep subtle vertical grid lines, and supply a Title-Case title, a takeaway subtitle, a human-readable horizontal axis label with units, and a `Source:` caption. Render.
+Polish the plot. Shade the cross-validated curve, and drop the vertical axis and all spines but the bottom one, keeping a light grid. Add a title, a subtitle that states the takeaway, an x-axis label, and a `Source:` caption. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -557,7 +557,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: from-histograms-to-cross-validated-kernel-density-10
 #| echo: false
 learnr2::question(
-  "Polish that one-dimensional kernel density graphic in the working chunk for publication: shade the LOOCV-optimal curve (h = 1.13, RMSE 0.0416) softly behind the dashed true bimodal curve (0.3 N(0, 1) + 0.7 N(5, 1)), style the undersmoothed (h = 0.20, 8 peaks) and oversmoothed (h = 3.00, 1 peak) curves with distinct colors and line styles above the n = 20 rug ticks, drop the numeric y-axis label, y-axis ticks, and left, top, and right spines, keep subtle vertical grid lines, and supply a Title-Case title, a takeaway subtitle, a human-readable horizontal axis label with units, and a Source: caption. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Polish the plot. Shade the cross-validated curve, and drop the vertical axis and all spines but the bottom one, keeping a light grid. Add a title, a subtitle that states the takeaway, an x-axis label, and a Source: caption. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -656,17 +656,17 @@ plt.show()
 
 ###
 
-Dropping the vertical tick scale on a finished density plot keeps readers from misreading density height as sample probability and focuses comparison on mode locations (`0` and `5`) and relative concentration across `[-4, 8]`.
+Without a vertical scale, readers do not mistake density height for probability. The eye goes instead to where the two modes sit, near 0 and 5.
 
 ### Exercise 11
 
-Look at your finished kernel bandwidth comparison graphic in `work.html`. Describe what this graphic shows.
+Look at your finished kernel density graphic in `work.html`. Describe what this graphic shows.
 
 ```{r}
 #| label: from-histograms-to-cross-validated-kernel-density-11
 #| echo: false
 learnr2::question(
-  "Look at your finished kernel bandwidth comparison graphic in work.html. Describe what this graphic shows.",
+  "Look at your finished kernel density graphic in work.html. Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -677,11 +677,11 @@ learnr2::question(
 
 ###
 
-This density chart compares three Gaussian kernel bandwidths on `20` observations drawn from a two-mode mixture centered at `0` and `5`. Leave-one-out cross-validation selects bandwidth `1.13`, whose shaded blue curve tracks both true modes with `0.0416` RMSE, whereas narrow `0.20` overfits into `8` sharp spikes above individual rug ticks and wide `3.00` smears both clusters into `1` flat curve.
+The graphic shows three kernel density estimates for 20 points drawn from two bumps, at 0 and 5. The cross-validated bandwidth, 1.13, follows the true density closely. Bandwidth 0.2 is spiky, and 3 smears both bumps into one.
 
 ###
 
-Point-centered Gaussian kernels remove histogram bin-edge sensitivity completely, leaving a single continuous bandwidth parameter that cross-validation can tune automatically.
+Kernels centered on the points remove the histogram's dependence on bin edges. What is left is one number, the bandwidth, which cross-validation can choose.
 
 ### Exercise 12
 
@@ -715,15 +715,15 @@ b47e29a Add cross-validated kernel density comparison
 
 ###
 
-Checkpointing `work.qmd` preserves your finished one-dimensional KDE graphic before you build a `64`-dimensional generative digit classifier.
+A Gaussian kernel never quite reaches zero, so each point adds a little density everywhere. A tophat kernel adds nothing beyond its edge.
 
 ## Generative digit classification with a custom KDE estimator
 
-For Gaussian naive Bayes, the generative model is a simple axis-aligned Gaussian. With a density estimation algorithm like KDE, we can remove the "naive" element and perform the same classification with a more sophisticated generative model for each class. This section builds a custom `KDEClassifier` compatible with **Scikit-Learn**'s `GridSearchCV()`, stabilizes `64`-dimensional posterior probabilities against floating-point underflow, and benchmarks digit recognition accuracy against `GaussianNB()`.
+With a density estimation algorithm like KDE, we can remove the "naive" element and perform the same classification with a more sophisticated generative model for each class. This section builds that classifier for the handwritten digits.
 
 ### Exercise 1
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that audits `digits.data` and `digits.target`, displaying a one-row DataFrame with total image count, pixel feature count, pixel intensity range (`min to max`), smallest-to-largest class sample counts, and median pairwise Euclidean distance across all unique pairs of the first `200` scans rounded to `2` decimal places. Render.
+Start a new chunk that describes the digits data in a one-row table: the number of images and of pixels, the range of pixel values, the smallest and largest class, and the median distance between pairs of the first 200 images. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -733,7 +733,7 @@ CP/CR.
 #| label: generative-digit-classification-with-a-custom-kde-estimator-1
 #| echo: false
 learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that audits digits.data and digits.target, displaying a one-row DataFrame with total image count, pixel feature count, pixel intensity range (min to max), smallest-to-largest class sample counts, and median pairwise Euclidean distance across all unique pairs of the first 200 scans rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new chunk that describes the digits data in a one-row table: the number of images and of pixels, the range of pixel values, the smallest and largest class, and the median distance between pairs of the first 200 images. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -758,11 +758,11 @@ pd.DataFrame({
 
 ###
 
-Across `64` integer pixels ranging from `0` to `16`, typical `8` by `8` scans sit `49.21` Euclidean units apart across `10` nearly balanced classes (`174` to `183` images per digit), meaning `64`-dimensional kernel bandwidths must be much larger than `1.0` to bridge neighboring examples.
+Each image is a point in 64 dimensions, and a typical pair of images sits 49.21 units apart. A kernel must be much wider than 1 to reach from one image to its neighbors.
 
 ### Exercise 2
 
-Establish the axis-aligned Naive Bayes benchmark on all `1,797` digits before writing the custom estimator. Replace the code in this second chunk to compute `5`-fold cross-validated accuracy (`cross_val_score()`) and out-of-fold predictions (`cross_val_predict()`) for `GaussianNB()`, printing the overall `5`-fold accuracy mean and standard deviation (`1` decimal place) followed by a four-row DataFrame of the `4` lowest-recall digit classes (`digit`, `n_images`, `gnb_acc_pct` rounded to `1` decimal place). Render.
+Replace the code so that it measures the 5-fold cross-validated accuracy of Gaussian naive Bayes on all 1,797 digits. Also show the 4 digits it gets right least often. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -772,7 +772,7 @@ CP/CR.
 #| label: generative-digit-classification-with-a-custom-kde-estimator-2
 #| echo: false
 learnr2::question(
-  "Establish the axis-aligned Naive Bayes benchmark on all 1,797 digits before writing the custom estimator. Replace the code in this second chunk to compute 5-fold cross-validated accuracy (cross_val_score()) and out-of-fold predictions (cross_val_predict()) for GaussianNB(), printing the overall 5-fold accuracy mean and standard deviation (1 decimal place) followed by a four-row DataFrame of the 4 lowest-recall digit classes (digit, n_images, gnb_acc_pct rounded to 1 decimal place). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code so that it measures the 5-fold cross-validated accuracy of Gaussian naive Bayes on all 1,797 digits. Also show the 4 digits it gets right least often. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -801,11 +801,11 @@ print(
 
 ###
 
-Fitting one independent pixel-by-pixel Gaussian per class reaches `80.7% +/- 3.4%` overall accuracy because it ignores stroke correlations across neighboring pixels, missing over a third of handwritten `9`s (`62.8%`) and `2`s (`63.3%`).
+For Gaussian naive Bayes, the generative model is a simple axis-aligned Gaussian. It treats each pixel as independent of its neighbors and reaches 80.7% accuracy.
 
 ### Exercise 3
 
-Implement the chapter's generative Bayes classifier `RawKDEClassifier(BaseEstimator, ClassifierMixin)` in the working chunk: store explicit `bandwidth=1.0` and `kernel="gaussian"` attributes unchanged in `__init__()`, fit one `KernelDensity` per sorted class in `fit()` while saving `classes_`, `models_`, and `logpriors_` and returning `self`, normalize `np.exp(logprobs + self.logpriors_)` across classes in `predict_proba()`, and return the highest-probability class in `predict()`. Fit `RawKDEClassifier(bandwidth=5.0)` on the first `1,400` digits, print held-out accuracy (`1` decimal place) on the remaining `397` digits, and display a five-row DataFrame of digits `0` through `4` (`train_count`, `log_prior`, `prior_prob` rounded to `4` decimals). Render.
+Write the chapter's `RawKDEClassifier`, a **Scikit-Learn** estimator that fits one kernel density per digit and predicts the most probable digit. Fit it with bandwidth 5 to the first 1,400 digits. Show its accuracy on the rest, and the class priors of digits 0 to 4. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -815,7 +815,7 @@ CP/CR.
 #| label: generative-digit-classification-with-a-custom-kde-estimator-3
 #| echo: false
 learnr2::question(
-  "Implement the chapter's generative Bayes classifier RawKDEClassifier(BaseEstimator, ClassifierMixin) in the working chunk: store explicit bandwidth=1.0 and kernel=\"gaussian\" attributes unchanged in __init__(), fit one KernelDensity per sorted class in fit() while saving classes_, models_, and logpriors_ and returning self, normalize np.exp(logprobs + self.logpriors_) across classes in predict_proba(), and return the highest-probability class in predict(). Fit RawKDEClassifier(bandwidth=5.0) on the first 1,400 digits, print held-out accuracy (1 decimal place) on the remaining 397 digits, and display a five-row DataFrame of digits 0 through 4 (train_count, log_prior, prior_prob rounded to 4 decimals). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Write the chapter's RawKDEClassifier, a Scikit-Learn estimator that fits one kernel density per digit and predicts the most probable digit. Fit it with bandwidth 5 to the first 1,400 digits. Show its accuracy on the rest, and the class priors of digits 0 to 4. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -866,11 +866,11 @@ pd.DataFrame({
 
 ###
 
-Notice that each persistent result of the fit is stored with a trailing underscore (e.g., `self.logpriors_`). Keeping `__init__()` free of side effects and inheriting from `BaseEstimator` and `ClassifierMixin` gives `RawKDEClassifier` automatic parameter cloning and default `.score()` evaluation (`96.5%` on the `397` held-out images).
+Notice that each persistent result of the fit is stored with a trailing underscore (e.g., `self.logpriors_`). The `predict` method uses these probabilities and simply returns the class with the largest probability.
 
 ### Exercise 4
 
-Test what happens to `np.exp(logprobs + self.logpriors_)` when `bandwidth` shrinks to `0.5` in `64` dimensions, then define a stabilized `KDEClassifier` in the working chunk that subtracts each row's maximum log-joint score before exponentiating (`shifted = joint - joint.max(axis=1, keepdims=True)`). Compare `RawKDEClassifier` and `KDEClassifier` across `bandwidth` values `[0.5, 5.0]` on the `1,400` / `397` split (suppressing divide-by-zero warnings inside `warnings.catch_warnings()`), displaying a four-row DataFrame with `normalization`, `bandwidth`, `min_log_joint` (`1` decimal), `nan_rows`, and `valid_rows` (count of rows summing to `1.0`). Render.
+Define `KDEClassifier`, which subtracts each row's largest log score before exponentiating. Compare it with `RawKDEClassifier` at bandwidths 0.5 and 5 on the same split, counting the rows whose probabilities come out as NaN. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -880,7 +880,7 @@ CP/CR.
 #| label: generative-digit-classification-with-a-custom-kde-estimator-4
 #| echo: false
 learnr2::question(
-  "Test what happens to np.exp(logprobs + self.logpriors_) when bandwidth shrinks to 0.5 in 64 dimensions, then define a stabilized KDEClassifier in the working chunk that subtracts each row's maximum log-joint score before exponentiating (shifted = joint - joint.max(axis=1, keepdims=True)). Compare RawKDEClassifier and KDEClassifier across bandwidth values [0.5, 5.0] on the 1,400 / 397 split (suppressing divide-by-zero warnings inside warnings.catch_warnings()), displaying a four-row DataFrame with normalization, bandwidth, min_log_joint (1 decimal), nan_rows, and valid_rows (count of rows summing to 1.0). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Define KDEClassifier, which subtracts each row's largest log score before exponentiating. Compare it with RawKDEClassifier at bandwidths 0.5 and 5 on the same split, counting the rows whose probabilities come out as NaN. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -945,11 +945,11 @@ pd.DataFrame(uf_rows)
 
 ###
 
-The `predict` method uses these probabilities and simply returns the class with the largest probability. Because IEEE-754 `float64` `np.exp()` underflows to exact `0.0` below `-709.8`, log-joint scores plunging to `-6609.7` at `bandwidth = 0.5` turn `78` of `397` unshifted test rows into `0.0 / 0.0` (`NaN`), whereas subtracting each row's maximum cancels identically in numerator and denominator so all `397` rows remain finite.
+At bandwidth 0.5 the log scores fall so low that exponentiating them gives 0, and 0 divided by 0 is NaN. Subtracting each row's maximum first cancels out in the ratio, so every probability stays finite.
 
 ### Exercise 5
 
-Keep the `KDEClassifier` class definition at the top of your Topic 2 chunk and tune `bandwidth` across `7` log-spaced candidates from `1.0` to `100.0` (`np.logspace(0, 2, 7)`) on all `1,797` digits using `5`-fold `GridSearchCV(..., cv=5)`. Store the fitted search object as `grid_digits` and display a `7`-row DataFrame with `bandwidth` (`2` decimals), `cv_acc_pct` (`1` decimal), `cv_sd_pct` (`1` decimal), and `vs_gnb_pp` (percentage-point difference versus `GaussianNB()`, `1` decimal). Render.
+Use `KDEClassifier` and 5-fold cross-validation on all 1,797 digits to choose a bandwidth from 7 values spaced on a log scale from 1 to 100. Store the search as `grid_digits`. Show each bandwidth's accuracy and its gain over naive Bayes. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -959,7 +959,7 @@ CP/CR.
 #| label: generative-digit-classification-with-a-custom-kde-estimator-5
 #| echo: false
 learnr2::question(
-  "Keep the KDEClassifier class definition at the top of your Topic 2 chunk and tune bandwidth across 7 log-spaced candidates from 1.0 to 100.0 (np.logspace(0, 2, 7)) on all 1,797 digits using 5-fold GridSearchCV(..., cv=5). Store the fitted search object as grid_digits and display a 7-row DataFrame with bandwidth (2 decimals), cv_acc_pct (1 decimal), cv_sd_pct (1 decimal), and vs_gnb_pp (percentage-point difference versus GaussianNB(), 1 decimal). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Use KDEClassifier and 5-fold cross-validation on all 1,797 digits to choose a bandwidth from 7 values spaced on a log scale from 1 to 100. Store the search as grid_digits. Show each bandwidth's accuracy and its gain over naive Bayes. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -987,11 +987,11 @@ pd.DataFrame({
 
 ###
 
-Cross-validated accuracy climbs sharply from `43.5%` at narrow `bandwidth = 1.00` to a peak of `96.7% +/- 1.1%` at `bandwidth = 4.64` — beating `GaussianNB()` (`80.7%`) by `+16.0` percentage points — before tapering to `69.4%` at `bandwidth = 100.00` as wide `64`-D spheres wash out class boundaries.
+Accuracy peaks at 96.7% with bandwidth 4.64, 16.0 percentage points above naive Bayes. Narrower kernels miss the neighbors of an image, and wider ones blur the classes together.
 
 ### Exercise 6
 
-Find out which handwritten numerals drive that `+16.0` percentage-point leap. Keeping `KDEClassifier` and `grid_digits` above, update the bottom of your Topic 2 chunk to compute `5`-fold out-of-fold probability predictions (`cross_val_predict(..., cv=5, method="predict_proba")`) for `KDEClassifier` at `grid_digits.best_params_["bandwidth"]`, and display all `10` digits sorted from largest to smallest percentage-point recall gain over `GaussianNB()` (`digit`, `n_images`, `gnb_acc_pct`, `kde_acc_pct`, `gain_pp` rounded to `1` decimal place). Render.
+Get 5-fold cross-validated predictions from `KDEClassifier` at the best bandwidth. Compare each digit's accuracy with that of naive Bayes, sorted by the gain. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -1001,7 +1001,7 @@ CP/CR.
 #| label: generative-digit-classification-with-a-custom-kde-estimator-6
 #| echo: false
 learnr2::question(
-  "Find out which handwritten numerals drive that +16.0 percentage-point leap. Keeping KDEClassifier and grid_digits above, update the bottom of your Topic 2 chunk to compute 5-fold out-of-fold probability predictions (cross_val_predict(..., cv=5, method=\"predict_proba\")) for KDEClassifier at grid_digits.best_params_[\"bandwidth\"], and display all 10 digits sorted from largest to smallest percentage-point recall gain over GaussianNB() (digit, n_images, gnb_acc_pct, kde_acc_pct, gain_pp rounded to 1 decimal place). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Get 5-fold cross-validated predictions from KDEClassifier at the best bandwidth. Compare each digit's accuracy with that of naive Bayes, sorted by the gain. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -1040,46 +1040,21 @@ y_kde = np.argmax(kde_probs_oof, axis=1)
 
 ###
 
-Digits written with variable slant or loop placement gain the most: digit `2` jumps `+33.9` percentage points (`63.3%` to `97.2%`), digit `9` jumps `+31.1` points (`62.8%` to `93.9%`), and digit `1` jumps `+22.0` points (`75.3%` to `97.3%`), while digit `0` reaches `100.0%` (`178` of `178`).
+Digit 2 gains the most, from 63.3% to 97.2%. A kernel on every training image keeps distinct handwriting styles that a single Gaussian per class averages away.
 
 ### Exercise 7
 
-Look at the ten-digit accuracy comparison table on your rendered page. Describe what this table shows.
-
-```{r}
-#| label: generative-digit-classification-with-a-custom-kde-estimator-7
-#| echo: false
-learnr2::question(
-  "Look at the ten-digit accuracy comparison table on your rendered page. Describe what this table shows.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-This ten-row table compares `5`-fold out-of-fold recall between `GaussianNB()` and the `64`-dimensional `KDEClassifier` at bandwidth `4.64` across all `10` handwritten digits. Every single digit class improves under `KDEClassifier`, led by dramatic gains on digit `2` (`63.3%` to `97.2%`, `+33.9` percentage points), digit `9` (`62.8%` to `93.9%`, `+31.1` points), and digit `1` (`75.3%` to `97.3%`, `+22.0` points), while digits `0`, `7`, and `6` exceed `97%` under both models.
-
-###
-
-Modeling each class as a sum of `~144` `64`-dimensional Gaussian kernels preserves distinct handwriting styles (such as crossed vs. uncrossed `7`s or vertical vs. slanted `1`s) that collapse into a blurry average under a single Gaussian per class.
-
-### Exercise 8
-
-Audit posterior confidence and the remaining errors among `y_kde` and `kde_probs_oof`. Update the bottom of your Topic 2 chunk to print a two-row DataFrame comparing image count and mean winning posterior probability (`1` decimal place) on correctly classified versus misclassified scans, followed by the `4` most frequent `(true_digit, pred_digit)` confusion pairs. Render.
+Compare the classifier's confidence on the digits it got right with its confidence on the ones it got wrong. Also list its 4 most common mistakes, as pairs of true and predicted digit. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
 CP/CR.
 
 ```{r}
-#| label: generative-digit-classification-with-a-custom-kde-estimator-8
+#| label: generative-digit-classification-with-a-custom-kde-estimator-7
 #| echo: false
 learnr2::question(
-  "Audit posterior confidence and the remaining errors among y_kde and kde_probs_oof. Update the bottom of your Topic 2 chunk to print a two-row DataFrame comparing image count and mean winning posterior probability (1 decimal place) on correctly classified versus misclassified scans, followed by the 4 most frequent (true_digit, pred_digit) confusion pairs. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Compare the classifier's confidence on the digits it got right with its confidence on the ones it got wrong. Also list its 4 most common mistakes, as pairs of true and predicted digit. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -1088,7 +1063,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: generative-digit-classification-with-a-custom-kde-estimator-8-answer
+#| label: generative-digit-classification-with-a-custom-kde-estimator-7-answer
 #| echo: true
 max_conf = kde_probs_oof.max(axis=1)
 is_correct = y_kde == digits.target
@@ -1115,21 +1090,21 @@ print(
 
 ###
 
-Mean winning posterior confidence drops from `99.0%` across the `1,738` correct predictions to `83.8%` across the `59` errors, with pinched `8`s misread as `1`s (`9` cases) and ambiguous `3` / `8` / `9` loops (`4` to `5` cases each) accounting for nearly `40%` of all mistakes.
+Average confidence is 99.0% on correct predictions and 83.8% on errors. The most common mistake is an 8 read as a 1.
 
-### Exercise 9
+### Exercise 8
 
-Test why smooth unbounded `gaussian` tails matter so much in `64` dimensions compared with bounded `tophat` spheres. Update the bottom of your Topic 2 chunk to evaluate `KDEClassifier` on the `1,400` / `397` split across `kernel` in `["gaussian", "tophat"]` and `bandwidth` in `[best_bw, 25.0]`, displaying a four-row DataFrame with `kernel`, `bandwidth` (`2` decimals), `zero_support_imgs` (held-out images where all `10` class log-densities are `-inf`), and `test_acc_pct` (`1` decimal). Render.
+Compare Gaussian and tophat kernels in `KDEClassifier`, at the best bandwidth and at 25, on the 1,400 and 397 split. Show test accuracy, and count the test images for which every class has zero density. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
 CP/CR.
 
 ```{r}
-#| label: generative-digit-classification-with-a-custom-kde-estimator-9
+#| label: generative-digit-classification-with-a-custom-kde-estimator-8
 #| echo: false
 learnr2::question(
-  "Test why smooth unbounded gaussian tails matter so much in 64 dimensions compared with bounded tophat spheres. Update the bottom of your Topic 2 chunk to evaluate KDEClassifier on the 1,400 / 397 split across kernel in [\"gaussian\", \"tophat\"] and bandwidth in [best_bw, 25.0], displaying a four-row DataFrame with kernel, bandwidth (2 decimals), zero_support_imgs (held-out images where all 10 class log-densities are -inf), and test_acc_pct (1 decimal). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Compare Gaussian and tophat kernels in KDEClassifier, at the best bandwidth and at 25, on the 1,400 and 397 split. Show test accuracy, and count the test images for which every class has zero density. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -1138,7 +1113,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: generative-digit-classification-with-a-custom-kde-estimator-9-answer
+#| label: generative-digit-classification-with-a-custom-kde-estimator-8-answer
 #| echo: true
 k_rows = []
 with warnings.catch_warnings():
@@ -1159,19 +1134,19 @@ pd.DataFrame(k_rows)
 
 ###
 
-At `bandwidth = 4.64`, `272` of `397` test scans (`68.5%`) have **zero** training images within a `4.64`-unit `64`-D Euclidean sphere, collapsing `tophat` accuracy to `19.9%` until `bandwidth` widens to `25.00` (`90.7%`), whereas `gaussian` tails stay strictly positive everywhere and reach `96.5%` at `4.64`.
+At the best bandwidth, most test images have no training image inside the tophat's sphere, and its accuracy falls to 19.9%. A Gaussian kernel is never zero, so it reaches 96.5%.
 
-### Exercise 10
+### Exercise 9
 
-Update the bottom of your Topic 2 chunk (keeping `KDEClassifier`, `gnb_cv`, `y_gnb`, `grid_digits`, and `y_kde` computed above) to draw a rough logarithmic-x curve (`semilogx()`) of `5`-fold cross-validated accuracy across `bw_grid` from `1` to `100`, adding a dashed horizontal baseline for `GaussianNB()`'s `5`-fold accuracy (`0.807`). Render.
+Replace the bottom of the chunk with a plot of cross-validated accuracy against bandwidth, on a log scale, with a dashed line at the accuracy of naive Bayes. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: generative-digit-classification-with-a-custom-kde-estimator-10
+#| label: generative-digit-classification-with-a-custom-kde-estimator-9
 #| echo: false
 learnr2::question(
-  "Update the bottom of your Topic 2 chunk (keeping KDEClassifier, gnb_cv, y_gnb, grid_digits, and y_kde computed above) to draw a rough logarithmic-x curve (semilogx()) of 5-fold cross-validated accuracy across bw_grid from 1 to 100, adding a dashed horizontal baseline for GaussianNB()'s 5-fold accuracy (0.807). Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the bottom of the chunk with a plot of cross-validated accuracy against bandwidth, on a log scale, with a dashed line at the accuracy of naive Bayes. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1182,7 +1157,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: generative-digit-classification-with-a-custom-kde-estimator-10-answer
+#| label: generative-digit-classification-with-a-custom-kde-estimator-9-answer
 #| echo: true
 #| fig-alt: "Rough logarithmic-scale line plot of 5-fold cross-validated KDEClassifier accuracy on handwritten digits across bandwidths from 1 to 100, rising from 0.435 at bandwidth 1.0 to 0.967 at bandwidth 4.64 well above the dashed 0.807 GaussianNB baseline before declining to 0.694 at bandwidth 100."
 fig, ax = plt.subplots(figsize=(7.0, 4.1))
@@ -1202,19 +1177,19 @@ plt.show()
 
 ###
 
-Plotting `bandwidth` on a base-`10` logarithmic axis makes the broad high-accuracy plateau between `h = 4.64` (`96.7%`) and `h = 21.54` (`90.4%`) stand out cleanly above the `80.7%` Naive Bayes reference line.
+The log scale shows a broad plateau of high accuracy, between bandwidths 4.64 and 21.54. All of it sits well above the naive Bayes line.
 
-### Exercise 11
+### Exercise 10
 
-Polish that Topic 2 graphic into a two-panel (`1` by `2`) publication figure: in the left panel, plot `5`-fold CV accuracy (`%`) with `±1 SD` fold shading across log-spaced bandwidths formatted as plain numbers (`1`, `10`, `100`), the dashed `80.7%` `GaussianNB` baseline, and a highlighted marker at optimal `h = 4.64` (`96.7%`). In the right panel, plot horizontal dumbbell segments comparing `GaussianNB` and `KDEClassifier` recall (`%`) across all `10` digits ordered from smallest to largest gain (`+33.9` pp at the top for Digit `2`), placing the legend in the open lower-left area, removing top and right spines on both panels, adding light grids, and supplying a Title-Case main title, a figure-wide takeaway subtitle, panel titles, human-readable axis labels, and a `Source:` caption. Render.
+Make a two-panel figure: the accuracy curve on the left, and each digit's accuracy under both models on the right. Add a title, a subtitle that states the takeaway, axis labels, and a `Source:` caption, with no top or right spines and a light grid. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: generative-digit-classification-with-a-custom-kde-estimator-11
+#| label: generative-digit-classification-with-a-custom-kde-estimator-10
 #| echo: false
 learnr2::question(
-  "Polish that Topic 2 graphic into a two-panel (1 by 2) publication figure: in the left panel, plot 5-fold CV accuracy (%) with ±1 SD fold shading across log-spaced bandwidths formatted as plain numbers (1, 10, 100), the dashed 80.7% GaussianNB baseline, and a highlighted marker at optimal h = 4.64 (96.7%). In the right panel, plot horizontal dumbbell segments comparing GaussianNB and KDEClassifier recall (%) across all 10 digits ordered from smallest to largest gain (+33.9 pp at the top for Digit 2), placing the legend in the open lower-left area, removing top and right spines on both panels, adding light grids, and supplying a Title-Case main title, a figure-wide takeaway subtitle, panel titles, human-readable axis labels, and a Source: caption. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Make a two-panel figure: the accuracy curve on the left, and each digit's accuracy under both models on the right. Add a title, a subtitle that states the takeaway, axis labels, and a Source: caption, with no top or right spines and a light grid. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1225,7 +1200,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: generative-digit-classification-with-a-custom-kde-estimator-11-answer
+#| label: generative-digit-classification-with-a-custom-kde-estimator-10-answer
 #| echo: true
 #| fig-alt: "Polished two-panel Matplotlib graphic on 1,797 handwritten digit scans: the left panel shows 5-fold cross-validated KDEClassifier accuracy peaking at 96.7% at Gaussian bandwidth h = 4.64 with plus or minus 1 SD shading, 16.0 percentage points above the dashed 80.7% Gaussian Naive Bayes baseline; the right panel shows horizontal dumbbell gains for all 10 digits ordered from Digit 6 (+1.1 pp) at the bottom to Digit 9 (+31.1 pp) and Digit 2 (+33.9 pp) at the top."
 digit_comp = (
@@ -1354,14 +1329,14 @@ plt.show()
 
 ###
 
-Pairing the hyperparameter curve on the left with per-digit dumbbell gains on the right connects *how* the model was tuned (`h = 4.64` maximizing `5`-fold accuracy at `96.7%`) to *where* nonparametric class densities outperform Naive Bayes (`93.4%` to `100.0%` recall across every numeral).
+The left panel shows how the model was tuned, and the right panel shows where the tuning paid off. Every digit scores between 93.4% and 100.0% under the KDE classifier.
 
-### Exercise 12
+### Exercise 11
 
 Look at your finished KDE digit classifier graphic in `work.html`. Describe what this graphic shows.
 
 ```{r}
-#| label: generative-digit-classification-with-a-custom-kde-estimator-12
+#| label: generative-digit-classification-with-a-custom-kde-estimator-11
 #| echo: false
 learnr2::question(
   "Look at your finished KDE digit classifier graphic in work.html. Describe what this graphic shows.",
@@ -1375,17 +1350,17 @@ learnr2::question(
 
 ###
 
-This two-panel chart compares a custom `64`-dimensional Gaussian KDE Bayes classifier against axis-aligned Gaussian Naive Bayes across `1,797` handwritten digit scans. On the left, `5`-fold cross-validated accuracy peaks at `96.7%` when bandwidth `h` equals `4.64` compared with `80.7%` for Naive Bayes, and on the right, horizontal dumbbells show every digit improving — led by `+33.9` percentage points on digit `2` and `+31.1` points on digit `9`.
+The graphic compares a KDE classifier with naive Bayes on 1,797 handwritten digits. On the left, accuracy peaks at 96.7% at bandwidth 4.64, against 80.7% for naive Bayes. On the right, every digit improves, led by digit 2.
 
 ###
 
-Fitting a separate bandwidth per class or tuning each class's `KernelDensity` estimator by held-out log-likelihood offers a natural next step when class spreads differ in feature space.
+You could allow the bandwidth in each class to vary independently. That helps when some digits are written more consistently than others.
 
 ## Summary
 
-This tutorial covered [In-Depth: Kernel Density Estimation](https://jakevdp.github.io/PythonDataScienceHandbook/05.13-kernel-density-estimation.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **Scikit-Learn** estimated continuous probability distributions with `KernelDensity()`, selected optimal smoothing bandwidths via cross-validation, and powered a custom generative classifier built with **NumPy**, **SciPy**, **pandas**, and **Matplotlib** on `64`-dimensional handwritten digit scans.
+This tutorial covered [In-Depth: Kernel Density Estimation](https://jakevdp.github.io/PythonDataScienceHandbook/05.13-kernel-density-estimation.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You used **Scikit-Learn** to estimate a density with kernels, chose its bandwidth by cross-validation, and built a classifier for handwritten digits.
 
-For further reading, consult the [Scikit-Learn Density Estimation User Guide](https://scikit-learn.org/stable/modules/density.html) for kernel formulas, distance metrics, and tree-tolerance parameters, and [Developing Scikit-Learn Estimators](https://scikit-learn.org/stable/developers/develop.html) for the API conventions behind `BaseEstimator` and `ClassifierMixin`.
+For more, see the [Scikit-Learn Density Estimation User Guide](https://scikit-learn.org/stable/modules/density.html) and [Developing Scikit-Learn Estimators](https://scikit-learn.org/stable/developers/develop.html).
 
 Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
 
@@ -1413,7 +1388,7 @@ https://github.com/your-username/kernel-density/blob/main/work.qmd
 
 ###
 
-Linking directly to `work.qmd` on GitHub preserves the reproducible code behind both your cross-validated bandwidth study and your custom `KDEClassifier`.
+*Kernel density estimation* (KDE) is in some senses an algorithm that takes the mixture-of-Gaussians idea to its logical extreme: it uses a mixture consisting of one Gaussian component *per point*, resulting in an essentially nonparametric estimator of density.
 
 ### Exercise 2
 
@@ -1443,7 +1418,7 @@ https://your-username.github.io/kernel-density/work.html
 
 ###
 
-Publishing `work.qmd` shares your finished **Matplotlib** kernel density and digit classification graphics as a standalone web report.
+Each estimator in Scikit-Learn is a class, and it is most convenient for this class to inherit from the `BaseEstimator` class as well as the appropriate mixin, which provides standard functionality.
 
 ## Your Answers
 

@@ -46,7 +46,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [Histograms, Binnings, and Density](https://jakevdp.github.io/PythonDataScienceHandbook/04.05-histograms-and-binnings.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[NumPy](https://numpy.org/doc/stable/)** computes fast one-dimensional and two-dimensional bin counts, how **[Matplotlib](https://matplotlib.org/stable/)** displays overlaid step-filled densities and hexagonal binnings, and how **[SciPy](https://docs.scipy.org/doc/scipy/)** estimates smooth densities on race timing records in **[pandas](https://pandas.pydata.org/docs/)**. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+This tutorial covers [Histograms, Binnings, and Density](https://jakevdp.github.io/PythonDataScienceHandbook/04.05-histograms-and-binnings.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will bin and smooth marathon finish times in one and two dimensions with **[NumPy](https://numpy.org/doc/stable/)**, **[pandas](https://pandas.pydata.org/docs/)**, **[Matplotlib](https://matplotlib.org/stable/)**, and **[SciPy](https://docs.scipy.org/doc/scipy/)**. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -84,7 +84,7 @@ work_files
 
 ###
 
-A simple histogram can be a great first step in understanding a dataset. Ignoring `work_files` keeps Quarto's generated HTML support directory out of version control while you iterate on `work.qmd`.
+A simple histogram can be a great first step in understanding a dataset.
 
 ### Exercise 2
 
@@ -113,7 +113,7 @@ from scipy.stats import gaussian_kde
 
 ###
 
-Loading **NumPy**, **pandas**, **Matplotlib**, and **SciPy** together makes compiled array binnings, tabular grouping, tessellated graphics, and smooth density estimators available to every chunk in `work.qmd`.
+**NumPy** and **Matplotlib** each have their own histogram function, one that only counts and one that also draws. **SciPy** supplies the kernel density estimator used later in this tutorial.
 
 ### Exercise 3
 
@@ -140,11 +140,11 @@ data  work.html  work.qmd  work_files
 
 ###
 
-Storing raw CSV inputs inside `data/` separates external race logs from `work.qmd` so relative paths work identically across machines.
+Keeping the raw CSV in `data/` lets `work.qmd` read it with the relative path `data/marathon-data.csv`, which works the same on any machine.
 
 ## One-dimensional histograms and density
 
-Partitioning a continuous variable into intervals exposes skewness, tail cutoffs, and group shifts that single summary numbers hide. This section downloads `37,250` marathon timing records, audits programmatic bin edges across men and women, and builds a finished step-filled density comparison.
+Binning a continuous variable shows its shape, which a single summary number hides. This section compares the finish times of men and women in a marathon.
 
 ### Exercise 1
 
@@ -171,11 +171,11 @@ marathon-data.csv
 
 ###
 
-`marathon-data.csv` records runner age, gender (`M` or `W`), halfway split time, and final finish time for `37,250` marathon finishers.
+`marathon-data.csv` records the age, gender (`M` or `W`), halfway split time, and final time of 37,250 marathon finishers.
 
 ### Exercise 2
 
-Add a new Python code chunk to `work.qmd` that reads `data/marathon-data.csv`, prints its row-and-column shape and column data types, and displays the first five rows. Render.
+Add a new Python chunk that reads `data/marathon-data.csv` and shows its size, its column types, and its first five rows. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -183,7 +183,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: one-dimensional-histograms-and-density-2
 #| echo: false
 learnr2::question(
-  "Add a new Python code chunk to work.qmd that reads data/marathon-data.csv, prints its row-and-column shape and column data types, and displays the first five rows. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a new Python chunk that reads data/marathon-data.csv and shows its size, its column types, and its first five rows. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -202,11 +202,11 @@ marathon.head(5)
 
 ###
 
-Both `split` (`01:05:38`) and `final` (`02:08:51`) arrive as `"HH:MM:SS"` text strings rather than numeric durations, so binning requires converting those clock strings into decimal hours first.
+Both `split` and `final` are text, such as 02:08:51, not numbers. They must be converted to hours before they can be binned.
 
 ### Exercise 3
 
-Replace the code in that working chunk to convert `split` and `final` into decimal hours (`split_hr` and `final_hr`) and display a two-row summary DataFrame with the mean, standard deviation, minimum, median, and maximum for each duration, rounded to `2` decimal places. Render.
+Replace the code to convert `split` and `final` into hours, as `split_hr` and `final_hr`, and summarize the two new columns. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -214,7 +214,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: one-dimensional-histograms-and-density-3
 #| echo: false
 learnr2::question(
-  "Replace the code in that working chunk to convert split and final into decimal hours (split_hr and final_hr) and display a two-row summary DataFrame with the mean, standard deviation, minimum, median, and maximum for each duration, rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to convert split and final into hours, as split_hr and final_hr, and summarize the two new columns. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -240,11 +240,11 @@ pd.DataFrame({
 
 ###
 
-Finish times span nearly eight hours from `2.15` hr to `10.02` hr around a median of `4.74` hr (`mean 4.80` hr), while halfway splits span from `1.09` hr to `5.00` hr around a median of `2.02` hr.
+Finish times run from 2.15 to 10.02 hours, around a median of 4.74 hours. That range sets the edges for the bins that follow.
 
 ### Exercise 4
 
-Replace the code in the working chunk to count how many finishers fall into integer-hour finish brackets from `2` through `10` hours without drawing a plot, and print the total binned count alongside the full row count (`37,250`) and any rows with `final_hr > 10.0`. Render.
+Replace the code to count finishers in one-hour bins of `final_hr` from 2 to 10 hours, without a plot. Compare the total of the bins with the number of rows, and show any runner who took longer than 10 hours. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -252,7 +252,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: one-dimensional-histograms-and-density-4
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to count how many finishers fall into integer-hour finish brackets from 2 through 10 hours without drawing a plot, and print the total binned count alongside the full row count (37,250) and any rows with final_hr > 10.0. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to count finishers in one-hour bins of final_hr from 2 to 10 hours, without a plot. Compare the total of the bins with the number of rows, and show any runner who took longer than 10 hours. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -272,11 +272,11 @@ marathon[marathon["final_hr"] > 10.0]
 
 ###
 
-Binning on `[2, 10]` captures `37,248` runners and silently drops two women who finished at `10:00:40` (`10.01` hr) and `10:01:08` (`10.02` hr) just past the upper edge! Checking that programmatic bin counts sum to `n` catches boundary truncation before any plot is drawn.
+The bins hold 37,248 runners, because two women who finished just after 10 hours fall outside the last edge. Checking that bin counts add up to the number of rows catches this kind of loss.
 
 ### Exercise 5
 
-Extend the integer-hour brackets up to `11` hours (`2` through `11`) in the working chunk and display a nine-row DataFrame comparing men (`M`) and women (`W`) by raw bin count and within-gender percentage, rounding percentages to `1` decimal place. Render.
+Replace the code to extend the bins to 11 hours. For each bin, show how many men and how many women finished in it, and what percentage of each gender that is. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -284,7 +284,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: one-dimensional-histograms-and-density-5
 #| echo: false
 learnr2::question(
-  "Extend the integer-hour brackets up to 11 hours (2 through 11) in the working chunk and display a nine-row DataFrame comparing men (M) and women (W) by raw bin count and within-gender percentage, rounding percentages to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to extend the bins to 11 hours. For each bin, show how many men and how many women finished in it, and what percentage of each gender that is. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -313,44 +313,19 @@ pd.DataFrame({
 
 ###
 
-Because men (`24,665` runners) outnumber women (`12,585` runners) almost two to one, raw counts make `6-7 hr` look nearly tied (`1,725` men vs. `1,823` women) even though `14.5%` of women finish in that hour versus `7.0%` of men.
+Men outnumber women almost two to one, so raw counts hide differences in shape. In the 6-7 hr bin, 14.5% of women finish, against 7.0% of men.
 
 ### Exercise 6
 
-Look at the nine-row finish-bracket table on your rendered page. Describe what this table shows.
+Replace the code to split 2.0 to 10.5 hours of `final_hr` into 10, 30, 60, and 120 equal bins. For each choice, show the bin width in minutes, the largest bin count, and the number of empty bins. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
 #| label: one-dimensional-histograms-and-density-6
 #| echo: false
 learnr2::question(
-  "Look at the nine-row finish-bracket table on your rendered page. Describe what this table shows.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-This table shows hourly marathon finish counts and within-gender percentages from `2` to `11` hours across `24,665` men and `12,585` women. Men peak in the `4-5 hr` window at `37.2%` (`9,173` runners), whereas women peak in the `5-6 hr` window at `36.0%` (`4,530` runners), and extending the range to `11` hours includes the two women just over `10` hours.
-
-###
-
-Normalizing each cohort's histogram to unit area (probability density) removes that `2:1` headcount gap so overlaid shapes compare relative pacing rather than sample size.
-
-### Exercise 7
-
-Test how bin granularity changes resolution before plotting. Replace the code in the working chunk to divide `[2.0, 10.5]` hours into `10`, `30`, `60`, and `120` equal-width bins across all `37,250` finishers, displaying a four-row DataFrame with the bin count, bin width in minutes (rounded to `1` decimal place), peak single-bin runner count, and empty-bin count. Render.
-
-In the R Terminal, run `show_file("work.qmd")`. CP/CR.
-
-```{r}
-#| label: one-dimensional-histograms-and-density-7
-#| echo: false
-learnr2::question(
-  "Test how bin granularity changes resolution before plotting. Replace the code in the working chunk to divide [2.0, 10.5] hours into 10, 30, 60, and 120 equal-width bins across all 37,250 finishers, displaying a four-row DataFrame with the bin count, bin width in minutes (rounded to 1 decimal place), peak single-bin runner count, and empty-bin count. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to split 2.0 to 10.5 hours of final_hr into 10, 30, 60, and 120 equal bins. For each choice, show the bin width in minutes, the largest bin count, and the number of empty bins. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -359,7 +334,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: one-dimensional-histograms-and-density-7-answer
+#| label: one-dimensional-histograms-and-density-6-answer
 #| echo: true
 marathon = pd.read_csv("data/marathon-data.csv")
 marathon["final_hr"] = pd.to_timedelta(marathon["final"]).dt.total_seconds() / 3600
@@ -377,19 +352,19 @@ pd.DataFrame(rows)
 
 ###
 
-Coarse `51.0`-minute bins (`10` bins) lump `11,380` runners into a single bar, whereas `30` to `60` bins (`17.0` to `8.5` minutes wide) resolve the central peak without splintering the upper tail into `17` empty slots (`120` bins).
+The widest bins lump 11,380 runners into a single bar, while the narrowest leave 17 bins empty. A bin count in between shows the peak without splintering the tail.
 
-### Exercise 8
+### Exercise 7
 
-Compare discrete binning against smooth continuous density estimation in the working chunk by evaluating a one-dimensional Gaussian kernel density across `400` evenly spaced points from `2.0` to `10.5` hours for men and women separately, printing a two-row DataFrame with each cohort's runner count, median finish hour, and smooth density peak hour rounded to `2` decimal places. Render.
+Replace the code to compute a kernel density estimate of `final_hr` for men and for women, at 400 evenly spaced points from 2.0 to 10.5 hours. Show each gender's count, median, and the hour where its density peaks. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: one-dimensional-histograms-and-density-8
+#| label: one-dimensional-histograms-and-density-7
 #| echo: false
 learnr2::question(
-  "Compare discrete binning against smooth continuous density estimation in the working chunk by evaluating a one-dimensional Gaussian kernel density across 400 evenly spaced points from 2.0 to 10.5 hours for men and women separately, printing a two-row DataFrame with each cohort's runner count, median finish hour, and smooth density peak hour rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to compute a kernel density estimate of final_hr for men and for women, at 400 evenly spaced points from 2.0 to 10.5 hours. Show each gender's count, median, and the hour where its density peaks. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -398,7 +373,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: one-dimensional-histograms-and-density-8-answer
+#| label: one-dimensional-histograms-and-density-7-answer
 #| echo: true
 marathon = pd.read_csv("data/marathon-data.csv")
 marathon["final_hr"] = pd.to_timedelta(marathon["final"]).dt.total_seconds() / 3600
@@ -418,11 +393,36 @@ pd.DataFrame(rows)
 
 ###
 
-KDE has a smoothing length that effectively slides the knob between detail and smoothness (one example of the ubiquitous bias–variance trade-off). Men reach peak density at `4.28` hr (below their `4.54` hr median because of right skew), while women peak smoothly at `5.24` hr near their `5.15` hr median.
+KDE has a smoothing length that effectively slides the knob between detail and smoothness (one example of the ubiquitous bias–variance trade-off). Men's density peaks at 4.28 hours, below their median of 4.54, because a long right tail pulls the median up.
+
+### Exercise 8
+
+In your own words, what does the smoothing length of a kernel density estimate control?
+
+```{r}
+#| label: one-dimensional-histograms-and-density-8
+#| echo: false
+learnr2::question(
+  "In your own words, what does the smoothing length of a kernel density estimate control?",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+The smoothing length slides a knob between detail and smoothness. Choosing it is one example of the bias–variance trade-off.
+
+###
+
+A histogram's bin width plays the same role. Narrow bins show more detail and more noise, and wide bins show a smoother but coarser shape.
 
 ### Exercise 9
 
-Replace the code in the working chunk to draw a rough overlaid step-filled density histogram of `final_hr` for `Men` and `Women` across `40` equal-width bins from `2.0` to `10.5` hours using semi-transparent fills and a legend. Render.
+Replace the code with a rough plot that overlays density histograms of `final_hr` for men and women, using 40 equal bins from 2.0 to 10.5 hours. Make the fills see-through and add a legend. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -430,7 +430,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: one-dimensional-histograms-and-density-9
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough overlaid step-filled density histogram of final_hr for Men and Women across 40 equal-width bins from 2.0 to 10.5 hours using semi-transparent fills and a legend. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code with a rough plot that overlays density histograms of final_hr for men and women, using 40 equal bins from 2.0 to 10.5 hours. Make the fills see-through and add a legend. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -458,11 +458,11 @@ plt.show()
 
 ###
 
-Step-filled polygons omit interior vertical bar borders so the overlapping region between `3.5` and `6.5` hours stays clean while the default vertical axis still displays raw density units.
+Drawing each histogram as one filled outline, with no borders between bars, keeps the overlap easy to read. The vertical axis shows density, so each histogram has an area of 1.
 
 ### Exercise 10
 
-Polish the overlaid density graphic in that working chunk for publication: add vertical dashed lines at each cohort's median (`4.54` hr for men and `5.15` hr for women), drop the y-axis label, y-axis ticks, and left, top, and right spines, and include a Title-Case title, a subtitle stating the `36`-minute median difference across `37,250` finishers, a human-readable horizontal axis label with units, subtle vertical grid lines, and a `Source:` caption. Render.
+Improve the plot. Add a dashed line at each gender's median, and remove the vertical axis and the top and right borders. Add a title, a subtitle that states the gap between the medians, an axis label with units, light vertical grid lines, and a source caption. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -470,7 +470,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: one-dimensional-histograms-and-density-10
 #| echo: false
 learnr2::question(
-  "Polish the overlaid density graphic in that working chunk for publication: add vertical dashed lines at each cohort's median (4.54 hr for men and 5.15 hr for women), drop the y-axis label, y-axis ticks, and left, top, and right spines, and include a Title-Case title, a subtitle stating the 36-minute median difference across 37,250 finishers, a human-readable horizontal axis label with units, subtle vertical grid lines, and a Source: caption. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Improve the plot. Add a dashed line at each gender's median, and remove the vertical axis and the top and right borders. Add a title, a subtitle that states the gap between the medians, an axis label with units, light vertical grid lines, and a source caption. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -511,17 +511,17 @@ plt.show()
 
 ###
 
-Removing the vertical axis on a finished density plot prevents readers from mistaking density height for runner percentage and keeps attention on the `36`-minute (`0.60`-hour) horizontal shift between medians (`4.54` hr vs. `5.15` hr).
+Without a vertical axis, readers cannot mistake density height for a share of runners. Their attention goes to the 36-minute gap between the medians.
 
 ### Exercise 11
 
-Look at your finished marathon finish-time density graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
 #| label: one-dimensional-histograms-and-density-11
 #| echo: false
 learnr2::question(
-  "Look at your finished marathon finish-time density graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -532,11 +532,11 @@ learnr2::question(
 
 ###
 
-This step-filled density plot compares marathon finish times in hours from `2.0` to `10.5` hours across `24,665` men and `12,585` women. Men's distribution sits noticeably to the left with a median of `4.54` hours compared with `5.15` hours for women, a `36`-minute difference at the median, while both curves trail out toward `10` hours.
+The plot compares the finish times of 24,665 men and 12,585 women. Men's distribution sits to the left, with a median of 4.54 hours against 5.15 hours for women, a gap of 36 minutes.
 
 ###
 
-Statistical graphics packages such as **[Seaborn](https://seaborn.pydata.org/)** build directly on **Matplotlib**'s step-filled polygons and **SciPy**'s kernel smoothers when mapping categorical group aesthetics.
+**[Seaborn](https://seaborn.pydata.org/)** builds on **Matplotlib** to draw grouped histograms and density curves like these with less code.
 
 ### Exercise 12
 
@@ -570,15 +570,15 @@ histograms-and-binnings $ git log --oneline -3
 
 ###
 
-Committing after Topic 1 records a clean checkpoint of your one-dimensional density comparison before you add two-dimensional split-versus-final binnings.
+To count the points in each bin without drawing anything, **NumPy** has its own histogram function. The bin tables in this section came from it.
 
 ## Two-dimensional binnings and pacing
 
-Just as we create histograms in one dimension by dividing the number line into bins, we can also create histograms in two dimensions by dividing points among two-dimensional bins. This section pairs each runner's halfway split with their final marathon time across all `37,250` finishers, quantifies second-half slowdown, and polishes a hexagonal binning plot.
+Just as we create histograms in one dimension by dividing the number line into bins, we can also create histograms in two dimensions by dividing points among two-dimensional bins. This section bins each runner's halfway split against their final time.
 
 ### Exercise 1
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 density graphic chunk intact above it) that reads `data/marathon-data.csv`, computes `split_hr` and `final_hr`, compares each runner's `final_hr` against an even-pace finish (`2 * split_hr`), and displays a three-row DataFrame counting positive splits (`final_hr > 2 * split_hr`), exact even splits, and negative splits (`final_hr < 2 * split_hr`) with percentages rounded to `2` decimal places. Render.
+Start a new chunk at the bottom of `work.qmd` that recomputes `split_hr` and `final_hr`. Count how many runners ran the second half slower than, equal to, and faster than the first half, with percentages. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -586,7 +586,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: two-dimensional-binnings-and-pacing-1
 #| echo: false
 learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 density graphic chunk intact above it) that reads data/marathon-data.csv, computes split_hr and final_hr, compares each runner's final_hr against an even-pace finish (2 * split_hr), and displays a three-row DataFrame counting positive splits (final_hr > 2 * split_hr), exact even splits, and negative splits (final_hr < 2 * split_hr) with percentages rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new chunk at the bottom of work.qmd that recomputes split_hr and final_hr. Count how many runners ran the second half slower than, equal to, and faster than the first half, with percentages. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -618,11 +618,11 @@ pd.DataFrame({
 
 ###
 
-Almost the entire race field—`36,995` out of `37,250` finishers (`99.32%`)—ran a positive split by slowing down in the second half, while only `251` (`0.67%`) sped up and `4` (`0.01%`) matched their first-half split to the second!
+Running the second half slower is called a positive split, and 99.32% of finishers did it. Only 251 runners ran a negative split, with a faster second half.
 
 ### Exercise 2
 
-Replace the code in this second working chunk to compute each runner's second-half slowdown in minutes, `(final_hr - 2 * split_hr) * 60`, and display the three steepest negative splits alongside the three steepest positive splits (`age`, `gender`, `split`, `final`, and `slowdown_min` rounded to `1` decimal place). Render.
+Replace the code to compute each runner's slowdown, how many minutes longer the second half took than the first, as `slowdown_min`. Show the three runners with the smallest slowdowns and the three with the largest. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -630,7 +630,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: two-dimensional-binnings-and-pacing-2
 #| echo: false
 learnr2::question(
-  "Replace the code in this second working chunk to compute each runner's second-half slowdown in minutes, (final_hr - 2 * split_hr) * 60, and display the three steepest negative splits alongside the three steepest positive splits (age, gender, split, final, and slowdown_min rounded to 1 decimal place). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to compute each runner's slowdown, how many minutes longer the second half took than the first, as slowdown_min. Show the three runners with the smallest slowdowns and the three with the largest. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -653,11 +653,11 @@ pd.concat([
 
 ###
 
-The sharpest positive split reached halfway in `01:34:29` before finishing in `07:29:12` (`260.2` minutes slower in the second half, consistent with walking after an injury), whereas the sharpest negative split ran the second half `72.5` minutes faster (`03:09:07` split, `05:05:46` finish).
+One runner reached halfway in 01:34:29 but took 260.2 minutes longer over the second half. At the other end, one runner ran the second half 72.5 minutes faster than the first.
 
 ### Exercise 3
 
-Replace the code in the working chunk to compute a two-dimensional bin count matrix across half-hour `split_hr` edges from `1.0` to `5.0` hours (`8` intervals) and one-hour `final_hr` edges from `2.0` to `11.0` hours (`9` intervals) without plotting, printing the matrix shape, total binned runners, empty-cell count, and the six highest-count `(split_bin, final_bin)` cells. Render.
+Replace the code to count runners in a grid of two-dimensional bins, with half-hour `split_hr` bins from 1.0 to 5.0 hours and one-hour `final_hr` bins from 2.0 to 11.0 hours. Show the grid's shape, its total, its empty cells, and its six busiest cells. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -665,7 +665,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: two-dimensional-binnings-and-pacing-3
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to compute a two-dimensional bin count matrix across half-hour split_hr edges from 1.0 to 5.0 hours (8 intervals) and one-hour final_hr edges from 2.0 to 11.0 hours (9 intervals) without plotting, printing the matrix shape, total binned runners, empty-cell count, and the six highest-count (split_bin, final_bin) cells. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to count runners in a grid of two-dimensional bins, with half-hour split_hr bins from 1.0 to 5.0 hours and one-hour final_hr bins from 2.0 to 11.0 hours. Show the grid's shape, its total, its empty cells, and its six busiest cells. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -699,11 +699,11 @@ pd.DataFrame(cells).sort_values("runners", ascending=False).head(6).reset_index(
 
 ###
 
-For the generalization of this histogram binning when there are more than two dimensions, see the `np.histogramdd` function. Across these `72` rectangular cells (`8` by `9`), `40` cells (`55.6%`) hold zero runners while the single busiest cell (`2.0-2.5 hr` split, `5-6 hr` finish) packs in `9,579` finishers (`25.7%` of the entire race).
+Of the 72 cells, 40 hold no runners at all. The busiest cell, a 2.0-2.5 hr split with a 5-6 hr finish, holds 9,579 runners, about a quarter of the race.
 
 ### Exercise 4
 
-Group finishers into five first-half split brackets (`1.0-1.5`, `1.5-2.0`, `2.0-2.5`, `2.5-3.0`, and `3.0-5.0` hours) in the working chunk and display each bracket's runner count, median finish hour (`2` decimal places), median second-half slowdown in minutes (`1` decimal place), and positive-split percentage (`1` decimal place). Render.
+Replace the code to group runners into five `split_hr` brackets with edges at 1.0, 1.5, 2.0, 2.5, 3.0, and 5.0 hours. For each, show the number of runners, the median `final_hr`, the median `slowdown_min`, and the percentage of positive splits. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -711,7 +711,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: two-dimensional-binnings-and-pacing-4
 #| echo: false
 learnr2::question(
-  "Group finishers into five first-half split brackets (1.0-1.5, 1.5-2.0, 2.0-2.5, 2.5-3.0, and 3.0-5.0 hours) in the working chunk and display each bracket's runner count, median finish hour (2 decimal places), median second-half slowdown in minutes (1 decimal place), and positive-split percentage (1 decimal place). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to group runners into five split_hr brackets with edges at 1.0, 1.5, 2.0, 2.5, 3.0, and 5.0 hours. For each, show the number of runners, the median final_hr, the median slowdown_min, and the percentage of positive splits. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -745,44 +745,19 @@ brackets = pd.cut(
 
 ###
 
-Median second-half slowdown climbs almost ninefold across pace brackets, rising from `7.2` minutes among sub-`1.5`-hour starters (`1,691` runners) to `25.5` minutes in `1.5-2.0` hr, `50.2` minutes in `2.0-2.5` hr, and `63.8` minutes in `2.5-3.0` hr.
+The median slowdown rises from 7.2 minutes for the fastest starters to 63.8 minutes for those who reached halfway in 2.5 to 3.0 hours. Slower starters lose much more time in the second half.
 
 ### Exercise 5
 
-Look at the five-row split-bracket slowdown table on your rendered page. Describe what this table shows.
+Replace the code to show the median `slowdown_min` of men and of women, first overall and then within the 1.5-2.0 hr and 2.0-2.5 hr `split_hr` brackets. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
 #| label: two-dimensional-binnings-and-pacing-5
 #| echo: false
 learnr2::question(
-  "Look at the five-row split-bracket slowdown table on your rendered page. Describe what this table shows.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-This table groups all `37,250` finishers into five halfway-split brackets from `1.0-1.5` hours to `3.0-5.0` hours and reports runner counts, median finish hours, and median second-half slowdowns. Over `96%` of finishers run positive splits in every bracket, and median slowdown grows from `7.2` minutes for the fastest starters to `63.8` minutes for `2.5-3.0` hour starters.
-
-###
-
-Because slower starters lose disproportionately more time in the second half, the two-dimensional cloud of `(split_hr, final_hr)` bends upward away from the `2x` even-pace line rather than running parallel to it.
-
-### Exercise 6
-
-Check whether conditioning on first-half split bins changes how men's and women's pacing compare: in the working chunk, print overall median `slowdown_min` by gender alongside median `slowdown_min` by gender inside the two main split brackets (`1.5-2.0 hr` and `2.0-2.5 hr`), rounded to `1` decimal place. Render.
-
-In the R Terminal, run `show_file("work.qmd")`. CP/CR.
-
-```{r}
-#| label: two-dimensional-binnings-and-pacing-6
-#| echo: false
-learnr2::question(
-  "Check whether conditioning on first-half split bins changes how men's and women's pacing compare: in the working chunk, print overall median slowdown_min by gender alongside median slowdown_min by gender inside the two main split brackets (1.5-2.0 hr and 2.0-2.5 hr), rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to show the median slowdown_min of men and of women, first overall and then within the 1.5-2.0 hr and 2.0-2.5 hr split_hr brackets. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -791,7 +766,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: two-dimensional-binnings-and-pacing-6-answer
+#| label: two-dimensional-binnings-and-pacing-5-answer
 #| echo: true
 marathon = pd.read_csv("data/marathon-data.csv")
 marathon["split_hr"] = pd.to_timedelta(marathon["split"]).dt.total_seconds() / 3600
@@ -816,19 +791,19 @@ core_bins = pd.cut(marathon["split_hr"], [1.5, 2.0, 2.5], labels=["1.5-2.0 hr sp
 
 ###
 
-Overall, women appear to slow down more (`45.3` min vs. `35.8` min), yet within the **same** first-half pace bin women actually slow down *less* than men (`24.5` vs. `25.9` min in `1.5-2.0 hr` and `49.2` vs. `51.1` min in `2.0-2.5 hr`)—a textbook Simpson's paradox driven by more women starting in the `2.0-2.5 hr` bracket!
+Overall, women slow down more than men, 45.3 minutes against 35.8, but within each bracket they slow down less. This reversal is called *Simpson's paradox*, and here it happens because more women start in the 2.0-2.5 hr bracket.
 
-### Exercise 7
+### Exercise 6
 
-Measure overplotting on a fine `30` by `30` two-dimensional bin grid in the working chunk before plotting: print a one-row DataFrame showing total grid cells (`900`), occupied (non-zero) cells, empty cells, and the maximum runner count inside a single cell. Render.
+Replace the code to bin `split_hr` and `final_hr` into a 30 by 30 grid. Show the number of cells, how many are occupied and how many are empty, and the largest count in one cell. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: two-dimensional-binnings-and-pacing-7
+#| label: two-dimensional-binnings-and-pacing-6
 #| echo: false
 learnr2::question(
-  "Measure overplotting on a fine 30 by 30 two-dimensional bin grid in the working chunk before plotting: print a one-row DataFrame showing total grid cells (900), occupied (non-zero) cells, empty cells, and the maximum runner count inside a single cell. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to bin split_hr and final_hr into a 30 by 30 grid. Show the number of cells, how many are occupied and how many are empty, and the largest count in one cell. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -837,7 +812,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: two-dimensional-binnings-and-pacing-7-answer
+#| label: two-dimensional-binnings-and-pacing-6-answer
 #| echo: true
 marathon = pd.read_csv("data/marathon-data.csv")
 marathon["split_hr"] = pd.to_timedelta(marathon["split"]).dt.total_seconds() / 3600
@@ -853,19 +828,19 @@ pd.DataFrame({
 
 ###
 
-The two-dimensional histogram creates a tesselation of squares across the axes. On a `30` by `30` grid, `2,079` runners crowd into one square cell while `675` of the `900` squares (`75.0%`) sit empty, explaining why an unbinned scatter plot of `37,250` points collapses into a solid ink blot.
+The two-dimensional histogram creates a tesselation of squares across the axes. One square holds 2,079 runners while 675 of the 900 squares are empty, so a plain scatter plot of these runners would be one solid blot.
 
-### Exercise 8
+### Exercise 7
 
-Compare discrete two-dimensional binning against continuous smoothing in the working chunk by fitting a two-dimensional Gaussian kernel density to `(split_hr, final_hr)`, evaluating it across a `21` by `21` grid over the race core (`split_hr` from `1.5` to `2.5` hr, `final_hr` from `3.5` to `5.5` hr), and printing a one-row DataFrame with the peak `(split_hr, final_hr)` coordinates and even-pace gap (`final_hr - 2 * split_hr`), rounded to `2` decimal places. Render.
+Replace the code to fit a two-dimensional kernel density estimate to `split_hr` and `final_hr`, and find its peak on a 21 by 21 grid running from 1.5 to 2.5 split hours and 3.5 to 5.5 final hours. Show how far the peak is from an even pace. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: two-dimensional-binnings-and-pacing-8
+#| label: two-dimensional-binnings-and-pacing-7
 #| echo: false
 learnr2::question(
-  "Compare discrete two-dimensional binning against continuous smoothing in the working chunk by fitting a two-dimensional Gaussian kernel density to (split_hr, final_hr), evaluating it across a 21 by 21 grid over the race core (split_hr from 1.5 to 2.5 hr, final_hr from 3.5 to 5.5 hr), and printing a one-row DataFrame with the peak (split_hr, final_hr) coordinates and even-pace gap (final_hr - 2 * split_hr), rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to fit a two-dimensional kernel density estimate to split_hr and final_hr, and find its peak on a 21 by 21 grid running from 1.5 to 2.5 split hours and 3.5 to 5.5 final hours. Show how far the peak is from an even pace. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -874,7 +849,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: two-dimensional-binnings-and-pacing-8-answer
+#| label: two-dimensional-binnings-and-pacing-7-answer
 #| echo: true
 marathon = pd.read_csv("data/marathon-data.csv")
 split_hr = pd.to_timedelta(marathon["split"]).dt.total_seconds().to_numpy() / 3600
@@ -892,19 +867,19 @@ pd.DataFrame({
 
 ###
 
-Another common method for estimating and representing densities in multiple dimensions is *kernel density estimation* (KDE). The smooth joint mode sits at a `1.95` hr split and `4.40` hr finish—already `0.50` hr (`30` minutes) slower than an even-pace `3.90` hr marathon.
+Another common method for estimating and representing densities in multiple dimensions is *kernel density estimation* (KDE). Here the density peaks at a 1.95-hour split and a 4.40-hour finish, 30 minutes slower than an even pace.
 
-### Exercise 9
+### Exercise 8
 
-Replace the code in the working chunk to draw a rough two-dimensional rectangular histogram of `split_hr` on the horizontal axis against `final_hr` on the vertical axis across all `37,250` finishers using `30` bins per axis and a colorbar showing runner counts per bin. Render.
+Replace the code with a rough two-dimensional histogram of `split_hr` on the horizontal axis and `final_hr` on the vertical axis, with 30 bins on each axis and a color bar of counts. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: two-dimensional-binnings-and-pacing-9
+#| label: two-dimensional-binnings-and-pacing-8
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough two-dimensional rectangular histogram of split_hr on the horizontal axis against final_hr on the vertical axis across all 37,250 finishers using 30 bins per axis and a colorbar showing runner counts per bin. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code with a rough two-dimensional histogram of split_hr on the horizontal axis and final_hr on the vertical axis, with 30 bins on each axis and a color bar of counts. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -915,7 +890,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: two-dimensional-binnings-and-pacing-9-answer
+#| label: two-dimensional-binnings-and-pacing-8-answer
 #| echo: true
 #| fig-alt: "Rough two-dimensional rectangular histogram of marathon halfway split hours against final finish hours across 30 by 30 bins with a colorbar up to 2,079 runners, showing a bright diagonal plume above a solid dark-purple background of empty cells."
 marathon = pd.read_csv("data/marathon-data.csv")
@@ -932,19 +907,19 @@ plt.show()
 
 ###
 
-Another natural shape for such a tesselation is the regular hexagon. Two visual flaws stand out in the default rectangular grid: all `675` zero-count squares paint the background dark purple, and axis-aligned square corners create jagged stair-steps along the diagonal pacing plume.
+Another natural shape for such a tesselation is the regular hexagon. In this plot, the 675 empty squares paint the background dark purple, and the square corners make jagged steps along the diagonal.
 
-### Exercise 10
+### Exercise 9
 
-Hexagonal binnings can summarize either runner counts or a weighted third variable per cell. Replace the code in the working chunk to compute a `40`-hexagon-wide binning of `(split_hr, final_hr)` (keeping non-empty hexagons for counts and hexagons with at least `20` runners for mean `slowdown_min`) and print a one-row DataFrame with occupied hexagon count, peak single-hexagon runner count, and minimum and maximum cell-mean slowdown (rounded to `1` decimal place). Render.
+Replace the code to bin `split_hr` and `final_hr` into hexagons, 40 across, without drawing them. Show the number of occupied hexagons and the largest count. Then, for hexagons with at least 20 runners, show the smallest and largest mean `slowdown_min`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: two-dimensional-binnings-and-pacing-10
+#| label: two-dimensional-binnings-and-pacing-9
 #| echo: false
 learnr2::question(
-  "Hexagonal binnings can summarize either runner counts or a weighted third variable per cell. Replace the code in the working chunk to compute a 40-hexagon-wide binning of (split_hr, final_hr) (keeping non-empty hexagons for counts and hexagons with at least 20 runners for mean slowdown_min) and print a one-row DataFrame with occupied hexagon count, peak single-hexagon runner count, and minimum and maximum cell-mean slowdown (rounded to 1 decimal place). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code to bin split_hr and final_hr into hexagons, 40 across, without drawing them. Show the number of occupied hexagons and the largest count. Then, for hexagons with at least 20 runners, show the smallest and largest mean slowdown_min. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -953,7 +928,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: two-dimensional-binnings-and-pacing-10-answer
+#| label: two-dimensional-binnings-and-pacing-9-answer
 #| echo: true
 marathon = pd.read_csv("data/marathon-data.csv")
 marathon["split_hr"] = pd.to_timedelta(marathon["split"]).dt.total_seconds() / 3600
@@ -980,19 +955,19 @@ pd.DataFrame({
 
 ###
 
-Across `391` occupied hexagons (peaking at `1,122` runners in a single cell), well-populated hexagons (`20+` runners) range from near-even pacing (`-0.5` minutes) along the bottom edge of the plume to `+110.4` minutes of mean slowdown along the upper edge.
+A hexagon can hold a count or the mean of a third variable. Among hexagons with at least 20 runners, mean slowdown runs from -0.5 minutes along the bottom of the plume to 110.4 minutes along the top.
 
-### Exercise 11
+### Exercise 10
 
-Polish the working chunk into a finished hexagonal binning graphic across all `37,250` finishers: bin `split_hr` versus `final_hr` across a `40`-hexagon grid width leaving empty cells uncolored, add a colorbar labeled `"Runners per Hexagon"`, overlay a dashed reference line where final time equals twice the halfway split (`Final = 2x Split`), and include a Title-Case title, a subtitle stating that `99.3%` of finishers run positive splits above the `2x` line, human-readable axis labels in hours, subtle grid lines, hidden top and right spines, and a `Source:` caption. Render.
+Improve the plot by drawing it as hexagons, 40 across, with empty hexagons left blank and a dashed line marking an even pace. Add a title, a subtitle stating the main finding, axis labels in hours, a source caption, light grid lines, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: two-dimensional-binnings-and-pacing-11
+#| label: two-dimensional-binnings-and-pacing-10
 #| echo: false
 learnr2::question(
-  "Polish the working chunk into a finished hexagonal binning graphic across all 37,250 finishers: bin split_hr versus final_hr across a 40-hexagon grid width leaving empty cells uncolored, add a colorbar labeled \"Runners per Hexagon\", overlay a dashed reference line where final time equals twice the halfway split (Final = 2x Split), and include a Title-Case title, a subtitle stating that 99.3% of finishers run positive splits above the 2x line, human-readable axis labels in hours, subtle grid lines, hidden top and right spines, and a Source: caption. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Improve the plot by drawing it as hexagons, 40 across, with empty hexagons left blank and a dashed line marking an even pace. Add a title, a subtitle stating the main finding, axis labels in hours, a source caption, light grid lines, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1003,7 +978,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: two-dimensional-binnings-and-pacing-11-answer
+#| label: two-dimensional-binnings-and-pacing-10-answer
 #| echo: true
 #| fig-alt: "Finished hexagonal binning plot of halfway split hours against final marathon hours across all 37,250 finishers with a colorbar up to 1,122 runners per hexagon and a dashed even-pace reference line, showing 99.3 percent of finishers slowing down above the 2x split line and fanning upward at slower paces."
 marathon = pd.read_csv("data/marathon-data.csv")
@@ -1030,17 +1005,17 @@ plt.show()
 
 ###
 
-Leaving empty hexagons uncolored keeps impossible or unoccupied pace regions clean, while the `40`-column hexagonal tessellation and dashed `2x` line show the `37,250`-runner plume curving progressively higher above even pace.
+Leaving empty hexagons blank keeps the eye on the occupied region. The dashed line shows that the plume rises further above even pace as split times get slower.
 
-### Exercise 12
+### Exercise 11
 
-Look at your finished hexagonal binning graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
-#| label: two-dimensional-binnings-and-pacing-12
+#| label: two-dimensional-binnings-and-pacing-11
 #| echo: false
 learnr2::question(
-  "Look at your finished hexagonal binning graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -1051,15 +1026,15 @@ learnr2::question(
 
 ###
 
-This hexagonal binning plot maps halfway split time in hours on the horizontal axis against final marathon time in hours on the vertical axis for all `37,250` finishers, colored by runners per hexagon up to `1,122` in the dense core near a `2`-hour split and `4.3`-hour finish. Almost the entire runner cloud (`99.3%`) sits above the dashed `Final = 2x Split` even-pace reference line and fans upward as split times slow down.
+The plot shows final time against halfway split for all 37,250 finishers, colored by the number of runners in each hexagon. Almost all of them, 99.3%, sit above the dashed even-pace line, and the cloud fans upward as split times get slower.
 
 ###
 
-When datasets grow to tens of millions of coordinate pairs where even hexagonal polygon collections slow down, rasterization engines such as **[Datashader](https://datashader.org/)** aggregate two-dimensional grids in parallel before mapping counts to pixels.
+For tens of millions of points, **[Datashader](https://datashader.org/)** bins the data into a grid of pixels before drawing it, which keeps such plots fast.
 
 ## Summary
 
-This tutorial covered [Histograms, Binnings, and Density](https://jakevdp.github.io/PythonDataScienceHandbook/04.05-histograms-and-binnings.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **NumPy** computes fast one-dimensional and two-dimensional bin counts, how **Matplotlib** displays overlaid step-filled densities and hexagonal binnings, and how **SciPy** estimates smooth densities on race timing records in **pandas**.
+This tutorial covered [Histograms, Binnings, and Density](https://jakevdp.github.io/PythonDataScienceHandbook/04.05-histograms-and-binnings.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You binned and smoothed marathon finish times in one and two dimensions with **NumPy**, **pandas**, **Matplotlib**, and **SciPy**.
 
 For further reading, consult the [Matplotlib Statistical Plots Gallery](https://matplotlib.org/stable/gallery/statistics/index.html) for customization examples of histograms and hexagonal binnings, and the [NumPy Histogram Routines Reference](https://numpy.org/doc/stable/reference/routines.statistics.html#histograms) for multidimensional array binning options.
 

@@ -39,7 +39,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [Comparisons, Masks, and Boolean Logic](https://jakevdp.github.io/PythonDataScienceHandbook/02.06-boolean-arrays-and-masks.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[NumPy](https://numpy.org/doc/stable/)** evaluates element-wise comparison ufuncs, boolean reductions, bitwise logic operators, and boolean array masks to filter and summarize meteorological observations in **[pandas](https://pandas.pydata.org/docs/)** and **[Matplotlib](https://matplotlib.org/stable/)**. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+This tutorial covers [Comparisons, Masks, and Boolean Logic](https://jakevdp.github.io/PythonDataScienceHandbook/02.06-boolean-arrays-and-masks.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will use **[NumPy](https://numpy.org/doc/stable/)** comparisons, Boolean logic, and masks, with **[pandas](https://pandas.pydata.org/docs/)** and **[Matplotlib](https://matplotlib.org/stable/)**, to count and select days in a year of Seattle weather. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -77,7 +77,7 @@ work_files
 
 ###
 
-In NumPy, Boolean masking is often the most efficient way to accomplish these types of tasks. Ignoring `work_files` keeps Quarto's generated HTML support folder out of Git history while you iterate on `work.qmd`.
+In NumPy, Boolean masking is often the most efficient way to accomplish these types of tasks.
 
 ### Exercise 2
 
@@ -136,7 +136,7 @@ Storing raw CSV inputs inside `data/` keeps external weather records separate fr
 
 ## Comparison ufuncs and counting rainy days
 
-NumPy also implements comparison operators such as `<` (less than) and `>` (greater than) as element-wise ufuncs. This section downloads daily 2014 weather observations from Seattle-Tacoma International Airport, applies element-wise comparisons, axis-wise boolean reductions, and bitwise logic operators, and charts monthly rainy-day counts across the year.
+NumPy also implements comparison operators such as `<` (less than) and `>` (greater than) as element-wise ufuncs. This section uses them to count rainy days in Seattle in 2014, month by month.
 
 ### Exercise 1
 
@@ -163,11 +163,11 @@ Seattle2014.csv
 
 ###
 
-`Seattle2014.csv` contains `365` daily Global Historical Climatology Network weather records from Seattle-Tacoma International Airport covering January 1 through December 31, 2014.
+`Seattle2014.csv` contains 365 daily Global Historical Climatology Network weather records from Seattle-Tacoma International Airport covering January 1 through December 31, 2014.
 
 ### Exercise 2
 
-Add a new Python code chunk to `work.qmd` that reads `data/Seattle2014.csv` with **pandas**, prints its shape, and displays the first five rows of `DATE`, `PRCP`, `TMAX`, `TMIN`, and `WT01`. Render.
+Add a chunk that reads `data/Seattle2014.csv` and prints its size and the first five rows of `DATE`, `PRCP`, `TMAX`, `TMIN`, and `WT01`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -175,7 +175,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: comparison-ufuncs-and-counting-rainy-days-2
 #| echo: false
 learnr2::question(
-  "Add a new Python code chunk to work.qmd that reads data/Seattle2014.csv with pandas, prints its shape, and displays the first five rows of DATE, PRCP, TMAX, TMIN, and WT01. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a chunk that reads data/Seattle2014.csv and prints its size and the first five rows of DATE, PRCP, TMAX, TMIN, and WT01. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -193,11 +193,11 @@ seattle[["DATE", "PRCP", "TMAX", "TMIN", "WT01"]].head(5)
 
 ###
 
-Notice two raw-data conventions right away: `PRCP`, `TMAX`, and `TMIN` are stored in integer tenths (`PRCP = 41` on January 2 means `4.1` mm, not `41` mm), and `WT01` marks absent fog with `-9999` rather than `NaN`.
+`PRCP`, `TMAX`, and `TMIN` are stored in tenths, so a `PRCP` of 41 means 4.1 mm. `WT01` marks a day without fog with -9999 rather than `NaN`.
 
 ### Exercise 3
 
-Replace the code in that working chunk to convert `PRCP` from tenths of a millimeter into millimeters (`PRCP / 10.0`) and inches (`PRCP / 254.0`) as **NumPy** arrays, and print a one-row DataFrame showing 2014's total rainfall and single-day maximum in both units, rounded to `2` decimal places. Render.
+Change the code to convert `PRCP` into a **NumPy** array of millimeters, `rainfall_mm`, and one of inches. Show 2014's total rainfall and its wettest day in both units. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -205,7 +205,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: comparison-ufuncs-and-counting-rainy-days-3
 #| echo: false
 learnr2::question(
-  "Replace the code in that working chunk to convert PRCP from tenths of a millimeter into millimeters (PRCP / 10.0) and inches (PRCP / 254.0) as NumPy arrays, and print a one-row DataFrame showing 2014's total rainfall and single-day maximum in both units, rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to convert PRCP into a NumPy array of millimeters, rainfall_mm, and one of inches. Show 2014's total rainfall and its wettest day in both units. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -229,11 +229,11 @@ pd.DataFrame({
 
 ###
 
-Seattle accumulated `1,232.8` mm (`48.54` inches) of rain in 2014, peaking at `46.7` mm (`1.84` inches) on its wettest single day. Skipping the `/ 10.0` unit scaling would inflate every rainfall figure tenfold.
+Seattle had 1,232.8 mm of rain in 2014, with 46.7 mm on its wettest day. Skipping the division by 10 would make every figure ten times too big.
 
 ### Exercise 4
 
-Practice comparison ufuncs and boolean reductions on a small two-dimensional grid before counting rainy days. Replace the code in the working chunk to generate a `3` by `4` integer matrix `M` with entries from `0` to `9` using seed `1701`, and print a summary DataFrame reporting the data type of `M < 6`, the total count of entries below `6` via both nonzero-counting and summation reductions, the per-row counts (`axis=1`), whether any entry exceeds `8`, and whether every entry in each row is below `8`. Render.
+Change the code to make a 3 by 4 matrix `M` of whole numbers from 0 to 9, with seed 1701. Count its entries below 6, overall and by row, and test whether any entry is above 8. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -241,7 +241,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: comparison-ufuncs-and-counting-rainy-days-4
 #| echo: false
 learnr2::question(
-  "Practice comparison ufuncs and boolean reductions on a small two-dimensional grid before counting rainy days. Replace the code in the working chunk to generate a 3 by 4 integer matrix M with entries from 0 to 9 using seed 1701, and print a summary DataFrame reporting the data type of M < 6, the total count of entries below 6 via both nonzero-counting and summation reductions, the per-row counts (axis=1), whether any entry exceeds 8, and whether every entry in each row is below 8. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to make a 3 by 4 matrix M of whole numbers from 0 to 9, with seed 1701. Count its entries below 6, overall and by row, and test whether any entry is above 8. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -277,11 +277,11 @@ pd.DataFrame({
 
 ###
 
-The result of these comparison operators is always an array with a Boolean data type. Because **NumPy** treats `True` as `1` and `False` as `0`, `np.sum()` matches `np.count_nonzero()` at `8` entries overall and also collapses across columns (`axis=1`) to return `[3, 2, 3]`.
+The result of these comparison operators is always an array with a Boolean data type. Because **NumPy** treats `True` as 1 and `False` as 0, summing a comparison counts its `True` entries, 8 here.
 
 ### Exercise 5
 
-Apply comparison ufuncs and bitwise operators (`&`, `|`, `~`) to `rainfall_mm`. Replace the code in the working chunk to print a six-row DataFrame counting dry days (`== 0`), rainy days (`> 0`), heavy-rain days (`> 10` mm), light-rain days (`> 0` and `< 5` mm), moderate-rain days (`> 10` and `< 20` mm using `&`), and the identical moderate-rain count expressed via De Morgan's law (negating `<= 10` mm or `>= 20` mm with `~` and `|`). Render.
+Change the code to count dry days, rainy days, days over 10 mm, days between 0 and 5 mm, and days between 10 and 20 mm. Count that last group a second way, by negating its opposite. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -289,7 +289,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: comparison-ufuncs-and-counting-rainy-days-5
 #| echo: false
 learnr2::question(
-  "Apply comparison ufuncs and bitwise operators (&, |, ~) to rainfall_mm. Replace the code in the working chunk to print a six-row DataFrame counting dry days (== 0), rainy days (> 0), heavy-rain days (> 10 mm), light-rain days (> 0 and < 5 mm), moderate-rain days (> 10 and < 20 mm using &), and the identical moderate-rain count expressed via De Morgan's law (negating <= 10 mm or >= 20 mm with ~ and |). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to count dry days, rainy days, days over 10 mm, days between 0 and 5 mm, and days between 10 and 20 mm. Count that last group a second way, by negating its opposite. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -324,11 +324,11 @@ pd.DataFrame({
 
 ###
 
-Combining comparison operators and Boolean operators on arrays can lead to a wide range of efficient logical operations. Despite Seattle's reputation, `215` of its `365` days in 2014 (`58.9%`) had zero rain, and exactly half of its `150` rainy days (`75` days) recorded under `5` mm.
+Combining comparison operators and Boolean operators on arrays can lead to a wide range of efficient logical operations. Despite Seattle's reputation, 215 of its 365 days in 2014 had no rain at all.
 
 ### Exercise 6
 
-Test the two classic pitfalls when combining array conditions: using Python's `and` keyword instead of `&`, and omitting parentheses around `<` and `>`. Replace the code in the working chunk to catch the exception raised by `(rainfall_mm > 0) and (rainfall_mm < 5)` and the exception raised by `rainfall_mm > 10 & rainfall_mm < 20`, displaying each error's class name and message in a DataFrame. Render.
+Change the code to show the errors raised by two common mistakes: joining two conditions with Python's `and`, and joining them with `&` but without parentheses. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -336,7 +336,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: comparison-ufuncs-and-counting-rainy-days-6
 #| echo: false
 learnr2::question(
-  "Test the two classic pitfalls when combining array conditions: using Python's and keyword instead of &, and omitting parentheses around < and >. Replace the code in the working chunk to catch the exception raised by (rainfall_mm > 0) and (rainfall_mm < 5) and the exception raised by rainfall_mm > 10 & rainfall_mm < 20, displaying each error's class name and message in a DataFrame. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to show the errors raised by two common mistakes: joining two conditions with Python's and, and joining them with & but without parentheses. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -363,17 +363,17 @@ pd.DataFrame(records)
 
 ###
 
-So, remember this: `and` and `or` perform a single Boolean evaluation on an entire object, while `&` and `|` perform multiple Boolean evaluations on the content (the individual bits or bytes) of an object. Omitting parentheses fails with a `TypeError` because `&` binds tighter than `>` and `<`, causing Python to evaluate `10 & rainfall_mm` on floating-point values first.
+So, remember this: `and` and `or` perform a single Boolean evaluation on an entire object, while `&` and `|` perform multiple Boolean evaluations on the content (the individual bits or bytes) of an object.
 
 ### Exercise 7
 
-In your own words, explain why combining two conditions on a **NumPy** array requires parenthesized `&` or `|` rather than Python's `and` or `or` keywords.
+In your own words, how do `and` and `&` differ when used on an array?
 
 ```{r}
 #| label: comparison-ufuncs-and-counting-rainy-days-7
 #| echo: false
 learnr2::question(
-  "In your own words, explain why combining two conditions on a NumPy array requires parenthesized & or | rather than Python's and or or keywords.",
+  "In your own words, how do and and & differ when used on an array?",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -384,15 +384,15 @@ learnr2::question(
 
 ###
 
-Python's `and` and `or` keywords try to evaluate an entire array as a single `True` or `False` value, raising a `ValueError` whenever the array holds more than one element. Bitwise `&` and `|` compare boolean arrays element by element, and parentheses are needed because `&` and `|` bind tighter than comparison operators like `<` and `>`.
+`and` tries to treat the whole array as one `True` or `False` value, which fails when the array holds many values. `&` compares the arrays element by element.
 
 ###
 
-Filtering **pandas** columns uses the exact same parenthesized `&`, `|`, and `~` syntax because `Series` comparisons return boolean arrays underneath.
+Conditions joined with `&` need parentheses, because `&` binds more tightly than `<` and `>`. Filtering **pandas** columns uses the same syntax.
 
 ### Exercise 8
 
-Break rainy-day counts down by calendar month across 2014. Replace the code in the working chunk to extract the two-digit month (`1` through `12`) from the `YYYYMMDD` integer `DATE` column, and print a 12-row DataFrame showing each month's three-letter abbreviation, rainy-day count (`> 0` mm), heavy-rain count (`> 10` mm), total rainfall in mm, and whether any day in that month exceeded `25` mm. Render.
+Change the code to show, for each month of 2014, the number of rainy days, the number of days over 10 mm, the total rainfall, and whether any day topped 25 mm. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -400,7 +400,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: comparison-ufuncs-and-counting-rainy-days-8
 #| echo: false
 learnr2::question(
-  "Break rainy-day counts down by calendar month across 2014. Replace the code in the working chunk to extract the two-digit month (1 through 12) from the YYYYMMDD integer DATE column, and print a 12-row DataFrame showing each month's three-letter abbreviation, rainy-day count (> 0 mm), heavy-rain count (> 10 mm), total rainfall in mm, and whether any day in that month exceeded 25 mm. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to show, for each month of 2014, the number of rainy days, the number of days over 10 mm, the total rainfall, and whether any day topped 25 mm. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -429,11 +429,11 @@ pd.DataFrame([
 
 ###
 
-Seattle's wet season peaks sharply in March (`20` rainy days, `9` days above `10` mm, `240.0` mm total) and October (`19` rainy days, `171.5` mm), whereas July recorded just `2` rainy days (`19.6` mm) and June had zero days above `10` mm.
+March had the most rainy days, 20, and October was close behind with 19. July had just 2.
 
 ### Exercise 9
 
-Replace the code in the working chunk to draw a rough bar chart of monthly rainy-day counts (`> 0` mm) across the `12` months of 2014, overlaying a darker bar for heavy-rain days (`> 10` mm). Render.
+Change the code to draw a bar chart of rainy days per month, with darker bars for the days over 10 mm drawn over them. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -441,7 +441,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: comparison-ufuncs-and-counting-rainy-days-9
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough bar chart of monthly rainy-day counts (> 0 mm) across the 12 months of 2014, overlaying a darker bar for heavy-rain days (> 10 mm). Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Change the code to draw a bar chart of rainy days per month, with darker bars for the days over 10 mm drawn over them. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -472,11 +472,11 @@ plt.show()
 
 ###
 
-Because every heavy-rain day (`> 10` mm) is also a rainy day (`> 0` mm), overlaying the two bars shows both total rainy days and the heavy-storm share within each month without double counting.
+Because every heavy-rain day is also a rainy day, overlaying the two bars shows both the total and the heavy share in each month without double counting.
 
 ### Exercise 10
 
-Polish the monthly bar chart in that working chunk into a finished graphic: use distinct light and dark blue fills, add a Title-Case title, a subtitle stating the March/October peaks and July minimum, human-readable axis labels, a bottom `Source:` caption citing NOAA GHCN 2014 (`n = 365` days), subtle horizontal grid lines, and hidden top and right spines. Render.
+Finish the chart. Use light and dark blue, and add a title, a subtitle stating the main finding, axis labels, a caption, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -484,7 +484,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: comparison-ufuncs-and-counting-rainy-days-10
 #| echo: false
 learnr2::question(
-  "Polish the monthly bar chart in that working chunk into a finished graphic: use distinct light and dark blue fills, add a Title-Case title, a subtitle stating the March/October peaks and July minimum, human-readable axis labels, a bottom Source: caption citing NOAA GHCN 2014 (n = 365 days), subtle horizontal grid lines, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the chart. Use light and dark blue, and add a title, a subtitle stating the main finding, axis labels, a caption, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -524,17 +524,17 @@ plt.show()
 
 ###
 
-From May through September, Seattle averaged fewer than `2` heavy-rain days per month (`7` across all five months combined), whereas October through April delivered `40` of the year's `47` heavy-rain days.
+From May through September, Seattle had only 7 heavy-rain days in all, while October through April had 40 of the year's 47.
 
 ### Exercise 11
 
-Look at your finished monthly rainy-day chart in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
 #| label: comparison-ufuncs-and-counting-rainy-days-11
 #| echo: false
 learnr2::question(
-  "Look at your finished monthly rainy-day chart in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -545,7 +545,7 @@ learnr2::question(
 
 ###
 
-This bar chart displays the number of rainy days above `0` mm and heavy-rain days above `10` mm for each month of 2014 in Seattle. Rainy days cluster heavily in autumn, winter, and early spring with peaks of `20` days in March and `19` in October, while mid-summer drops to just `2` rainy days in July.
+The chart shows rainy days and heavy-rain days in each month of 2014 in Seattle. Rainy days peak at 20 in March and 19 in October, and fall to just 2 in July.
 
 ###
 
@@ -583,15 +583,15 @@ boolean-arrays-and-masks $ git log --oneline -3
 
 ###
 
-Saving a clean commit after Topic 1 preserves your monthly count chart while you add a second chunk for boolean array masking below it.
+Every count in this section came from the same move: compare an array with a value, which gives `True` or `False` for each day, and then sum the result.
 
 ## Boolean masks and summer rainfall in Seattle
 
-A more powerful pattern is to use Boolean arrays as masks, to select particular subsets of the data themselves. This section uses boolean indexing to slice Seattle's 2014 observations into rainy, summer, and non-summer subsets, explaining why the city's median summer precipitation is zero even though rainy summer storms deliver substantial rainfall.
+A more powerful pattern is to use Boolean arrays as masks, to select particular subsets of the data themselves. This section uses masks to split Seattle's 2014 days into rainy and summer groups, and shows why the median summer rainfall is zero.
 
 ### Exercise 1
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that recreates the `3` by `4` integer matrix `M` with seed `1701`, applies the boolean mask `M[M < 5]`, and prints `M`'s shape alongside the masked output's shape and values. Render.
+Start a new chunk at the bottom of `work.qmd` that recreates `M` with seed 1701 and uses a mask to pull out its entries below 5. Show the shapes of `M` and of the result. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -599,7 +599,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: boolean-masks-and-summer-rainfall-in-seattle-1
 #| echo: false
 learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that recreates the 3 by 4 integer matrix M with seed 1701, applies the boolean mask M[M < 5], and prints M's shape alongside the masked output's shape and values. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new chunk at the bottom of work.qmd that recreates M with seed 1701 and uses a mask to pull out its entries below 5. Show the shapes of M and of the result. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -620,11 +620,11 @@ print("Masked values:", selected.tolist())
 
 ###
 
-Indexing a `(3, 4)` matrix with a boolean array returns a flat one-dimensional `(8,)` array `[4, 0, 3, 3, 1, 3, 4, 0]` because different rows can hold unequal numbers of `True` positions.
+Masking a `(3, 4)` matrix returns a flat array of 8 values, because each row can hold a different number of `True` entries.
 
 ### Exercise 2
 
-Construct the chapter's two boolean masks on `Seattle2014.csv` — `rainy = rainfall_mm > 0` and `summer = (days > 172) & (days < 262)` where `days = np.arange(365)` — and check a subtle zero-indexing detail by printing `np.sum(summer)` alongside the `DATE` and `rainfall_mm` values at day indices `171`, `172`, `173`, `261`, and `262`. Render.
+Change the code to build the chapter's `summer` mask, for day numbers above 172 and below 262, counting from 0. Count its days, and show the dates and rainfall at days 171, 172, 173, 261, and 262. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -632,7 +632,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: boolean-masks-and-summer-rainfall-in-seattle-2
 #| echo: false
 learnr2::question(
-  "Construct the chapter's two boolean masks on Seattle2014.csv — rainy = rainfall_mm > 0 and summer = (days > 172) & (days < 262) where days = np.arange(365) — and check a subtle zero-indexing detail by printing np.sum(summer) alongside the DATE and rainfall_mm values at day indices 171, 172, 173, 261, and 262. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to build the chapter's summer mask, for day numbers above 172 and below 262, counting from 0. Count its days, and show the dates and rainfall at days 171, 172, 173, 261, and 262. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -655,11 +655,11 @@ seattle.assign(day_idx=days, rainfall_mm=rainfall_mm).iloc[[171, 172, 173, 261, 
 
 ###
 
-Because `np.arange(365)` starts at `0`, the `172`nd calendar day (June 21, `20140621`) sits at index `171`, and strict `<` and `>` select `89` days from June 23 (`173`) through September 19 (`261`). Because indices `171`, `172`, and `262` all had `0.0` mm of rain, every rainy summer day (`14` days) stays inside the mask either way.
+Counting from 0, the mask selects 89 days, from June 23 through September 19. The days just outside the mask were dry, so this off-by-one detail changes no rainfall result.
 
 ### Exercise 3
 
-Replace the code in that chunk to contrast five boolean-masked subsets of `rainfall_mm`: `All days`, `All rainy days`, `Summer days`, `Summer rainy days` (`summer & rainy`), and `Non-summer rainy days` (`rainy & ~summer`), printing each subset's day count, median, mean, and maximum precipitation in millimeters rounded to `2` decimal places. Render.
+Change the code to compare rainfall in five groups: all days, rainy days, summer days, rainy summer days, and rainy days outside summer. Show each group's count and its median, mean, and maximum. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -667,7 +667,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: boolean-masks-and-summer-rainfall-in-seattle-3
 #| echo: false
 learnr2::question(
-  "Replace the code in that chunk to contrast five boolean-masked subsets of rainfall_mm: All days, All rainy days, Summer days, Summer rainy days (summer & rainy), and Non-summer rainy days (rainy & ~summer), printing each subset's day count, median, mean, and maximum precipitation in millimeters rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to compare rainfall in five groups: all days, rainy days, summer days, rainy summer days, and rainy days outside summer. Show each group's count and its median, mean, and maximum. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -705,44 +705,19 @@ pd.DataFrame([
 
 ###
 
-By combining Boolean operations, masking operations, and aggregates, we can very quickly answer these sorts of questions about our dataset. Whenever more than half the days in a window are completely dry (`215` of `365` days overall and `75` of `89` days in summer), the median collapses to `0.00` mm even though the `14` rainy summer days averaged `5.25` mm and peaked at `21.60` mm.
+By combining Boolean operations, masking operations, and aggregates, we can very quickly answer these sorts of questions about our dataset. In summer, 75 of the 89 days were dry, so the median summer rainfall is 0.
 
 ### Exercise 4
 
-Look at the five-row masked precipitation summary table on your rendered page. Describe what this table shows, including why the summer median is `0.00` mm even though rainy summer days average `5.25` mm.
+Change the code to list the 14 rainy summer days from wettest to driest, with rainfall and daily high in real units, and show what share of summer rain fell on the 3 wettest days. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
 #| label: boolean-masks-and-summer-rainfall-in-seattle-4
 #| echo: false
 learnr2::question(
-  "Look at the five-row masked precipitation summary table on your rendered page. Describe what this table shows, including why the summer median is 0.00 mm even though rainy summer days average 5.25 mm.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-This table compares day counts, medians, means, and maximums of daily rainfall in millimeters across five subsets of Seattle's 2014 weather record. Because `75` of the `89` summer days had zero rain, the median across all summer days is `0.00` mm, whereas restricting to the `14` rainy summer days yields a `1.55` mm median and `5.25` mm mean, compared with a `5.10` mm median and `8.52` mm mean on the `136` non-summer rainy days.
-
-###
-
-Zero-inflated distributions arise whenever many observations equal zero — such as daily insurance claims or store returns — so pairing an overall rate of nonzero events with conditional summaries on the nonzero subset tells a much clearer story than a single median.
-
-### Exercise 5
-
-Inspect the `14` summer rainy days directly to see what drove that `5.25` mm summer rainy-day mean. Replace the code in the working chunk to filter `seattle` with `summer & rainy`, compute `rainfall_mm` (`PRCP / 10.0`) and `tmax_c` (`TMAX / 10.0`), print the percentage of total summer rainfall (`73.5` mm) contributed by the `3` wettest summer days, and display all `14` rows sorted from wettest to driest. Render.
-
-In the R Terminal, run `show_file("work.qmd")`. CP/CR.
-
-```{r}
-#| label: boolean-masks-and-summer-rainfall-in-seattle-5
-#| echo: false
-learnr2::question(
-  "Inspect the 14 summer rainy days directly to see what drove that 5.25 mm summer rainy-day mean. Replace the code in the working chunk to filter seattle with summer & rainy, compute rainfall_mm (PRCP / 10.0) and tmax_c (TMAX / 10.0), print the percentage of total summer rainfall (73.5 mm) contributed by the 3 wettest summer days, and display all 14 rows sorted from wettest to driest. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to list the 14 rainy summer days from wettest to driest, with rainfall and daily high in real units, and show what share of summer rain fell on the 3 wettest days. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -751,7 +726,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: boolean-masks-and-summer-rainfall-in-seattle-5-answer
+#| label: boolean-masks-and-summer-rainfall-in-seattle-4-answer
 #| echo: true
 seattle = pd.read_csv("data/Seattle2014.csv")
 rainfall_mm = seattle["PRCP"].to_numpy() / 10.0
@@ -772,19 +747,19 @@ print(f"Top 3 storms share of {sr_vals.sum():.1f} mm summer total: {top3_pct}%")
 
 ###
 
-Just three convective storms — August 13 (`21.6` mm), July 23 (`19.3` mm), and August 12 (`12.7` mm) — delivered `53.6` mm, or `72.9%` of Seattle's entire `73.5` mm summer total! Eight of the `14` rainy summer days recorded `1.8` mm or less, explaining why the summer rainy-day mean (`5.25` mm) exceeds its median (`1.55` mm) more than threefold.
+Just three storms delivered 72.9% of Seattle's 73.5 mm of summer rain. That is why the mean on rainy summer days is more than three times the median.
 
-### Exercise 6
+### Exercise 5
 
-Boolean masks can also overwrite sentinel values in place (`arr[mask] = new_value`). Replace the code in the working chunk to copy `WT01` (NOAA's daily fog indicator, coded as `1` for fog and `-9999` when absent), replace `-9999` entries with `0` using a boolean mask, and print a two-row DataFrame comparing fog days and fog percentages on rainy days (`n = 150`) versus dry days (`n = 215`). Render.
+Change the code to use a mask that replaces the -9999 codes in `WT01`, the fog flag, with 0. Then compare the share of foggy days on rainy days and on dry days. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: boolean-masks-and-summer-rainfall-in-seattle-6
+#| label: boolean-masks-and-summer-rainfall-in-seattle-5
 #| echo: false
 learnr2::question(
-  "Boolean masks can also overwrite sentinel values in place (arr[mask] = new_value). Replace the code in the working chunk to copy WT01 (NOAA's daily fog indicator, coded as 1 for fog and -9999 when absent), replace -9999 entries with 0 using a boolean mask, and print a two-row DataFrame comparing fog days and fog percentages on rainy days (n = 150) versus dry days (n = 215). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to use a mask that replaces the -9999 codes in WT01, the fog flag, with 0. Then compare the share of foggy days on rainy days and on dry days. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -793,7 +768,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: boolean-masks-and-summer-rainfall-in-seattle-6-answer
+#| label: boolean-masks-and-summer-rainfall-in-seattle-5-answer
 #| echo: true
 seattle = pd.read_csv("data/Seattle2014.csv")
 rainfall_mm = seattle["PRCP"].to_numpy() / 10.0
@@ -814,19 +789,19 @@ pd.DataFrame({
 
 ###
 
-Cleaning `-9999` to `0` via `fog[fog == -9999] = 0` turns `np.mean()` into a direct proportion, revealing that `82.7%` of Seattle's rainy days (`124` of `150`) also brought fog, compared with just `13.0%` of dry days (`28` of `215`).
+With the codes set to 0, the mean of the fog flag is a proportion. Fog came on 82.7% of rainy days but only 13.0% of dry days.
 
-### Exercise 7
+### Exercise 6
 
-Combine `summer` and `rainy` with `&` and `~` to test how rain shifts daily high temperatures (`TMAX / 10.0` in degrees Celsius) across seasons. Replace the code in the working chunk to print a four-row DataFrame for `Summer dry`, `Summer rainy`, `Non-summer dry`, and `Non-summer rainy`, showing each regime's day count, median `TMAX` (°C), and mean `TMAX` (°C) rounded to `1` decimal place. Render.
+Change the code to compare daily highs, in degrees Celsius, across four groups: dry and rainy days, in summer and outside it. Show each group's count and its median and mean high. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: boolean-masks-and-summer-rainfall-in-seattle-7
+#| label: boolean-masks-and-summer-rainfall-in-seattle-6
 #| echo: false
 learnr2::question(
-  "Combine summer and rainy with & and ~ to test how rain shifts daily high temperatures (TMAX / 10.0 in degrees Celsius) across seasons. Replace the code in the working chunk to print a four-row DataFrame for Summer dry, Summer rainy, Non-summer dry, and Non-summer rainy, showing each regime's day count, median TMAX (°C), and mean TMAX (°C) rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to compare daily highs, in degrees Celsius, across four groups: dry and rainy days, in summer and outside it. Show each group's count and its median and mean high. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -835,7 +810,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: boolean-masks-and-summer-rainfall-in-seattle-7-answer
+#| label: boolean-masks-and-summer-rainfall-in-seattle-6-answer
 #| echo: true
 seattle = pd.read_csv("data/Seattle2014.csv")
 rainfall_mm = seattle["PRCP"].to_numpy() / 10.0
@@ -863,19 +838,19 @@ pd.DataFrame([
 
 ###
 
-Cloud cover and marine air drop Seattle's median summer high by a full `5.0` °C on rainy summer days (`21.1` °C versus `26.1` °C on dry summer days), whereas outside summer the median gap between dry and rainy highs narrows to `1.6` °C (`14.4` °C versus `12.8` °C).
+Rain lowers the median summer high by 5.0 °C. Outside summer, the gap between dry and rainy days is only 1.6 °C.
 
-### Exercise 8
+### Exercise 7
 
-Compute empirical quantiles before plotting the masked precipitation distributions. Replace the code in the working chunk to print a four-row DataFrame comparing the `25`th, `50`th, `75`th, and `90`th percentiles of daily rainfall (mm, rounded to `2` decimal places) across `All summer days (n = 89)`, `Summer rainy (n = 14)`, `All rainy days (n = 150)`, and `Non-summer rainy (n = 136)`. Render.
+Change the code to show the 25th, 50th, 75th, and 90th percentiles of daily rainfall for all summer days, rainy summer days, all rainy days, and rainy days outside summer. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: boolean-masks-and-summer-rainfall-in-seattle-8
+#| label: boolean-masks-and-summer-rainfall-in-seattle-7
 #| echo: false
 learnr2::question(
-  "Compute empirical quantiles before plotting the masked precipitation distributions. Replace the code in the working chunk to print a four-row DataFrame comparing the 25th, 50th, 75th, and 90th percentiles of daily rainfall (mm, rounded to 2 decimal places) across All summer days (n = 89), Summer rainy (n = 14), All rainy days (n = 150), and Non-summer rainy (n = 136). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to show the 25th, 50th, 75th, and 90th percentiles of daily rainfall for all summer days, rainy summer days, all rainy days, and rainy days outside summer. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -884,7 +859,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: boolean-masks-and-summer-rainfall-in-seattle-8-answer
+#| label: boolean-masks-and-summer-rainfall-in-seattle-7-answer
 #| echo: true
 seattle = pd.read_csv("data/Seattle2014.csv")
 rainfall_mm = seattle["PRCP"].to_numpy() / 10.0
@@ -913,19 +888,19 @@ pd.DataFrame(rows)
 
 ###
 
-Because `84.3%` (`75` of `89`) of summer days had zero rain, even the `75`th percentile across `All summer days` equals `0.00` mm! Meanwhile, `Non-summer rainy` days exceed `Summer rainy` days at the median (`5.10` mm vs. `1.55` mm), yet their `90`th percentiles nearly converge (`19.35` mm vs. `17.32` mm) thanks to August and July downpours.
+So many summer days were dry that even their 75th percentile is 0.00 mm. Rainy days outside summer have a higher median than rainy summer days, 5.10 mm against 1.55 mm.
 
-### Exercise 9
+### Exercise 8
 
-Replace the code in the working chunk to draw a rough horizontal boxplot comparing daily precipitation (mm) across those four boolean-masked subsets (`All Summer Days`, `Summer Rainy`, `All Rainy Days`, and `Non-Summer Rainy`). Render.
+Change the code to draw horizontal boxplots of daily rainfall for those four groups. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: boolean-masks-and-summer-rainfall-in-seattle-9
+#| label: boolean-masks-and-summer-rainfall-in-seattle-8
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough horizontal boxplot comparing daily precipitation (mm) across those four boolean-masked subsets (All Summer Days, Summer Rainy, All Rainy Days, and Non-Summer Rainy). Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Change the code to draw horizontal boxplots of daily rainfall for those four groups. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -936,7 +911,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: boolean-masks-and-summer-rainfall-in-seattle-9-answer
+#| label: boolean-masks-and-summer-rainfall-in-seattle-8-answer
 #| echo: true
 #| fig-alt: "Horizontal boxplot of daily precipitation in millimeters across four masked Seattle subsets, showing the box for all 89 summer days collapsed at zero while the rainy-day subsets span positive interquartile ranges with long upper tails."
 seattle = pd.read_csv("data/Seattle2014.csv")
@@ -961,19 +936,19 @@ plt.show()
 
 ###
 
-Placing all four subsets on the same millimeter axis makes the zero-inflation paradox visually immediate: the entire interquartile box for `All Summer Days` collapses onto `0` mm while individual rainy storms stretch rightward past `20` mm and `45` mm.
+On a shared axis, the whole box for all summer days collapses onto 0 mm. The rainy-day boxes stretch to the right, with storms past 20 mm.
 
-### Exercise 10
+### Exercise 9
 
-Polish that comparison graphic in the working chunk for publication: include subset sample sizes `n` in the y-axis labels, overlay jittered daily observations and diamond mean markers alongside red median lines without duplicate outlier markers, add a Title-Case title, a takeaway subtitle contrasting the `0.00` mm summer median with the `5.25` mm rainy-summer mean, human-readable axis labels, a `Source:` caption noting day indices `173`–`261`, subtle vertical grid lines, and hidden top and right spines. Render.
+Finish the plot. Add each group's size to its label, the daily points, and a marker for each mean. Add a title, a subtitle stating the main finding, axis labels, a caption, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: boolean-masks-and-summer-rainfall-in-seattle-10
+#| label: boolean-masks-and-summer-rainfall-in-seattle-9
 #| echo: false
 learnr2::question(
-  "Polish that comparison graphic in the working chunk for publication: include subset sample sizes n in the y-axis labels, overlay jittered daily observations and diamond mean markers alongside red median lines without duplicate outlier markers, add a Title-Case title, a takeaway subtitle contrasting the 0.00 mm summer median with the 5.25 mm rainy-summer mean, human-readable axis labels, a Source: caption noting day indices 173-261, subtle vertical grid lines, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the plot. Add each group's size to its label, the daily points, and a marker for each mean. Add a title, a subtitle stating the main finding, axis labels, a caption, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -984,7 +959,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: boolean-masks-and-summer-rainfall-in-seattle-10-answer
+#| label: boolean-masks-and-summer-rainfall-in-seattle-9-answer
 #| echo: true
 #| fig-alt: "Polished horizontal box-and-strip plot with median lines and mean diamonds comparing daily precipitation in millimeters across All Summer Days (n = 89), Summer Rainy (n = 14), All Rainy Days (n = 150), and Non-Summer Rainy (n = 136) in Seattle during 2014."
 seattle = pd.read_csv("data/Seattle2014.csv")
@@ -1037,17 +1012,17 @@ plt.show()
 
 ###
 
-In every right-skewed subset, the dark-blue mean diamond sits well to the right of the red median line (`5.25` mm vs. `1.55` mm on rainy summer days, and `8.52` mm vs. `5.10` mm on non-summer rainy days) because intense Pacific storm days pull the arithmetic average upward.
+In every rainy group the mean sits to the right of the median, 5.25 mm against 1.55 mm on rainy summer days. A few intense storms pull the average up.
 
-### Exercise 11
+### Exercise 10
 
-Look at your finished masked precipitation graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
-#| label: boolean-masks-and-summer-rainfall-in-seattle-11
+#| label: boolean-masks-and-summer-rainfall-in-seattle-10
 #| echo: false
 learnr2::question(
-  "Look at your finished masked precipitation graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -1058,17 +1033,17 @@ learnr2::question(
 
 ###
 
-This horizontal boxplot with overlaid daily points compares 2014 Seattle rainfall in millimeters across all `89` summer days, the `14` rainy summer days, all `150` rainy days, and the `136` non-summer rainy days. Across all summer days the box and median collapse to `0.00` mm, whereas filtering to rainy days reveals right-skewed distributions whose means (`5.25` mm in summer and `8.52` mm outside summer) sit well above their medians (`1.55` mm and `5.10` mm) with extremes reaching `46.7` mm.
+The plot compares daily rainfall in Seattle in 2014 for all 89 summer days, the 14 rainy summer days, all 150 rainy days, and the 136 rainy days outside summer. The box for all summer days sits at 0 mm, while the rainy groups are skewed to the right, with means above their medians.
 
 ###
 
-Showing sample sizes (`n`) alongside each subset label prevents readers from mistaking a `14`-day summer storm distribution for a `136`-day wet-season sample.
+Putting each group's size in its label keeps readers from trusting 14 summer days as much as 136 wet-season days.
 
 ## Summary
 
-This tutorial covered [Comparisons, Masks, and Boolean Logic](https://jakevdp.github.io/PythonDataScienceHandbook/02.06-boolean-arrays-and-masks.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **NumPy** evaluates element-wise comparison ufuncs, boolean reductions, bitwise logic operators, and boolean array masks to filter and summarize meteorological observations in **pandas** and **Matplotlib**.
+This tutorial covered [Comparisons, Masks, and Boolean Logic](https://jakevdp.github.io/PythonDataScienceHandbook/02.06-boolean-arrays-and-masks.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You used **NumPy** comparisons, Boolean logic, and masks, with **pandas** and **Matplotlib**, to count and select days in a year of Seattle weather.
 
-For further reading, consult the [NumPy Indexing on ndarrays Guide](https://numpy.org/doc/stable/user/basics.indexing.html#boolean-array-indexing) for advanced multi-dimensional boolean masking and the [NumPy Logic Functions Reference](https://numpy.org/doc/stable/reference/routines.logic.html) for the complete catalog of comparison and truth-testing ufuncs.
+For more, see the [NumPy Indexing on ndarrays Guide](https://numpy.org/doc/stable/user/basics.indexing.html#boolean-array-indexing) and the [NumPy Logic Functions Reference](https://numpy.org/doc/stable/reference/routines.logic.html).
 
 Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
 

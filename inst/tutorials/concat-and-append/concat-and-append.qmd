@@ -41,7 +41,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [Combining Datasets: Concat and Append](https://jakevdp.github.io/PythonDataScienceHandbook/03.06-concat-and-append.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[pandas](https://pandas.pydata.org/docs/)** and **[NumPy](https://numpy.org/doc/stable/)** combine tables along rows and columns while managing duplicate indices, hierarchical keys, and inner or outer column joins, and how single-pass list batching avoids quadratic buffer-copy slowdowns when plotted with **[Matplotlib](https://matplotlib.org/stable/)**. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+This tutorial covers [Combining Datasets: Concat and Append](https://jakevdp.github.io/PythonDataScienceHandbook/03.06-concat-and-append.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will use **[pandas](https://pandas.pydata.org/docs/)** and **[NumPy](https://numpy.org/doc/stable/)** to stack tables by rows and by columns and to handle repeated row labels and mismatched columns, and you will see with **[Matplotlib](https://matplotlib.org/stable/)** why combining tables one at a time in a loop is slow. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -79,7 +79,7 @@ work_files
 
 ###
 
-Some of the most interesting studies of data come from combining different data sources. Listing `work_files` in `.gitignore` keeps Quarto's generated HTML asset folder out of Git history as you build `work.qmd`.
+Some of the most interesting studies of data come from combining different data sources.
 
 ### Exercise 2
 
@@ -108,7 +108,7 @@ import matplotlib.pyplot as plt
 
 ###
 
-These operations can involve anything from very straightforward concatenation of two different datasets to more complicated database-style joins and merges that correctly handle any overlaps between the datasets. Placing all four imports in a top setup chunk makes timing tools, array helpers, DataFrames, and plotting available throughout `work.qmd`.
+These operations can involve anything from very straightforward concatenation of two different datasets to more complicated database-style joins and merges that correctly handle any overlaps between the datasets.
 
 ### Exercise 3
 
@@ -139,7 +139,7 @@ Storing raw input CSVs inside `data/` keeps data files separate from report sour
 
 ## Concatenating axes, indices, and columns
 
-Like `np.concatenate`, `pd.concat` allows specification of an axis along which concatenation will take place. This section downloads daily `2014` Seattle weather observations, tests row-wise and column-wise stacking, resolves duplicate row labels and partially overlapping column sets across four seasonal tables, and plots how Seattle's monthly precipitation and daily highs shift across seasons.
+Like `np.concatenate`, `pd.concat` allows specification of an axis along which concatenation will take place. This section stacks pieces of Seattle's 2014 weather in different ways and then plots monthly rain against temperature.
 
 ### Exercise 1
 
@@ -166,11 +166,11 @@ Seattle2014.csv
 
 ###
 
-`Seattle2014.csv` holds `365` daily Global Historical Climatology Network records from Seattle-Tacoma International Airport across all `12` months of `2014`.
+`Seattle2014.csv` holds 365 daily Global Historical Climatology Network records from Seattle-Tacoma International Airport across all 12 months of 2014.
 
 ### Exercise 2
 
-Add a new Python code chunk to `work.qmd` that reads `data/Seattle2014.csv`, prints its `(rows, columns)` shape, and displays a six-row audit table listing the raw minimum, raw maximum, and count of `-9999` sentinel entries across `PRCP`, `SNOW`, `TMAX`, `TMIN`, `AWND`, and `WSF5`. Render.
+Add a chunk that reads `data/Seattle2014.csv`, prints its size, and shows the minimum, maximum, and number of -9999 codes in `PRCP`, `SNOW`, `TMAX`, `TMIN`, `AWND`, and `WSF5`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -178,7 +178,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: concatenating-axes-indices-and-columns-2
 #| echo: false
 learnr2::question(
-  "Add a new Python code chunk to work.qmd that reads data/Seattle2014.csv, prints its (rows, columns) shape, and displays a six-row audit table listing the raw minimum, raw maximum, and count of -9999 sentinel entries across PRCP, SNOW, TMAX, TMIN, AWND, and WSF5. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a chunk that reads data/Seattle2014.csv, prints its size, and shows the minimum, maximum, and number of -9999 codes in PRCP, SNOW, TMAX, TMIN, AWND, and WSF5. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -202,11 +202,11 @@ pd.DataFrame({
 
 ###
 
-NOAA encodes missing sensor readings as `-9999` (`2` days in `SNOW` and `15` days in `WSF5`) and stores `PRCP`, `TMAX`, `TMIN`, and `AWND` in tenths of millimeters, tenths of degrees Celsius (`356` equals `35.6` °C), and tenths of meters per second with `0` missing sentinels.
+NOAA marks a missing reading with -9999, as on 15 days in `WSF5`. `TMAX` and three other columns are stored in tenths, so a `TMAX` of 356 means 35.6 °C.
 
 ### Exercise 3
 
-Replace the code in that working chunk to take the first `3` days of January (`20140101` to `20140103`) and the first `3` days of July (`20140701` to `20140703`) with reset `0..2` row indices, check the length of combining their `TMAX` arrays with **NumPy**, and compare stacking those two DataFrames along `axis=0` versus side by side along `axis="columns"` (renaming columns `jan_` and `jul_` for the side-by-side table). Render.
+Change the code to make `jan3` and `jul3`, the first 3 days of January and of July, each labeled 0 to 2. Stack them on top of each other, and then side by side with month prefixes on the column names. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -214,7 +214,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: concatenating-axes-indices-and-columns-3
 #| echo: false
 learnr2::question(
-  "Replace the code in that working chunk to take the first 3 days of January (20140101 to 20140103) and the first 3 days of July (20140701 to 20140703) with reset 0..2 row indices, check the length of combining their TMAX arrays with NumPy, and compare stacking those two DataFrames along axis=0 versus side by side along axis=\"columns\" (renaming columns jan_ and jul_ for the side-by-side table). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to make jan3 and jul3, the first 3 days of January and of July, each labeled 0 to 2. Stack them on top of each other, and then side by side with month prefixes on the column names. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -241,11 +241,11 @@ pd.concat(
 
 ###
 
-Row-wise `axis=0` stacks the two `(3, 3)` slices vertically into `(6, 3)`, whereas `axis="columns"` aligns matching row labels `0`, `1`, and `2` horizontally into `(3, 4)` (`7.2` °C on January `1` beside `34.4` °C on July `1`).
+Stacking by rows turns two `(3, 3)` tables into one `(6, 3)` table. Side by side, the tables are matched on their row labels, so January 1 sits next to July 1.
 
 ### Exercise 4
 
-Inspect what happens to those `0..2` row labels when you stack `jan3` and `jul3` vertically. Replace the code in the working chunk to concatenate `[jan3, jul3]` with default options, print the resulting index list and the number of rows returned by `.loc[0]`, and catch the `ValueError` raised when `verify_integrity=True` is enabled. Render.
+Change the code to stack `jan3` and `jul3` with the default settings. Show the resulting row labels and how many rows the label 0 picks out, and catch the error raised when **pandas** is asked to check for repeated labels. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -253,7 +253,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: concatenating-axes-indices-and-columns-4
 #| echo: false
 learnr2::question(
-  "Inspect what happens to those 0..2 row labels when you stack jan3 and jul3 vertically. Replace the code in the working chunk to concatenate [jan3, jul3] with default options, print the resulting index list and the number of rows returned by .loc[0], and catch the ValueError raised when verify_integrity=True is enabled. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to stack jan3 and jul3 with the default settings. Show the resulting row labels and how many rows the label 0 picks out, and catch the error raised when pandas is asked to check for repeated labels. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -282,7 +282,7 @@ One important difference between `np.concatenate` and `pd.concat` is that Pandas
 
 ### Exercise 5
 
-Resolve those overlapping `0..2` labels in two ways. Replace the code in the working chunk to print the index list produced by `ignore_index=True` on `[jan3, jul3]`, and then display the DataFrame produced when passing `keys=["Jan", "Jul"]`. Render.
+Fix the repeated labels in two ways: once by ignoring the old labels, and once by adding the keys Jan and Jul as an outer level. Show both results. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -290,7 +290,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: concatenating-axes-indices-and-columns-5
 #| echo: false
 learnr2::question(
-  "Resolve those overlapping 0..2 labels in two ways. Replace the code in the working chunk to print the index list produced by ignore_index=True on [jan3, jul3], and then display the DataFrame produced when passing keys=[\"Jan\", \"Jul\"]. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Fix the repeated labels in two ways: once by ignoring the old labels, and once by adding the keys Jan and Jul as an outer level. Show both results. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -310,11 +310,11 @@ pd.concat([jan3, jul3], keys=["Jan", "Jul"])
 
 ###
 
-Sometimes the index itself does not matter, and you would prefer it to simply be ignored. Passing `ignore_index=True` assigns fresh `0..5` integers, while `keys=["Jan", "Jul"]` builds a two-level `MultiIndex` that separates `("Jan", 0)` from `("Jul", 0)` without losing source labels.
+Sometimes the index itself does not matter, and you would prefer it to simply be ignored. Ignoring the index gives fresh labels from 0 to 5, while keys build a two-level index that records where each row came from.
 
 ### Exercise 6
 
-In practice, data from different sources might have different sets of column names, and `pd.concat` offers several options in this case. Replace the code in the working chunk to convert `PRCP`, `TMAX`, `TMIN`, and `AWND` from tenths to physical units (`prcp_mm`, `tmax_c`, `tmin_c`, `awnd_ms`), split `2014` into four meteorological seasons where `Winter` (Dec, Jan, Feb), `Spring` (Mar, Apr, May), and `Autumn` (Sep, Oct, Nov) carry `awnd_ms` while `Summer` (Jun, Jul, Aug) omits `awnd_ms` and carries `temp_range_c` (`tmax_c - tmin_c`), and print a summary comparing `join="outer"` against `join="inner"` shapes and `NaN` counts. Render.
+Convert `PRCP`, `TMAX`, `TMIN`, and `AWND` to real units and split 2014 into four meteorological seasons. Give `Summer` a daily temperature range instead of wind speed. Then compare stacking the seasons with an outer join and with an inner join. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -322,7 +322,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: concatenating-axes-indices-and-columns-6
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to convert PRCP, TMAX, TMIN, and AWND from tenths to physical units (prcp_mm, tmax_c, tmin_c, awnd_ms), split 2014 into four meteorological seasons where Winter (Dec, Jan, Feb), Spring (Mar, Apr, May), and Autumn (Sep, Oct, Nov) carry awnd_ms while Summer (Jun, Jul, Aug) omits awnd_ms and carries temp_range_c (tmax_c - tmin_c), and print a summary comparing join=\"outer\" against join=\"inner\" shapes and NaN counts. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Convert PRCP, TMAX, TMIN, and AWND to real units and split 2014 into four meteorological seasons. Give Summer a daily temperature range instead of wind speed. Then compare stacking the seasons with an outer join and with an inner join. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -360,11 +360,11 @@ pd.DataFrame({
 
 ###
 
-The default behavior is to fill entries for which no data is available with NA values. Taking the column union (`join="outer"`) keeps all `6` columns and inserts `365` total `NaN` entries (`92` missing summer wind values plus `273` missing non-summer temperature ranges), whereas `join="inner"` intersects to the `4` shared columns with `0` missing entries.
+The default behavior is to fill entries for which no data is available with NA values. An outer join keeps all 6 columns and fills the gaps with `NaN`, while an inner join keeps only the 4 columns that every season shares.
 
 ### Exercise 7
 
-Combine those four seasonal slices with both `join="inner"` and `keys=["Winter", "Spring", "Summer", "Autumn"]` (`names=["season", "row_id"]`) in the working chunk, then aggregate by the `season` index level (`sort=False`) to display each season's total days, rainy days (`prcp_mm > 0`), total rainfall in millimeters (`1` decimal place), mean daily high (`2` decimal places), and mean daily low (`2` decimal places). Render.
+Stack the four seasons with an inner join and the keys Winter, Spring, Summer, and Autumn, in an outer level named `season`. Show each season's days, rainy days, total rainfall, and mean daily high and low. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -372,7 +372,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: concatenating-axes-indices-and-columns-7
 #| echo: false
 learnr2::question(
-  "Combine those four seasonal slices with both join=\"inner\" and keys=[\"Winter\", \"Spring\", \"Summer\", \"Autumn\"] (names=[\"season\", \"row_id\"]) in the working chunk, then aggregate by the season index level (sort=False) to display each season's total days, rainy days (prcp_mm > 0), total rainfall in millimeters (1 decimal place), mean daily high (2 decimal places), and mean daily low (2 decimal places). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Stack the four seasons with an inner join and the keys Winter, Spring, Summer, and Autumn, in an outer level named season. Show each season's days, rainy days, total rainfall, and mean daily high and low. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -418,17 +418,17 @@ seasonal_df = pd.concat(
 
 ###
 
-Surprisingly, `Spring` (`426.1` mm across `41` rainy days) out-rained `Winter` (`371.0` mm across `47` rainy days) in `2014` because March alone dropped `240.0` mm, while `Summer` fell to just `84.4` mm across `18` rainy days as mean highs rose from `9.35` °C to `24.99` °C.
+Spring, with 426.1 mm, out-rained Winter, with 371.0 mm, because March alone brought 240.0 mm.
 
 ### Exercise 8
 
-Look at the four-season summary table on your rendered page. Describe what this table shows.
+In your own words, what do an outer join and an inner join each do with columns that only some tables have?
 
 ```{r}
 #| label: concatenating-axes-indices-and-columns-8
 #| echo: false
 learnr2::question(
-  "Look at the four-season summary table on your rendered page. Describe what this table shows.",
+  "In your own words, what do an outer join and an inner join each do with columns that only some tables have?",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -439,15 +439,15 @@ learnr2::question(
 
 ###
 
-This four-row table summarizes Seattle's `2014` daily weather across `Winter`, `Spring`, `Summer`, and `Autumn` after concatenating the four seasonal slices on their shared columns. `Spring` recorded the highest rainfall at `426.1` mm ahead of `Winter` at `371.0` mm and `Autumn` at `351.3` mm, while `Summer` had only `84.4` mm across `18` rainy days and the warmest mean daily high of `24.99` °C.
+An outer join keeps every column from every table and fills the missing entries with `NaN`. An inner join keeps only the columns that all the tables share, so nothing is missing.
 
 ###
 
-Grouping directly on `level="season"` uses the outer `MultiIndex` created by `keys=[...]` without requiring an extra `season` column on each input table beforehand.
+In practice, data from different sources might have different sets of column names, and `pd.concat` offers several options in this case.
 
 ### Exercise 9
 
-Aggregate the concatenated `seasonal_df` by `season` and calendar `month` (`1` through `12`) in the working chunk, and draw a rough scatter plot of monthly total precipitation (`mm`) on the vertical axis against monthly mean daily maximum temperature (`°C`) on the horizontal axis, colored by `season`. Render.
+Change the code to total the rain and average the daily high in each month, and plot monthly rainfall against monthly mean high, colored by season. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -455,7 +455,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: concatenating-axes-indices-and-columns-9
 #| echo: false
 learnr2::question(
-  "Aggregate the concatenated seasonal_df by season and calendar month (1 through 12) in the working chunk, and draw a rough scatter plot of monthly total precipitation (mm) on the vertical axis against monthly mean daily maximum temperature (°C) on the horizontal axis, colored by season. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Change the code to total the rain and average the daily high in each month, and plot monthly rainfall against monthly mean high, colored by season. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -508,11 +508,11 @@ plt.show()
 
 ###
 
-Plotting the `12` monthly points exposes Seattle's strong inverse relationship between warmth and rain, along with the standout `Spring` outlier where March (`12.91` °C, `240.0` mm) sits well above every `Winter` month.
+The 12 points show that warmer months are drier. March, with 240.0 mm, sits well above every winter month.
 
 ### Exercise 10
 
-Polish the seasonal scatter plot in that working chunk for publication: label abbreviated month names (`Jan` through `Dec`) beside the markers so March's `240.0` mm spike and June-July's `< 20` mm dry spell are immediately readable, add a Title-Case title, a takeaway subtitle, clear axis labels with units, a `Source:` caption citing `Seattle2014.csv` (`n = 365` days), a subtle grid, and hidden top and right spines. Render.
+Finish the plot. Label each point with its month, and add a title, a subtitle stating the main finding, axis labels with units, a caption, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -520,7 +520,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: concatenating-axes-indices-and-columns-10
 #| echo: false
 learnr2::question(
-  "Polish the seasonal scatter plot in that working chunk for publication: label abbreviated month names (Jan through Dec) beside the markers so March's 240.0 mm spike and June-July's < 20 mm dry spell are immediately readable, add a Title-Case title, a takeaway subtitle, clear axis labels with units, a Source: caption citing Seattle2014.csv (n = 365 days), a subtle grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the plot. Label each point with its month, and add a title, a subtitle stating the main finding, axis labels with units, a caption, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -596,17 +596,17 @@ plt.show()
 
 ###
 
-Direct month labels turn four season-level numbers into a clear `12`-month story: June (`18.8` mm) and July (`19.6` mm) received less than one-twelfth of March's `240.0` mm deluge.
+With month labels, the story is easy to read. June and July each got less than one-twelfth of March's 240.0 mm.
 
 ### Exercise 11
 
-Look at your finished Seattle seasonal weather graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
 #| label: concatenating-axes-indices-and-columns-11
 #| echo: false
 learnr2::question(
-  "Look at your finished Seattle seasonal weather graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -617,11 +617,11 @@ learnr2::question(
 
 ###
 
-This scatter plot shows monthly total precipitation in millimeters on the vertical axis against mean daily maximum temperature in degrees Celsius on the horizontal axis for all `12` months of `2014` in Seattle, colored by `Winter`, `Spring`, `Summer`, and `Autumn`. Cooler months between `8` °C and `18` °C received roughly `80` mm to `240.0` mm of rain led by March, while warm `Summer` months between `21` °C and `27` °C stayed below `50` mm.
+The plot shows each month's total rainfall against its mean daily high in Seattle in 2014, colored by season. Cooler months got roughly 80 mm to 240 mm of rain, led by March, while the warm summer months stayed below 50 mm.
 
 ###
 
-Preserving the outer `season` key during `pd.concat()` made it straightforward to group at the monthly level while keeping each month tied to its meteorological season.
+Keeping the `season` key from the concatenation tied each month to its season, with no extra column needed.
 
 ### Exercise 12
 
@@ -655,15 +655,15 @@ concat-and-append $ git log --oneline -3
 
 ###
 
-Recording a commit after finishing your first dataset analysis gives you a clean restore point before adding performance benchmarks to `work.qmd`.
+Concatenation only stacks tables along an axis. Matching rows on the values of a shared column, such as a station ID, is a merge, which is a different operation.
 
 ## Loop concatenation versus list batching
 
-Earlier releases of **pandas** offered a `DataFrame.append()` convenience wrapper, which **pandas** `2.0` removed because users mistook it for Python's in-place `list.append()` and triggered severe memory-copy bottlenecks inside loops. This section proves why calling `pd.concat()` repeatedly inside a loop copies `O(N^2)` rows, contrasts that pattern with collecting chunks in a Python list for a single `pd.concat()` call, and plots the empirical runtime divergence.
+Older versions of **pandas** had a `DataFrame.append()` method, which **pandas** 2.0 removed. This section shows why adding rows one piece at a time in a loop is slow, and why collecting the pieces in a list and combining them once is fast.
 
 ### Exercise 1
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that checks `hasattr(pd.DataFrame, "append")` in modern **pandas**, concatenates two `3`-row slices `jan3` and `jul3` into `combined`, and prints a one-row DataFrame showing `has_df_append`, the row count of `jan3` afterward, the row count of `combined`, and whether `jan3["TMAX"]` and `combined["TMAX"]` share underlying **NumPy** memory. Render.
+Start a new chunk at the bottom of `work.qmd` that checks whether **pandas** still has `DataFrame.append()`, combines `jan3` and `jul3` into `combined`, and shows whether `jan3` changed and whether `combined` shares its memory. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -671,7 +671,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: loop-concatenation-versus-list-batching-1
 #| echo: false
 learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that checks hasattr(pd.DataFrame, \"append\") in modern pandas, concatenates two 3-row slices jan3 and jul3 into combined, and prints a one-row DataFrame showing has_df_append, the row count of jan3 afterward, the row count of combined, and whether jan3[\"TMAX\"] and combined[\"TMAX\"] share underlying NumPy memory. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new chunk at the bottom of work.qmd that checks whether pandas still has DataFrame.append(), combines jan3 and jul3 into combined, and shows whether jan3 changed and whether combined shares its memory. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -696,11 +696,11 @@ pd.DataFrame({
 
 ###
 
-`hasattr(pd.DataFrame, "append")` evaluates to `False`, `jan3` remains `3` rows, and `shares_buffer` is `False` because concatenating DataFrames allocates a brand-new contiguous column buffer rather than extending `jan3` in place.
+`DataFrame.append()` is gone, and `jan3` still has 3 rows. Combining tables always builds a new table in new memory, rather than extending one in place.
 
 ### Exercise 2
 
-Calculate the exact row-copy penalty when a loop merges `k` annual `365`-row weather files one at a time (`acc = pd.concat([acc, chunk])` copies `2 * 365`, then `3 * 365`, up to `k * 365` rows) versus calling `pd.concat(chunks)` once (`k * 365` rows copied). Replace the code in this second chunk to print a five-row table for `k` in `[10, 50, 100, 200, 400]` with `chunks`, `final_rows`, `single_pass_copies`, `loop_copies`, and `copy_ratio` rounded to `1` decimal place. Render.
+Change the code to count the rows copied when `k` tables of 365 rows are combined one at a time in a loop, against all at once, for `k` of 10, 50, 100, 200, and 400. Show the ratio. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -708,7 +708,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: loop-concatenation-versus-list-batching-2
 #| echo: false
 learnr2::question(
-  "Calculate the exact row-copy penalty when a loop merges k annual 365-row weather files one at a time (acc = pd.concat([acc, chunk]) copies 2 * 365, then 3 * 365, up to k * 365 rows) versus calling pd.concat(chunks) once (k * 365 rows copied). Replace the code in this second chunk to print a five-row table for k in [10, 50, 100, 200, 400] with chunks, final_rows, single_pass_copies, loop_copies, and copy_ratio rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to count the rows copied when k tables of 365 rows are combined one at a time in a loop, against all at once, for k of 10, 50, 100, 200, and 400. Show the ratio. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -732,44 +732,19 @@ pd.DataFrame({
 
 ###
 
-Merging `400` annual files (`146,000` final rows) inside a pairwise loop copies `29,272,635` rows across intermediate buffers, which is `200.5` times the `146,000` row copies performed by a single `pd.concat(chunks)` call!
+Combining 400 tables in a loop copies 200.5 times as many rows as combining them once. Each step of the loop copies every row collected so far.
 
 ### Exercise 3
 
-Look at the row-copy comparison table on your rendered page. Describe what this table shows.
+Change the code to collect `jan3` and `jul3` in a Python list, `batches`, and check whether the list shares memory with `jan3`. Then combine the list once and check again. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
 #| label: loop-concatenation-versus-list-batching-3
 #| echo: false
 learnr2::question(
-  "Look at the row-copy comparison table on your rendered page. Describe what this table shows.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-This table compares total row-copy operations when combining `10` to `400` annual `365`-row tables in a single `pd.concat()` call versus repeatedly concatenating inside a loop. Single-pass concatenation copies each final row once (`146,000` copies at `400` chunks), whereas loop concatenation grows quadratically to over `29.2` million row copies, or `200.5` times as much work.
-
-###
-
-Because `1 + 2 + ... + k` equals `k * (k + 1) / 2`, the wasted-copy multiplier grows linearly as `(k + 1) / 2` with the number of chunks `k`.
-
-### Exercise 4
-
-Verify why Python's built-in `list.append()` avoids that quadratic trap before `pd.concat()` runs. Replace the code in the working chunk to append `jan3` and `jul3` into a Python list `batches`, check `np.shares_memory()` between `jan3["TMAX"]` and `batches[0]["TMAX"]` before concatenation, and check `np.shares_memory()` against the consolidated `pd.concat(batches, ignore_index=True)` output afterward. Render.
-
-In the R Terminal, run `show_file("work.qmd")`. CP/CR.
-
-```{r}
-#| label: loop-concatenation-versus-list-batching-4
-#| echo: false
-learnr2::question(
-  "Verify why Python's built-in list.append() avoids that quadratic trap before pd.concat() runs. Replace the code in the working chunk to append jan3 and jul3 into a Python list batches, check np.shares_memory() between jan3[\"TMAX\"] and batches[0][\"TMAX\"] before concatenation, and check np.shares_memory() against the consolidated pd.concat(batches, ignore_index=True) output afterward. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to collect jan3 and jul3 in a Python list, batches, and check whether the list shares memory with jan3. Then combine the list once and check again. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -778,7 +753,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: loop-concatenation-versus-list-batching-4-answer
+#| label: loop-concatenation-versus-list-batching-3-answer
 #| echo: true
 seattle = pd.read_csv("data/Seattle2014.csv")
 jan3 = seattle.iloc[:3][["DATE", "TMAX", "PRCP"]].reset_index(drop=True)
@@ -798,19 +773,19 @@ pd.DataFrame({
 
 ###
 
-Python's `list.append()` stores lightweight object pointers in amortized `O(1)` time without touching any **NumPy** column buffer (`True`), and `pd.concat(batches)` then computes the exact final row count up front to allocate and fill one output buffer (`False`).
+A list only stores references, so adding to it copies no data. Combining the list once lets **pandas** size the output up front and fill it in one pass.
 
-### Exercise 5
+### Exercise 4
 
-Before scaling up, align schemas and filter rows per chunk inside a list comprehension on `Seattle2014.csv`. Replace the code in the working chunk to split `seattle` by month (`1` to `12`), filter each monthly chunk to rainy days (`PRCP > 0`) keeping `["DATE", "PRCP", "TMAX", "TMIN"]`, pass that `12`-element list to `pd.concat(..., ignore_index=True)`, and print a one-row summary with the rainy-day count, wettest single-day rainfall (`mm`), and mean rainy-day rainfall (`mm`, `2` decimal places). Render.
+Split `seattle` into its 12 months, keep only rainy days and the `DATE`, `PRCP`, `TMAX`, and `TMIN` columns in each, and combine the pieces once. Show the rainy-day count and the largest and mean rainfall. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: loop-concatenation-versus-list-batching-5
+#| label: loop-concatenation-versus-list-batching-4
 #| echo: false
 learnr2::question(
-  "Before scaling up, align schemas and filter rows per chunk inside a list comprehension on Seattle2014.csv. Replace the code in the working chunk to split seattle by month (1 to 12), filter each monthly chunk to rainy days (PRCP > 0) keeping [\"DATE\", \"PRCP\", \"TMAX\", \"TMIN\"], pass that 12-element list to pd.concat(..., ignore_index=True), and print a one-row summary with the rainy-day count, wettest single-day rainfall (mm), and mean rainy-day rainfall (mm, 2 decimal places). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Split seattle into its 12 months, keep only rainy days and the DATE, PRCP, TMAX, and TMIN columns in each, and combine the pieces once. Show the rainy-day count and the largest and mean rainfall. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -819,7 +794,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: loop-concatenation-versus-list-batching-5-answer
+#| label: loop-concatenation-versus-list-batching-4-answer
 #| echo: true
 seattle = pd.read_csv("data/Seattle2014.csv")
 rainy_chunks = [
@@ -836,19 +811,19 @@ pd.DataFrame({
 
 ###
 
-Filtering and trimming columns *before* calling `pd.concat()` shrinks the consolidated allocation from `(365, 17)` down to `(150, 4)`, revealing `150` rainy days in `2014` averaging `8.22` mm with a `46.7` mm single-day peak.
+Filtering each piece first shrinks the result from `(365, 17)` to `(150, 4)`. The 150 rainy days averaged 8.22 mm.
 
-### Exercise 6
+### Exercise 5
 
-When one incoming chunk lacks a required column or carries extra columns, `reindex(columns=...)` standardizes every chunk's schema to a target column list before `pd.concat()` runs. Replace the code in the working chunk to align Topic 1's `summer` table (`DATE`, `prcp_mm`, `tmax_c`, `tmin_c`, `temp_range_c`) to `winter.columns` (`DATE`, `prcp_mm`, `tmax_c`, `tmin_c`, `awnd_ms`) via `.reindex(columns=winter.columns)` before concatenating all four seasons, printing the resulting shape, column names, and `NaN` count in `awnd_ms`. Render.
+Give Topic 1's `summer` table the same columns as `winter`, in the same order, before stacking all four seasons. Show the result's shape, its columns, and the number of missing `awnd_ms` values. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: loop-concatenation-versus-list-batching-6
+#| label: loop-concatenation-versus-list-batching-5
 #| echo: false
 learnr2::question(
-  "When one incoming chunk lacks a required column or carries extra columns, reindex(columns=...) standardizes every chunk's schema to a target column list before pd.concat() runs. Replace the code in the working chunk to align Topic 1's summer table (DATE, prcp_mm, tmax_c, tmin_c, temp_range_c) to winter.columns (DATE, prcp_mm, tmax_c, tmin_c, awnd_ms) via .reindex(columns=winter.columns) before concatenating all four seasons, printing the resulting shape, column names, and NaN count in awnd_ms. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Give Topic 1's summer table the same columns as winter, in the same order, before stacking all four seasons. Show the result's shape, its columns, and the number of missing awnd_ms values. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -857,7 +832,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: loop-concatenation-versus-list-batching-6-answer
+#| label: loop-concatenation-versus-list-batching-5-answer
 #| echo: true
 seattle = pd.read_csv("data/Seattle2014.csv")
 w = seattle.assign(
@@ -887,19 +862,19 @@ pd.DataFrame({
 
 ###
 
-Unlike `join="outer"` (which kept `temp_range_c`) or `join="inner"` (which dropped `awnd_ms` for all `365` days), `reindex(columns=target_cols)` enforces the exact `(365, 5)` target schema while isolating the `92` missing wind entries to `Summer`.
+Reindexing forces every piece onto one set of columns. The result is `(365, 5)`, with the 92 missing wind values all in summer.
 
-### Exercise 7
+### Exercise 6
 
-Now measure the wall-clock runtime of pairwise loop concatenation versus list batching. Replace the code in the working chunk to generate `k` chunks of `600` weather rows each (seed `42`) across `k` in `[25, 50, 100, 150, 200, 250]`, verify with `.equals()` on `k = 25` that both strategies produce identical DataFrames, and time `2` repetitions per size with `perf_counter()` to display `chunks`, `total_rows`, `loop_ms`, `list_concat_ms`, and `speedup`. Render.
+Time both approaches on `k` chunks of 600 rows, with seed 42, for `k` of 25, 50, 100, 150, 200, and 250, averaging 2 runs each. Check that both give the same table. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: loop-concatenation-versus-list-batching-7
+#| label: loop-concatenation-versus-list-batching-6
 #| echo: false
 learnr2::question(
-  "Now measure the wall-clock runtime of pairwise loop concatenation versus list batching. Replace the code in the working chunk to generate k chunks of 600 weather rows each (seed 42) across k in [25, 50, 100, 150, 200, 250], verify with .equals() on k = 25 that both strategies produce identical DataFrames, and time 2 repetitions per size with perf_counter() to display chunks, total_rows, loop_ms, list_concat_ms, and speedup. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Time both approaches on k chunks of 600 rows, with seed 42, for k of 25, 50, 100, 150, 200, and 250, averaging 2 runs each. Check that both give the same table. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -908,7 +883,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: loop-concatenation-versus-list-batching-7-answer
+#| label: loop-concatenation-versus-list-batching-6-answer
 #| echo: true
 rng = np.random.default_rng(42)
 chunk_counts = [25, 50, 100, 150, 200, 250]
@@ -948,19 +923,19 @@ pd.DataFrame(rows)
 
 ###
 
-Both approaches yield byte-for-byte identical `(150000, 4)` DataFrames (`True`), yet single-pass list concatenation stays in single-digit milliseconds while pairwise loop concatenation climbs past `100` ms and falls behind by roughly `20` to `30` times at `250` chunks!
+Both approaches give the same table. At 250 chunks, the loop is roughly 20 to 30 times slower.
 
-### Exercise 8
+### Exercise 7
 
-Extend that benchmark summary in the working chunk by computing `ms_per_10k_rows` (`runtime_ms / (total_rows / 10_000)`) for both `loop_ms` and `list_concat_ms` across `chunk_counts` so you can see whether cost per row stays flat (`O(N)`) or rises linearly with chunk count (`O(N^2)`). Render.
+Change the code to add each approach's time per 10,000 rows, to see whether the cost per row stays flat or grows with the number of chunks. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: loop-concatenation-versus-list-batching-8
+#| label: loop-concatenation-versus-list-batching-7
 #| echo: false
 learnr2::question(
-  "Extend that benchmark summary in the working chunk by computing ms_per_10k_rows (runtime_ms / (total_rows / 10_000)) for both loop_ms and list_concat_ms across chunk_counts so you can see whether cost per row stays flat (O(N)) or rises linearly with chunk count (O(N^2)). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Change the code to add each approach's time per 10,000 rows, to see whether the cost per row stays flat or grows with the number of chunks. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -969,7 +944,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: loop-concatenation-versus-list-batching-8-answer
+#| label: loop-concatenation-versus-list-batching-7-answer
 #| echo: true
 rng = np.random.default_rng(42)
 chunk_counts = [25, 50, 100, 150, 200, 250]
@@ -1007,19 +982,19 @@ pd.DataFrame(rows)
 
 ###
 
-Dividing runtime by `N` provides a sharp diagnostic for algorithmic order: `list_ms_per_10k` stays nearly flat under `1` ms per `10,000` rows (`O(N)` total time), whereas `loop_ms_per_10k` climbs steadily with `k` because each newly added chunk triggers a copy of every earlier chunk (`O(N^2)` total time).
+The list approach stays under 1 ms per 10,000 rows, so its total time grows in step with the rows. The loop's cost per row climbs with `k`, because each new chunk copies every earlier one.
 
-### Exercise 9
+### Exercise 8
 
-Replace the code in the working chunk to draw a rough line plot of `loop_ms` and `list_concat_ms` on linear axes against `chunks` (`25` to `250`, `600` rows per chunk). Render.
+Change the code to plot both times against the number of chunks, on ordinary linear axes. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: loop-concatenation-versus-list-batching-9
+#| label: loop-concatenation-versus-list-batching-8
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough line plot of loop_ms and list_concat_ms on linear axes against chunks (25 to 250, 600 rows per chunk). Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Change the code to plot both times against the number of chunks, on ordinary linear axes. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1030,7 +1005,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: loop-concatenation-versus-list-batching-9-answer
+#| label: loop-concatenation-versus-list-batching-8-answer
 #| echo: true
 #| fig-alt: "Line plot on linear axes comparing pairwise loop pd.concat() runtime in milliseconds against single-pass list pd.concat() runtime from 25 to 250 chunks of 600 rows, showing the loop curve bending sharply upward while the list-batched line remains near the horizontal axis."
 rng = np.random.default_rng(42)
@@ -1069,19 +1044,19 @@ plt.show()
 
 ###
 
-Linear axes display the quadratic curvature directly: doubling the number of chunks from `100` to `200` bends the pairwise loop curve sharply upward while the single-pass list curve hugs the bottom of the frame.
+On linear axes, the loop's curve bends sharply upward, while the list's curve hugs the bottom.
 
-### Exercise 10
+### Exercise 9
 
-Polish the concatenation scaling plot in that working chunk into a finished graphic: add a Title-Case title, a subtitle stating why single-pass list concatenation stays fast while loop concatenation curves quadratically, human-readable axis labels with units (`600` rows per chunk on the horizontal axis, milliseconds on the vertical axis), a `Source:` caption noting the local benchmark setup (`mean of 2 runs, seed 42`), a subtle grid, and hidden top and right spines. Render.
+Finish the plot. Add a title, a subtitle stating the main finding, axis labels with units, a caption giving the benchmark setup, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: loop-concatenation-versus-list-batching-10
+#| label: loop-concatenation-versus-list-batching-9
 #| echo: false
 learnr2::question(
-  "Polish the concatenation scaling plot in that working chunk into a finished graphic: add a Title-Case title, a subtitle stating why single-pass list concatenation stays fast while loop concatenation curves quadratically, human-readable axis labels with units (600 rows per chunk on the horizontal axis, milliseconds on the vertical axis), a Source: caption noting the local benchmark setup (mean of 2 runs, seed 42), a subtle grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the plot. Add a title, a subtitle stating the main finding, axis labels with units, a caption giving the benchmark setup, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1092,7 +1067,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: loop-concatenation-versus-list-batching-10-answer
+#| label: loop-concatenation-versus-list-batching-9-answer
 #| echo: true
 #| fig-alt: "Polished benchmark line chart comparing concatenation time in milliseconds across 25 to 250 DataFrame chunks of 600 rows each, showing pairwise loop pd.concat() curving quadratically upward past 100 ms while single-pass pd.concat(chunks) stays nearly flat in single-digit milliseconds."
 rng = np.random.default_rng(42)
@@ -1137,17 +1112,17 @@ plt.show()
 
 ###
 
-Collecting incoming files, API pages, or simulation batches in a plain Python list and calling `pd.concat(chunks, ignore_index=True)` once at the end turns an `O(N^2)` bottleneck into a fast `O(N)` memory copy.
+Collect incoming files, API pages, or simulation batches in a list, and combine them once at the end. That turns a cost that grows with the square of the rows into one that grows in step with them.
 
-### Exercise 11
+### Exercise 10
 
-Look at your finished concatenation benchmark graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
-#| label: loop-concatenation-versus-list-batching-11
+#| label: loop-concatenation-versus-list-batching-10
 #| echo: false
 learnr2::question(
-  "Look at your finished concatenation benchmark graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -1158,7 +1133,7 @@ learnr2::question(
 
 ###
 
-This line chart plots mean concatenation runtime in milliseconds on the vertical axis against the number of `600`-row DataFrame chunks from `25` to `250` on the horizontal axis. Calling `pd.concat()` repeatedly inside a loop curves sharply upward due to quadratic buffer reallocation, while collecting chunks in a Python list and calling `pd.concat()` once stays nearly flat in single-digit milliseconds.
+The plot shows the time to combine 25 to 250 chunks of 600 rows, once in a loop and once all at once from a list. The loop's time curves sharply upward, while the list's time stays nearly flat, in single-digit milliseconds.
 
 ###
 
@@ -1166,9 +1141,9 @@ The exact same list-then-consolidate principle applies to Python strings (`"".jo
 
 ## Summary
 
-This tutorial covered [Combining Datasets: Concat and Append](https://jakevdp.github.io/PythonDataScienceHandbook/03.06-concat-and-append.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **pandas** and **NumPy** combine tables along rows and columns while managing duplicate indices, hierarchical keys, and inner or outer column joins, and how single-pass list batching avoids quadratic buffer-copy slowdowns when plotted with **Matplotlib**.
+This tutorial covered [Combining Datasets: Concat and Append](https://jakevdp.github.io/PythonDataScienceHandbook/03.06-concat-and-append.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You used **pandas** and **NumPy** to stack tables by rows and by columns and to handle repeated row labels and mismatched columns, and you saw with **Matplotlib** why combining tables one at a time in a loop is slow.
 
-For further reading, see the [pandas Merge, Join, Concatenate, and Compare User Guide](https://pandas.pydata.org/docs/user_guide/merging.html) and the [`pandas.concat()` API Reference](https://pandas.pydata.org/docs/reference/api/pandas.concat.html) for every index, join, and sorting option.
+For more, see the [pandas Merge, Join, Concatenate, and Compare User Guide](https://pandas.pydata.org/docs/user_guide/merging.html) and the [`pandas.concat()` API Reference](https://pandas.pydata.org/docs/reference/api/pandas.concat.html).
 
 Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
 

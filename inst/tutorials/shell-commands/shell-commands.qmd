@@ -48,7 +48,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [IPython and Shell Commands](https://jakevdp.github.io/PythonDataScienceHandbook/01.05-ipython-and-shell-commands.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[IPython](https://ipython.readthedocs.io/en/stable/)** bridges Unix shell commands and Python variables, how Python's `pathlib` and `subprocess` modules reproduce shell file checks inside Quarto documents, and how **[NumPy](https://numpy.org/doc/stable/)**, **[pandas](https://pandas.pydata.org/docs/)**, and **[Matplotlib](https://matplotlib.org/stable/)** audit missingness and discovery trends in NASA exoplanet data. Open this tutorial in Chrome or Edge so its voice recording questions work smoothly.
+This tutorial covers [IPython and Shell Commands](https://jakevdp.github.io/PythonDataScienceHandbook/01.05-ipython-and-shell-commands.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You will learn how **[IPython](https://ipython.readthedocs.io/en/stable/)** passes values between the shell and Python, how to run shell checks from a Quarto document, and how to check an exoplanet catalog with **[pandas](https://pandas.pydata.org/docs/)** and **[Matplotlib](https://matplotlib.org/stable/)**. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -86,11 +86,11 @@ work_files
 
 ###
 
-The shell is a way to interact textually with your computer. Listing `work_files` in `.gitignore` keeps Quarto's generated HTML support folder out of Git while you render from the bash Terminal.
+The shell is a way to interact textually with your computer.
 
 ### Exercise 2
 
-Add a Python code chunk to `work.qmd` that imports `Path` from `pathlib`, `subprocess`, `numpy as np`, `pandas as pd`, `matplotlib.pyplot as plt`, `PercentFormatter` from `matplotlib.ticker`, and `SList` from `IPython.utils.text`. Add `execute: echo: false` to the YAML header so code stays hidden in `work.html`. Render.
+Add a Python code chunk to `work.qmd` that imports `Path` from `pathlib`, `subprocess`, `numpy as np`, `pandas as pd`, `matplotlib.pyplot as plt`, `PercentFormatter` from `matplotlib.ticker`, and `SList` from `IPython.utils.text`. Add `execute: echo: false` to the YAML header. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -98,7 +98,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: introduction-2
 #| echo: false
 learnr2::question(
-  "Add a Python code chunk to work.qmd that imports Path from pathlib, subprocess, numpy as np, pandas as pd, matplotlib.pyplot as plt, PercentFormatter from matplotlib.ticker, and SList from IPython.utils.text. Add execute: echo: false to the YAML header so code stays hidden in work.html. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a Python code chunk to work.qmd that imports Path from pathlib, subprocess, numpy as np, pandas as pd, matplotlib.pyplot as plt, PercentFormatter from matplotlib.ticker, and SList from IPython.utils.text. Add execute: echo: false to the YAML header. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -118,7 +118,7 @@ from IPython.utils.text import SList
 
 ###
 
-Pairing Python's built-in `pathlib` and `subprocess` modules with **IPython**'s `SList` class lets rendered Quarto chunks run the same text-line inspections that `!` commands run interactively.
+`pathlib` and `subprocess` come with Python, and `SList` comes from **IPython**. Together they let a rendered Quarto chunk do what `!` commands do in an interactive session.
 
 ### Exercise 3
 
@@ -149,11 +149,11 @@ With just a few commands (`pwd`, `ls`, `cd`, `mkdir`, and `cp`) you can do many 
 
 ## Shell inspection and missingness
 
-Any standard shell command can be used directly in IPython by prefixing it with the `!` character. This section inspects a raw NASA exoplanet CSV file from both the bash Terminal and Python, explores how **IPython** exchanges text lines and variables with the shell, and audits why planetary mass is missing in more than half of all cataloged worlds.
+Any standard shell command can be used directly in IPython by prefixing it with the `!` character. This section inspects an exoplanet file from both the shell and Python, then measures what is missing from it.
 
 ### Exercise 1
 
-Before downloading a dataset to a relative path, confirm which folder your shell session is currently sitting in. In the bash Terminal, run `pwd`.
+Check which folder your shell is in. In the bash Terminal, run `pwd`.
 
 CP/CR.
 
@@ -161,7 +161,7 @@ CP/CR.
 #| label: shell-inspection-and-missingness-1
 #| echo: false
 learnr2::question(
-  "Before downloading a dataset to a relative path, confirm which folder your shell session is currently sitting in. In the bash Terminal, run pwd. CP/CR.",
+  "Check which folder your shell is in. In the bash Terminal, run pwd. CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -176,7 +176,7 @@ shell-commands $ pwd
 
 ###
 
-`pwd` prints the absolute path of your current working directory so you can verify that a relative path like `data/planets.csv` points inside `shell-commands`.
+`pwd` prints the absolute path of your current directory. Use it to check that a relative path like `data/planets.csv` points inside `shell-commands`.
 
 ### Exercise 2
 
@@ -204,11 +204,11 @@ total 36K
 
 ###
 
-`planets.csv` holds exoplanet discoveries compiled from the [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/) through `2014` in a `36,263`-byte (`36K`) text file. Checking human-readable file size with `ls -lh` right after downloading catches empty `0`-byte files or HTML error pages before Python ever tries to parse them.
+`planets.csv` holds exoplanet discoveries compiled from the [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/) through 2014, in a 36K text file. Checking the size right after a download catches an empty file or an HTML error page before Python tries to read it.
 
 ### Exercise 3
 
-Count how many lines `data/planets.csv` contains directly from the shell before reading it into Python. In the bash Terminal, run `wc -l data/planets.csv`.
+Count the lines in `data/planets.csv` from the shell. In the bash Terminal, run `wc -l data/planets.csv`.
 
 CP/CR.
 
@@ -216,7 +216,7 @@ CP/CR.
 #| label: shell-inspection-and-missingness-3
 #| echo: false
 learnr2::question(
-  "Count how many lines data/planets.csv contains directly from the shell before reading it into Python. In the bash Terminal, run wc -l data/planets.csv. CP/CR.",
+  "Count the lines in data/planets.csv from the shell. In the bash Terminal, run wc -l data/planets.csv. CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -231,11 +231,11 @@ shell-commands $ wc -l data/planets.csv
 
 ###
 
-In an interactive **IPython** terminal, typing `!wc -l {planets_path}` counts all `1,036` lines (`1` header line plus `1,035` records) while passing a Python path variable straight to `wc`. The curly braces contain the variable name, which is replaced by the variable's contents in the shell command.
+In **IPython**, `!wc -l {planets_path}` would hand the Python variable `planets_path` to the shell. The curly braces contain the variable name, which is replaced by the variable's contents in the shell command.
 
 ### Exercise 4
 
-Add a new Python code chunk to `work.qmd` that inspects `data/planets.csv` using both `pathlib` and a `subprocess` call to `wc -l`, displaying a one-row DataFrame with the file path, file size in bytes, Python line count, and shell `wc -l` line count. Render.
+Add a Python chunk that checks `data/planets.csv` two ways, with `pathlib` and with a call to the shell's `wc -l`. Show a one-row table of the file's path, its size in bytes, and both line counts. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -243,7 +243,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: shell-inspection-and-missingness-4
 #| echo: false
 learnr2::question(
-  "Add a new Python code chunk to work.qmd that inspects data/planets.csv using both pathlib and a subprocess call to wc -l, displaying a one-row DataFrame with the file path, file size in bytes, Python line count, and shell wc -l line count. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Add a Python chunk that checks data/planets.csv two ways, with pathlib and with a call to the shell's wc -l. Show a one-row table of the file's path, its size in bytes, and both line counts. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -268,11 +268,11 @@ pd.DataFrame({
 
 ###
 
-Running `!cd data` in **IPython** never changes Python's working directory for subsequent cells, whereas `%cd` and the `%pushd` / `%popd` directory stack update Python's directory directly. The reason is that shell commands in the notebook are executed in a temporary subshell that does not maintain state from command to command.
+In **IPython**, `!cd data` does not change the directory for the next line. The reason is that shell commands in the notebook are executed in a temporary subshell that does not maintain state from command to command.
 
 ### Exercise 5
 
-In interactive **IPython**, assigning `raw_lines = !cat data/planets.csv` returns an `SList` object with built-in pattern filtering. Replace the code in the working chunk to load the lines of `data/planets.csv` into `SList`, print the header line and the last three raw lines, and display a DataFrame counting lines that match `"Radial Velocity"`, unanchored `"Transit"`, anchored `r"^Transit,"`, and consecutive commas `",,"`. Render.
+Load the lines of `data/planets.csv` into an `SList`. Print the header and the last three lines. Then count the lines that contain `Radial Velocity`, that contain `Transit`, that start with `Transit,`, and that contain `,,`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -280,7 +280,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: shell-inspection-and-missingness-5
 #| echo: false
 learnr2::question(
-  "In interactive IPython, assigning raw_lines = !cat data/planets.csv returns an SList object with built-in pattern filtering. Replace the code in the working chunk to load the lines of data/planets.csv into SList, print the header line and the last three raw lines, and display a DataFrame counting lines that match \"Radial Velocity\", unanchored \"Transit\", anchored r\"^Transit,\", and consecutive commas \",,\". Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Load the lines of data/planets.csv into an SList. Print the header and the last three lines. Then count the lines that contain Radial Velocity, that contain Transit, that start with Transit,, and that contain ,,. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -307,17 +307,17 @@ pd.DataFrame({
 
 ###
 
-Shell commands not only can be called from IPython, but can also be made to interact with the IPython namespace. Notice two raw-text clues right away: unanchored `"Transit"` matches `401` lines because `4` rows belong to `"Transit Timing Variations"` (`397` anchored `"Transit"` rows), and `537` lines contain `,,` where at least one CSV column is blank!
+Shell commands not only can be called from IPython, but can also be made to interact with the IPython namespace. `Transit` appears in 401 lines, but only 397 start with it, because 4 belong to `Transit Timing Variations`.
 
 ### Exercise 6
 
-In your own words, explain why running `!cd` in **IPython** does not keep you in the new directory on the next line, and how **IPython** changes directories enduringly instead.
+In your own words, what happens when you run `!cd` in **IPython**?
 
 ```{r}
 #| label: shell-inspection-and-missingness-6
 #| echo: false
 learnr2::question(
-  "In your own words, explain why running !cd in IPython does not keep you in the new directory on the next line, and how IPython changes directories enduringly instead.",
+  "In your own words, what happens when you run !cd in IPython?",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -328,15 +328,15 @@ learnr2::question(
 
 ###
 
-Commands prefixed with `!` run inside a temporary subshell that exits immediately after the command finishes, discarding any directory change. To change the Python session's working directory across later cells, **IPython** provides the `%cd` magic command along with the `%pushd` and `%popd` directory stack.
+The change of directory is lost. Each `!` command runs in a temporary subshell that forgets its state when the command ends, so the next line is still in the old directory.
 
 ###
 
-Passing explicit relative paths through `pathlib` avoids changing global working directories altogether, keeping Quarto notebooks independent of execution order.
+To change the directory in a lasting way, **IPython** has the `%cd` magic command.
 
 ### Exercise 7
 
-Replace the code in the working chunk to read `data/planets.csv` with **pandas**, print its shape and column data types, and display the first five rows. Render.
+Read `data/planets.csv` with **pandas**. Print its shape and column types, and show the first five rows. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -344,7 +344,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: shell-inspection-and-missingness-7
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to read data/planets.csv with pandas, print its shape and column data types, and display the first five rows. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Read data/planets.csv with pandas. Print its shape and column types, and show the first five rows. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -363,11 +363,11 @@ planets.head(5)
 
 ###
 
-The DataFrame has `1,035` rows and `6` columns, matching `wc -l`'s `1,036` raw lines minus the header row. Here `number` counts known planets in the system, `orbital_period` is in Earth days, `mass` is in Jupiter masses, and `distance` is stellar distance in parsecs (`1` parsec is `3.26` light-years).
+The table has 1,035 rows, one fewer than the 1,036 lines `wc -l` counted, because the first line is the header. `orbital_period` is in days, `mass` in Jupiter masses, and `distance` in parsecs.
 
 ### Exercise 8
 
-Audit missingness across every variable in `data/planets.csv`. Replace the code in the working chunk to display a six-row table sorted from most to least missing, reporting each column's present count, missing count, and missing percentage rounded to `1` decimal place. Render.
+Show how many values are present and missing in each column, with the percent missing, sorted from most to least missing. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -375,7 +375,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: shell-inspection-and-missingness-8
 #| echo: false
 learnr2::question(
-  "Audit missingness across every variable in data/planets.csv. Replace the code in the working chunk to display a six-row table sorted from most to least missing, reporting each column's present count, missing count, and missing percentage rounded to 1 decimal place. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Show how many values are present and missing in each column, with the percent missing, sorted from most to least missing. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -400,11 +400,11 @@ planets = pd.read_csv("data/planets.csv")
 
 ###
 
-Planetary `mass` is missing in `522` of `1,035` rows (`50.4%`), just over half of the entire catalog! Stellar `distance` is missing in `227` rows (`21.9%`), `orbital_period` is missing in `43` rows (`4.2%`), and `method`, `number`, and `year` have `0` missing entries.
+`mass` is missing in 522 of the 1,035 rows, just over half. `method`, `number`, and `year` have no missing values.
 
 ### Exercise 9
 
-Find out why `mass` is missing so often and what happens if you drop incomplete rows across the whole table. Replace the code in the working chunk to group `planets` by `method` and display a table sorted by total discoveries showing total planets, recorded-`mass` count, missing-`mass` percentage (rounded to `1` decimal place), and surviving rows after dropping rows with any missing value. Render.
+For each `method`, show the number of planets, how many have a `mass`, the percent missing `mass`, and how many rows would survive if you dropped every row with a missing value. Sort by number of planets. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -412,7 +412,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: shell-inspection-and-missingness-9
 #| echo: false
 learnr2::question(
-  "Find out why mass is missing so often and what happens if you drop incomplete rows across the whole table. Replace the code in the working chunk to group planets by method and display a table sorted by total discoveries showing total planets, recorded-mass count, missing-mass percentage (rounded to 1 decimal place), and surviving rows after dropping rows with any missing value. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "For each method, show the number of planets, how many have a mass, the percent missing mass, and how many rows would survive if you dropped every row with a missing value. Sort by number of planets. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -439,11 +439,11 @@ complete_by_method = planets.dropna()["method"].value_counts()
 
 ###
 
-`Radial Velocity` measures gravitational wobble and records `mass` for `510` of `553` planets (`7.8%` missing), whereas `Transit` measures starlight dimming (planet radius, not mass) and leaves `396` of `397` planets (`99.7%`) without `mass`! Dropping all `537` incomplete rows shrinks the dataset to `498` rows (`497` `Radial Velocity` and just `1` `Transit`), wiping out transit discoveries almost completely.
+The transit method measures how much a star dims, which gives a planet's size but not its mass, so 396 of the 397 `Transit` planets have no `mass`. Dropping every incomplete row would leave just 1 of them.
 
 ### Exercise 10
 
-Replace the code in the working chunk to draw a rough horizontal bar chart of missingness percentages across all six columns of `data/planets.csv`, sorted from lowest to highest so the most incomplete column sits at the top. Render.
+Draw a rough horizontal bar chart of the percent missing in each of the six columns, with the most incomplete column at the top. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -451,7 +451,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: shell-inspection-and-missingness-10
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough horizontal bar chart of missingness percentages across all six columns of data/planets.csv, sorted from lowest to highest so the most incomplete column sits at the top. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Draw a rough horizontal bar chart of the percent missing in each of the six columns, with the most incomplete column at the top. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -476,11 +476,11 @@ plt.show()
 
 ###
 
-Ordering the bars from `0.0%` at the bottom to `50.4%` at the top immediately separates the three complete metadata fields from the three physical measurements with missing entries.
+Sorting the bars separates the three complete columns from the three measurements with gaps.
 
 ### Exercise 11
 
-Polish the horizontal bar chart in that working chunk for publication: use readable column labels on the vertical axis, format horizontal ticks with percent signs (`0%` to `60%`), annotate each bar with its missing count and percentage, and include a Title-Case title, a takeaway subtitle citing the `50.4%` missing-mass rate across `n = 1,035` records, a `Source:` caption, subtle vertical grid lines, and hidden top and right spines. Render.
+Finish the bar chart. Use readable column names, put percent signs on the axis, and label each bar with its count and percent. Add a title, a subtitle with the takeaway, axis labels, a caption, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -488,7 +488,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: shell-inspection-and-missingness-11
 #| echo: false
 learnr2::question(
-  "Polish the horizontal bar chart in that working chunk for publication: use readable column labels on the vertical axis, format horizontal ticks with percent signs (0% to 60%), annotate each bar with its missing count and percentage, and include a Title-Case title, a takeaway subtitle citing the 50.4% missing-mass rate across n = 1,035 records, a Source: caption, subtle vertical grid lines, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the bar chart. Use readable column names, put percent signs on the axis, and label each bar with its count and percent. Add a title, a subtitle with the takeaway, axis labels, a caption, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -541,17 +541,17 @@ plt.show()
 
 ###
 
-Highlighting planetary mass (`522` missing, `50.4%`) and annotating exact counts beside percentages tells readers immediately which analyses can use all `1,035` planets and which require method-specific subsets.
+Labeling each bar with its count tells a reader which analyses can use all 1,035 planets and which must use a smaller subset.
 
 ### Exercise 12
 
-Look at your finished missingness graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
 #| label: shell-inspection-and-missingness-12
 #| echo: false
 learnr2::question(
-  "Look at your finished missingness graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -562,11 +562,11 @@ learnr2::question(
 
 ###
 
-This horizontal bar chart shows the percentage and count of missing entries for each of the six variables across `1,035` NASA exoplanet discoveries from `1989` to `2014`. Planetary mass is missing in `50.4%` of records (`522` planets), stellar distance in `21.9%` (`227` planets), and orbital period in `4.2%` (`43` planets), whereas discovery year, planets in system, and detection method are `100%` complete.
+It shows the percent of missing values in each column of the exoplanet catalog. Mass is missing for 50.4% of the 1,035 planets, distance for 21.9%, and orbital period for 4.2%. The other three columns are complete.
 
 ###
 
-Because `method` and `year` have zero missing values, discovery-trend analyses in the next section can retain every single one of the `1,035` cataloged worlds.
+Because `method` and `year` have no missing values, a count of discoveries by method and year can use every one of the 1,035 planets.
 
 ### Exercise 13
 
@@ -600,15 +600,15 @@ shell-commands $ git log --oneline -3
 
 ###
 
-This access to the shell from within the same terminal window as your Python session lets you more naturally combine Python and the shell in your workflows with fewer context switches. Saving a clean Git checkpoint preserves your missingness audit before you build a second analytical graphic.
+This access to the shell from within the same terminal window as your Python session lets you more naturally combine Python and the shell in your workflows with fewer context switches.
 
 ## Exoplanet discoveries by method and year
 
-Because `method`, `number`, and `year` are present across all `1,035` records, aggregating without `dropna()` preserves the full `26`-year history of exoplanet detection. This section compares physical regimes across detection methods, uncovers calendar gaps and a partial-year `2014` cutoff, and plots how space-based transit surveys overtook radial-velocity searches.
+The `method` and `year` columns are complete, so this section can count every discovery. It shows how transit surveys overtook radial velocity after 2009.
 
 ### Exercise 1
 
-Start a **new** Python code chunk at the bottom of `work.qmd` (leaving your Topic 1 plot chunk intact above it) that reads `data/planets.csv` and summarizes all `10` discovery methods sorted from most to fewest planets, showing planet count, percentage share of the catalog (rounded to `1` decimal place), earliest discovery year, and latest discovery year. Render.
+Start a new Python chunk at the bottom of `work.qmd` that summarizes the 10 discovery methods, from most to fewest planets: the count, the percent of the catalog, and the first and last discovery years. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -616,7 +616,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: exoplanet-discoveries-by-method-and-year-1
 #| echo: false
 learnr2::question(
-  "Start a new Python code chunk at the bottom of work.qmd (leaving your Topic 1 plot chunk intact above it) that reads data/planets.csv and summarizes all 10 discovery methods sorted from most to fewest planets, showing planet count, percentage share of the catalog (rounded to 1 decimal place), earliest discovery year, and latest discovery year. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Start a new Python chunk at the bottom of work.qmd that summarizes the 10 discovery methods, from most to fewest planets: the count, the percent of the catalog, and the first and last discovery years. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -642,11 +642,11 @@ planets = pd.read_csv("data/planets.csv")
 
 ###
 
-`Radial Velocity` (`553` planets, `53.4%`) and `Transit` (`397` planets, `38.4%`) account for `950` of the `1,035` discoveries (`91.8%`), while the other eight methods contribute `85` planets (`8.2%`). Notice also that `Transit` did not log its first discovery until `2002`, thirteen years after the earliest `1989` radial-velocity candidate.
+`Radial Velocity` and `Transit` together found 950 of the 1,035 planets. `Transit` did not find its first planet until 2002.
 
 ### Exercise 2
 
-Compare the orbital and distance scales probed by the four methods that found at least `20` exoplanets. Replace the code in this second working chunk to filter to methods with `20` or more rows and display planet count, median `orbital_period` in days, and median stellar `distance` in parsecs, rounded to `2` decimal places. Render.
+For the methods that found at least 20 planets, show the count and the median `orbital_period` and `distance`. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -654,7 +654,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: exoplanet-discoveries-by-method-and-year-2
 #| echo: false
 learnr2::question(
-  "Compare the orbital and distance scales probed by the four methods that found at least 20 exoplanets. Replace the code in this second working chunk to filter to methods with 20 or more rows and display planet count, median orbital_period in days, and median stellar distance in parsecs, rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "For the methods that found at least 20 planets, show the count and the median orbital_period and distance. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -680,11 +680,11 @@ planets = pd.read_csv("data/planets.csv")
 
 ###
 
-Each method probes a distinct physical regime: `Transit` favors scorching `5.71`-day orbits (`341.00` parsecs median distance) because tight-orbiting planets cross their star's face far more frequently, whereas `Imaging` resolves wide `27,500.00`-day (`75`-year) orbits around nearby stars (`40.39` parsecs) and `Microlensing` reaches `3,840.00` parsecs toward the Galactic center.
+`Transit` planets have a median period of just 5.71 days, because planets on tight orbits cross in front of their stars far more often. `Imaging` finds planets on very wide orbits around nearby stars.
 
 ### Exercise 3
 
-Check how often cataloged planets belong to multi-planet star systems (`number >= 2`) and inspect the richest system in the catalog (`number == 7`). Replace the code in the working chunk to print the counts of single-planet (`number == 1`) versus multi-planet (`number >= 2`) rows and display all rows with `number == 7`. Render.
+Count the single-planet rows (a `number` of 1) and the multi-planet rows, and show every row with a `number` of 7. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -692,7 +692,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: exoplanet-discoveries-by-method-and-year-3
 #| echo: false
 learnr2::question(
-  "Check how often cataloged planets belong to multi-planet star systems (number >= 2) and inspect the richest system in the catalog (number == 7). Replace the code in the working chunk to print the counts of single-planet (number == 1) versus multi-planet (number >= 2) rows and display all rows with number == 7. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Count the single-planet rows (a number of 1) and the multi-planet rows, and show every row with a number of 7. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -715,11 +715,11 @@ planets[planets["number"] == 7]
 
 ###
 
-Multi-planet systems make up `440` of the `1,035` catalog rows (`42.5%`). All seven `number == 7` rows belong to Kepler-90 (`780.0` parsecs away, confirmed in `2013`), where seven transiting worlds pack orbits from `7.01` days to `331.60` days inside one Earth-year span!
+Multi-planet systems make up 440 of the 1,035 rows. All seven rows with a `number` of 7 belong to Kepler-90, whose planets all orbit in less than one Earth year.
 
 ### Exercise 4
 
-Before plotting discoveries over time, audit the `year` column for missing calendar years and suspicious recent totals. Replace the code in the working chunk to print the minimum year, maximum year, count of distinct years, list of missing calendar years in between, and annual discovery totals for `2009` through `2014`. Render.
+Check the `year` column before plotting it over time. Print the first and last years, the number of distinct years, any missing years in between, and the totals for 2009 through 2014. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -727,7 +727,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: exoplanet-discoveries-by-method-and-year-4
 #| echo: false
 learnr2::question(
-  "Before plotting discoveries over time, audit the year column for missing calendar years and suspicious recent totals. Replace the code in the working chunk to print the minimum year, maximum year, count of distinct years, list of missing calendar years in between, and annual discovery totals for 2009 through 2014. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Check the year column before plotting it over time. Print the first and last years, the number of distinct years, any missing years in between, and the totals for 2009 through 2014. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -747,11 +747,11 @@ planets[planets["year"] >= 2009]["year"].value_counts().sort_index().rename_axis
 
 ###
 
-Two timeline quirks stand out immediately: `1990`, `1991`, and `1993` had zero discoveries (only `23` of the `26` calendar years appear), and `2014` drops sharply from `118` (`2013`) to `52` because this archive extract was frozen partway through `2014` rather than reflecting a real collapse in detections.
+Three years between 1989 and 2014 had no discoveries. The total falls from 118 in 2013 to 52 in 2014 because the data stop partway through 2014, not because discoveries collapsed.
 
 ### Exercise 5
 
-Compare discoveries before and after NASA's Kepler space telescope launched in March `2009`. Replace the code in the working chunk to group minor techniques into `"Other (8 methods)"` alongside `"Radial Velocity"` and `"Transit"`, split rows into `"1989-2008 (Pre-Kepler)"` and `"2009-2014 (Kepler era)"`, and display each era's counts by method group, total discoveries, and `Transit` percentage share (rounded to `1` decimal place). Render.
+Compare discoveries before and after the Kepler space telescope launched in 2009. For 1989 to 2008 and for 2009 to 2014, count `Radial Velocity`, `Transit`, and all other methods together, and show each era's total and `Transit` share. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
@@ -759,7 +759,7 @@ In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 #| label: exoplanet-discoveries-by-method-and-year-5
 #| echo: false
 learnr2::question(
-  "Compare discoveries before and after NASA's Kepler space telescope launched in March 2009. Replace the code in the working chunk to group minor techniques into \"Other (8 methods)\" alongside \"Radial Velocity\" and \"Transit\", split rows into \"1989-2008 (Pre-Kepler)\" and \"2009-2014 (Kepler era)\", and display each era's counts by method group, total discoveries, and Transit percentage share (rounded to 1 decimal place). Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Compare discoveries before and after the Kepler space telescope launched in 2009. For 1989 to 2008 and for 2009 to 2014, count Radial Velocity, Transit, and all other methods together, and show each era's total and Transit share. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -790,44 +790,19 @@ era_table.reset_index()
 
 ###
 
-More than two-thirds of the entire catalog (`695` of `1,035` planets, `67.1%`) arrived in `2009`–`2014`, as `Transit` discoveries surged eightfold from `44` (`12.9%` of pre-Kepler finds) to `353` (`50.8%`, overtaking `Radial Velocity`'s `289`).
+Two-thirds of all the planets, 695 of them, were found from 2009 to 2014. In that era `Transit` found 353, more than `Radial Velocity`.
 
 ### Exercise 6
 
-Look at the two-era comparison table on your rendered page. Describe what this table shows.
+Compare the two eras on the number of planets, the median `orbital_period`, and the median `distance`. Render.
+
+In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
 #| label: exoplanet-discoveries-by-method-and-year-6
 #| echo: false
 learnr2::question(
-  "Look at the two-era comparison table on your rendered page. Describe what this table shows.",
-  type = "reflection",
-  allow_audio = TRUE,
-  allow_text = FALSE,
-  max_seconds = 45,
-  show_text = FALSE
-)
-```
-
-###
-
-This table compares exoplanet discovery counts across `Radial Velocity`, `Transit`, and eight other methods combined between `1989`–`2008` and `2009`–`2014`. Total discoveries jumped from `340` to `695`, and `Transit` rose from `44` planets (`12.9%` share) to `353` planets (`50.8%` share), surpassing `Radial Velocity` (`289` planets).
-
-###
-
-Space-based photometry eliminated daytime interruptions and atmospheric blur, enabling continuous monitoring of over `150,000` stars at once.
-
-### Exercise 7
-
-See how that shift in dominant detection instrument altered the properties of the "typical" discovered exoplanet. Replace the code in the working chunk to compare `"1989-2008 (Pre-Kepler)"` and `"2009-2014 (Kepler era)"` on total planets, median `orbital_period` in days, and median stellar `distance` in parsecs, rounded to `2` decimal places. Render.
-
-In the R Terminal, run `show_file("work.qmd")`. CP/CR.
-
-```{r}
-#| label: exoplanet-discoveries-by-method-and-year-7
-#| echo: false
-learnr2::question(
-  "See how that shift in dominant detection instrument altered the properties of the \"typical\" discovered exoplanet. Replace the code in the working chunk to compare \"1989-2008 (Pre-Kepler)\" and \"2009-2014 (Kepler era)\" on total planets, median orbital_period in days, and median stellar distance in parsecs, rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Compare the two eras on the number of planets, the median orbital_period, and the median distance. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -836,7 +811,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: exoplanet-discoveries-by-method-and-year-7-answer
+#| label: exoplanet-discoveries-by-method-and-year-6-answer
 #| echo: true
 planets = pd.read_csv("data/planets.csv")
 (
@@ -854,19 +829,19 @@ planets = pd.read_csv("data/planets.csv")
 
 ###
 
-Across eras, median orbital period plunged more than elevenfold from `259.69` days to `22.50` days while median stellar distance more than doubled from `42.88` parsecs to `90.00` parsecs, reflecting Kepler's deep-field transit sensitivity rather than a physical change in planetary systems.
+The median orbital period fell from 259.69 days to 22.50 days, and the median distance more than doubled. That change reflects what Kepler could detect, not a change in the planets themselves.
 
-### Exercise 8
+### Exercise 7
 
-Build the complete annual discovery matrix across every calendar year from `1989` through `2014` (`26` rows, filling zero-discovery years `1990`, `1991`, and `1993` with `0`) for `"Radial Velocity"`, `"Transit"`, `"Other (8 methods)"`, and `"Total"`, and display the rows from `2000` to `2014`. Render.
+Build a table of discoveries in every year from 1989 through 2014, with zeros for years that had none, for `Radial Velocity`, `Transit`, all other methods, and the total. Show the rows from 2000 on. Render.
 
 In the R Terminal, run `show_file("work.qmd")`. CP/CR.
 
 ```{r}
-#| label: exoplanet-discoveries-by-method-and-year-8
+#| label: exoplanet-discoveries-by-method-and-year-7
 #| echo: false
 learnr2::question(
-  "Build the complete annual discovery matrix across every calendar year from 1989 through 2014 (26 rows, filling zero-discovery years 1990, 1991, and 1993 with 0) for \"Radial Velocity\", \"Transit\", \"Other (8 methods)\", and \"Total\", and display the rows from 2000 to 2014. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Build a table of discoveries in every year from 1989 through 2014, with zeros for years that had none, for Radial Velocity, Transit, all other methods, and the total. Show the rows from 2000 on. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -875,7 +850,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: exoplanet-discoveries-by-method-and-year-8-answer
+#| label: exoplanet-discoveries-by-method-and-year-7-answer
 #| echo: true
 planets = pd.read_csv("data/planets.csv")
 annual = (
@@ -896,19 +871,19 @@ annual.loc[2000:2014].reset_index()
 
 ###
 
-`Transit` edged past `Radial Velocity` for the first time in `2010` (`48` vs. `43`), finished second during the catalog's `185`-planet peak in `2011` (`94` `Radial Velocity` vs. `80` `Transit`), and then led by more than two-to-one in `2012` (`92` vs. `38`), `2013` (`75` vs. `29`), and partial-year `2014` (`40` vs. `11`).
+`Transit` first beat `Radial Velocity` in 2010, with 48 planets to 43. From 2012 on it led by more than two to one.
 
-### Exercise 9
+### Exercise 8
 
-Replace the code in the working chunk to draw a rough multi-line chart of annual discoveries across all `26` calendar years (`1989`–`2014`) for `"Radial Velocity"`, `"Transit"`, and `"Other (8 methods)"`. Render.
+Draw a rough line chart of yearly discoveries from 1989 to 2014 for `Radial Velocity`, `Transit`, and all other methods. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: exoplanet-discoveries-by-method-and-year-9
+#| label: exoplanet-discoveries-by-method-and-year-8
 #| echo: false
 learnr2::question(
-  "Replace the code in the working chunk to draw a rough multi-line chart of annual discoveries across all 26 calendar years (1989-2014) for \"Radial Velocity\", \"Transit\", and \"Other (8 methods)\". Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Draw a rough line chart of yearly discoveries from 1989 to 2014 for Radial Velocity, Transit, and all other methods. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -919,7 +894,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: exoplanet-discoveries-by-method-and-year-9-answer
+#| label: exoplanet-discoveries-by-method-and-year-8-answer
 #| echo: true
 #| fig-alt: "Line chart of annual exoplanet discoveries from 1989 to 2014 for Radial Velocity, Transit, and Other (8 methods), showing Radial Velocity leading through 2009 and Transit surging above 75 planets per year in 2011 to 2013 before the partial-year 2014 drop."
 planets = pd.read_csv("data/planets.csv")
@@ -947,19 +922,19 @@ plt.show()
 
 ###
 
-Reindexing across `1989`–`2014` anchors `1990`, `1991`, and `1993` honestly at `0` on the horizontal axis and makes the post-`2009` crossover between `Radial Velocity` and `Transit` unmistakable.
+Because the table includes the empty years, the chart shows 1990, 1991, and 1993 at zero instead of skipping them.
 
-### Exercise 10
+### Exercise 9
 
-Polish that annual discovery plot into a finished graphic: add a vertical dashed reference line at `2009` labeled for Kepler's launch, distinguish the partial `2014` snapshot in the subtitle or caption so readers do not misread the `2014` dip as an astronomical decline, include a Title-Case title, a takeaway subtitle, human-readable axis labels, a `Source:` caption (`n = 1,035`), a subtle grid, and hidden top and right spines. Render.
+Finish the line chart. Add a dashed line at 2009 labeled for Kepler's launch, and note that 2014 is a partial year. Add a title, a subtitle with the takeaway, axis labels, a caption, a light grid, and no top or right spines. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: exoplanet-discoveries-by-method-and-year-10
+#| label: exoplanet-discoveries-by-method-and-year-9
 #| echo: false
 learnr2::question(
-  "Polish that annual discovery plot into a finished graphic: add a vertical dashed reference line at 2009 labeled for Kepler's launch, distinguish the partial 2014 snapshot in the subtitle or caption so readers do not misread the 2014 dip as an astronomical decline, include a Title-Case title, a takeaway subtitle, human-readable axis labels, a Source: caption (n = 1,035), a subtle grid, and hidden top and right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Finish the line chart. Add a dashed line at 2009 labeled for Kepler's launch, and note that 2014 is a partial year. Add a title, a subtitle with the takeaway, axis labels, a caption, a light grid, and no top or right spines. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -970,7 +945,7 @@ learnr2::question(
 ###
 
 ```{python}
-#| label: exoplanet-discoveries-by-method-and-year-10-answer
+#| label: exoplanet-discoveries-by-method-and-year-9-answer
 #| echo: true
 #| fig-alt: "Polished line chart of annual exoplanet discoveries from 1989 to 2014 across Radial Velocity, Transit, and Other (8 methods) with a vertical dashed reference line at 2009 for the Kepler launch, showing Transit overtaking Radial Velocity from 2012 onward and peaking at 92 discoveries in 2012 while Radial Velocity peaked at 94 in 2011."
 planets = pd.read_csv("data/planets.csv")
@@ -1021,17 +996,17 @@ plt.show()
 
 ###
 
-Marking Kepler's `2009` launch on the timeline explains why `Transit` climbed from `17` planets in `2008` to `92` in `2012`, while noting the partial-year `2014` cutoff in the caption prevents readers from misinterpreting the final point.
+The Kepler line marks when `Transit` took off, from 17 planets in 2008 to 92 in 2012. The note about 2014 keeps readers from taking the last point as a real decline.
 
-### Exercise 11
+### Exercise 10
 
-Look at your finished annual exoplanet discoveries graphic in `work.html`. Describe what this graphic shows.
+Describe what this graphic shows.
 
 ```{r}
-#| label: exoplanet-discoveries-by-method-and-year-11
+#| label: exoplanet-discoveries-by-method-and-year-10
 #| echo: false
 learnr2::question(
-  "Look at your finished annual exoplanet discoveries graphic in work.html. Describe what this graphic shows.",
+  "Describe what this graphic shows.",
   type = "reflection",
   allow_audio = TRUE,
   allow_text = FALSE,
@@ -1042,17 +1017,17 @@ learnr2::question(
 
 ###
 
-This line chart plots annual confirmed exoplanet discoveries from `1989` to `2014` for `Radial Velocity`, `Transit`, and eight other methods combined, with a vertical reference line at `2009` marking the launch of NASA's Kepler space telescope. `Radial Velocity` dominated the first two decades and peaked at `94` planets in `2011`, while `Transit` surged after `2009` to `92` planets in `2012` and led every year from `2012` through the partial-year `2014` snapshot.
+It shows yearly exoplanet discoveries from 1989 to 2014 by method, with a line at Kepler's launch in 2009. Radial velocity led for two decades. Transit surged after 2009 and led from 2012 on.
 
 ###
 
-Documenting snapshot cutoffs (`2014`) alongside instrument milestones (`2009`) turns raw archive counts into a trustworthy scientific timeline.
+An archive extract is a snapshot, so its last year is often incomplete. A caption that says so keeps the final point from being misread.
 
 ## Summary
 
-This tutorial covered [IPython and Shell Commands](https://jakevdp.github.io/PythonDataScienceHandbook/01.05-ipython-and-shell-commands.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **IPython** bridges Unix shell commands and Python variables, how Python's `pathlib` and `subprocess` modules reproduce shell file checks inside Quarto documents, and how **NumPy**, **pandas**, and **Matplotlib** audit missingness and discovery trends in NASA exoplanet data.
+This tutorial covered [IPython and Shell Commands](https://jakevdp.github.io/PythonDataScienceHandbook/01.05-ipython-and-shell-commands.html) from [*Python Data Science Handbook*](https://jakevdp.github.io/PythonDataScienceHandbook/) by Jake VanderPlas. You learned how **IPython** passes values between the shell and Python, how `pathlib` and `subprocess` run shell checks inside a Quarto document, and how to check an exoplanet catalog for missing values and plot its discoveries over time.
 
-For further reading, consult the [IPython Interactive Reference](https://ipython.readthedocs.io/en/stable/interactive/reference.html) for system shell integration, `SList` text methods, and directory magics (`%cd`, `%pushd`, `%popd`), and Python's [`subprocess` module documentation](https://docs.python.org/3/library/subprocess.html) for invoking external command-line tools safely from scripts and notebooks.
+For more, see the [IPython Interactive Reference](https://ipython.readthedocs.io/en/stable/interactive/reference.html) and Python's [`subprocess` module documentation](https://docs.python.org/3/library/subprocess.html).
 
 Many sentences in this tutorial come from the chapter, unaltered, used under the book's [CC BY-NC-ND 3.0 US license](https://creativecommons.org/licenses/by-nc-nd/3.0/us/).
 
@@ -1080,7 +1055,7 @@ https://github.com/your-username/shell-commands/blob/main/work.qmd
 
 ###
 
-Linking directly to `work.qmd` on GitHub records the exact Python and `subprocess` source code behind your missingness audit and discovery timeline.
+The magic happens with the exclamation point: anything appearing after `!` on a line will be executed not by the Python kernel, but by the system command line.
 
 ### Exercise 2
 
