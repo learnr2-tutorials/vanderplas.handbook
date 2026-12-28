@@ -339,7 +339,7 @@ A small `C` lets more points sit inside the margin and makes it wider. Analysts 
 
 ### Exercise 6
 
-Replace the code in that chunk so that it makes `Xc` and `yc`, 100 points in two rings (`factor=0.1`, `noise=0.1`, `random_state=42`). Add the feature `r = exp(-(x1**2 + x2**2))` and summarize each ring. Render.
+Replace the code in that chunk so that it makes `Xc` and `yc`, 100 points in two rings (`factor=0.1`, `noise=0.1`, `random_state=42`). Add the feature `exp(-(x1**2 + x2**2))`, named `r`, and summarize each ring. Render.
 
 In the R Terminal, run `show_file("work.qmd")`.
 
@@ -349,7 +349,7 @@ CP/CR.
 #| label: maximum-margin-boundaries-and-radial-basis-kernels-6
 #| echo: false
 learnr2::question(
-  "Replace the code in that chunk so that it makes Xc and yc, 100 points in two rings (factor=0.1, noise=0.1, random_state=42). Add the feature r = exp(-(x12 + x22)) and summarize each ring. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it makes Xc and yc, 100 points in two rings (factor=0.1, noise=0.1, random_state=42). Add the feature exp(-(x1**2 + x2**2)), named r, and summarize each ring. Render. In the R Terminal, run show_file(\"work.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
