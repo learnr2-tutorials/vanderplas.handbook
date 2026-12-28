@@ -138,11 +138,11 @@ Appendix):
   *Python for Data Analysis*.
 - **Reference tutorial:** `inst/tutorials/array-aggregations/`. Copy its
   patterns.
-- **Voice questions:** Every tutorial includes one sentence in
-  `## Introduction` telling students to open the tutorial in Chrome or
-  Edge, and includes 3 to 4 voice questions
-  (`allow_audio = TRUE, allow_text = FALSE, max_seconds = 45`) after
-  finished plots, summary tables, or recent knowledge drops.
+- **Voice questions:** every tutorial has three
+  (`allow_audio = TRUE, allow_text = FALSE, max_seconds = 45`), usually
+  one after each topic’s finished plot and one on a recent knowledge
+  drop. The Introduction tells students to open the tutorial in Chrome
+  or Edge.
 - **Shared datasets:** Each external dataset ships once in the `data/`
   directory of the first tutorial that uses it, with provenance recorded
   in `data/README.txt`:
